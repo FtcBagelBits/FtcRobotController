@@ -1,0 +1,22 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.144,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.00,0.00,359.99
+0.233,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.00,0.00,359.98
+1.356,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -18.5 degrees,8.34,10.74,0.05
+2.085,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.77,10.70,341.87
+2.472,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,7.80,10.69,342.23
+2.558,FIRST,UNKNOWN,true,Feeding primary preload,7.80,10.69,342.23
+5.578,OUTBOUND:,UNKNOWN,false,First feed duration complete; starting collection trip,7.81,10.69,342.22
+5.652,OUTBOUND: ALIGN WITH GARDEN,UNKNOWN,false,First feed duration complete; starting collection trip,7.81,10.69,342.21
+7.460,GARDEN:,UNKNOWN,false,First feed duration complete; starting collection trip,13.30,44.93,359.44
+7.542,GARDEN: Find right wall,UNKNOWN,false,First feed duration complete; starting collection trip,13.33,44.93,359.36
+8.970,GARDEN: GARDEN_IN,UNKNOWN,false,First feed duration complete; starting collection trip,13.69,50.81,359.30
+9.061,GARDEN: Inward pass 1,UNKNOWN,false,First feed duration complete; starting collection trip,13.70,50.75,359.18
+12.100,RETURN:,UNKNOWN,false,Collection complete; returning to shooting position,3.04,50.27,351.06
+12.183,RETURN: CLEAR COLLECTION SITE,UNKNOWN,false,Collection complete; returning to shooting position,3.13,50.24,350.82
+13.080,RETURN: RETURN SHOOT POSITION,UNKNOWN,false,Collection complete; returning to shooting position,13.77,50.42,358.86
+14.611,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -18.5 degrees,7.13,10.77,2.41
+15.350,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.54,10.70,341.71
+15.715,SECOND,UNKNOWN,false,Heading corrected; settling for return shot,7.56,10.70,342.08
+22.968,PARK: PARK CORNER,UNKNOWN,false,"Park deadline during SECOND, 7.06 s left",7.58,10.70,341.92
+24.320,PARK: PARK,UNKNOWN,false,"Park deadline during SECOND, 7.06 s left",3.87,27.46,359.39
+27.183,DONE,UNKNOWN,false,Finished departure,87.51,46.34,359.80

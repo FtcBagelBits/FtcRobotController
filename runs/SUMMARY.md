@@ -37,6 +37,7 @@ Numbers come from the robot's own recordings. Ball counts come only from `notes.
 | hive | pollen-hive-v46 | 9 |
 | hive | pollen-hive-v48 | 4 |
 | hive | pollen-hive-v50 | 5 |
+| hive | pollen-hive-v54 | 4 |
 | hive | pollen-hive-v6 | 16 |
 | hive | pollen-hive-v8 | 10 |
 | hive | pollen-hive-v9 | 2 |
@@ -63,6 +64,7 @@ Numbers come from the robot's own recordings. Ball counts come only from `notes.
 | teleop | pollen-hive-v38 | 6 |
 | teleop | pollen-hive-v48 | 10 |
 | teleop | pollen-hive-v50 | 10 |
+| teleop | pollen-hive-v54 | 6 |
 
 ## Hive autos, LIVE only
 
@@ -217,6 +219,28 @@ Runs 4; both volleys 0; second volley cut by park 0; faults 0; stopped early by 
 Results: Finished departure (4)
 
 Why it left for park: Park deadline during SECOND, 7.06 s left (2); Park deadline during PARK_WAIT, 7.06 s left (1); Park deadline during SECOND, 7.03 s left (1)
+
+### PollenHivePrimaryAngledAuto, pollen-hive-v54
+
+Runs 1; both volleys 0; second volley cut by park 0; faults 0; stopped early by the driver 0.
+
+| Step | Seconds |
+| --- | --- |
+| Spin-up to first feed | 2.4 / 2.4 (n=1) |
+| Wait for UP before first feed | 0.1 / 0.1 (n=1) |
+| Volley 1 | 3.0 / 3.0 (n=1) |
+| Outbound | 1.9 / 1.9 (n=1) |
+| Collection | 4.6 / 4.6 (n=1) |
+| Return | -10.8 / -10.8 (n=1) |
+| Settle / align | 1.1 / 1.1 (n=1) |
+| Wait for UP before second feed |  |
+| Volley 2 |  |
+| Spare before park |  |
+| Return error (in) | 13.1 / 13.1 (n=1) |
+
+Results: Finished departure (1)
+
+Why it left for park: Park deadline during SECOND, 7.06 s left (1)
 
 ### PollenHivePrimaryAuto, pollen-hive-v20
 
@@ -521,6 +545,28 @@ Runs 1; both volleys 1; second volley cut by park 0; faults 0; stopped early by 
 Results: Finished departure (1)
 
 Why it left for park: Park deadline during PARK_WAIT, 4.84 s left (1)
+
+### PollenHiveSecondaryAngledAuto, pollen-hive-v54
+
+Runs 3; both volleys 2; second volley cut by park 0; faults 0; stopped early by the driver 0.
+
+| Step | Seconds |
+| --- | --- |
+| Spin-up to first feed | 6.3 / 8.5 (n=2) |
+| Wait for UP before first feed | 3.4 / 5.5 (n=2) |
+| Volley 1 | 2.9 / 3.0 (n=2) |
+| Outbound | 1.1 / 1.1 (n=2) |
+| Collection | 5.3 / 7.6 (n=2) |
+| Return | -13.6 / -13.3 (n=2) |
+| Settle / align | 0.8 / 0.9 (n=2) |
+| Wait for UP before second feed | 0.1 / 0.1 (n=2) |
+| Volley 2 | 2.9 / 3.0 (n=2) |
+| Spare before park | 4.5 / 4.3 (n=2) |
+| Return error (in) | 13.5 / 13.6 (n=2) |
+
+Results: Finished departure (2); CLEAR END WALL no odometry progress (1)
+
+Why it left for park: Park deadline during PARK_WAIT, 4.84 s left (2)
 
 ### PollenHiveSecondaryAuto, pollen-hive-v26
 
@@ -887,10 +933,13 @@ Last dip is seconds after the volley started. If it is well before the requested
 | match-1795288519929-1822119324 | pollen-hive-v50 | 3.0 | 2 | 2.1 | 3.0 | 3 | 1.8 | 0 |
 | match-1795289925287-1460823268 | pollen-hive-v50 | 3.0 | 2 | 1.1 |  |  |  | 0 |
 | match-1795291449753-1351939330 | pollen-hive-v50 | 3.0 | 1 | 0.2 |  |  |  | 0 |
+| match-1795297454432-2131115649 | pollen-hive-v54 | 3.0 | 4 | 1.8 |  |  |  | 0 |
+| match-1795298242598-161849702 | pollen-hive-v54 | 3.0 | 3 | 1.6 | 3.0 | 1 | 2.1 | 0 |
+| match-1795298844600-1394261709 | pollen-hive-v54 | 3.0 | 1 | 0.5 | 3.0 | 2 | 1.4 | 0 |
 
 ## Return and settle
 
-Runs where SETTLE or ALIGN_SHOT took over 1 s: garden_return-1794791210703-1344516977 (1.5 s), match-1795056608164-1912105995 (1.5 s), match-1795143301389-942720694 (1.8 s), match-1795143863051-1553326524 (1.1 s), match-1795144142296-827601917 (1.1 s), match-1795286101988-1701291331 (1.0 s), match-1795286208911-2035257056 (1.1 s), match-1795288435901-104187658 (1.1 s), match-1795289925287-1460823268 (1.1 s), match-1795291449753-1351939330 (1.1 s), match-1795296025684-1390029471 (2.3 s).
+Runs where SETTLE or ALIGN_SHOT took over 1 s: garden_return-1794791210703-1344516977 (1.5 s), match-1795056608164-1912105995 (1.5 s), match-1795143301389-942720694 (1.8 s), match-1795143863051-1553326524 (1.1 s), match-1795144142296-827601917 (1.1 s), match-1795286101988-1701291331 (1.0 s), match-1795286208911-2035257056 (1.1 s), match-1795288435901-104187658 (1.1 s), match-1795289925287-1460823268 (1.1 s), match-1795291449753-1351939330 (1.1 s), match-1795296025684-1390029471 (2.3 s), match-1795297454432-2131115649 (1.1 s).
 
 ## Secondary: first-volley wait against a second volley
 
@@ -926,6 +975,8 @@ Runs where SETTLE or ALIGN_SHOT took over 1 s: garden_return-1794791210703-13445
 | match-1795283960336-1038742520 | pollen-hive-v46 | 5.7 | false |
 | match-1795286350230-420434650 | pollen-hive-v48 | 5.4 | true |
 | match-1795288519929-1822119324 | pollen-hive-v50 | 4.5 | true |
+| match-1795298242598-161849702 | pollen-hive-v54 | 1.2 | true |
+| match-1795298844600-1394261709 | pollen-hive-v54 | 5.5 | true |
 
 ## From notes.md
 
@@ -938,4 +989,4 @@ Runs where SETTLE or ALIGN_SHOT took over 1 s: garden_return-1794791210703-13445
 | match-1795283668166-594086244 | pollen-hive-v46 |  |  |
 | match-1795283960336-1038742520 | pollen-hive-v46 |  |  |
 
-LIVE hive runs without notes: 93 of 99.
+LIVE hive runs without notes: 97 of 103.

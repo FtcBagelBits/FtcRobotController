@@ -1,0 +1,19 @@
+t_s,kind,phase,execution,x_in,y_in,heading_deg,requested_forward,requested_strafe,requested_turn,requested_launcher_tps,measured_launcher_tps,applied_intake,applied_agitator,feed_requested,hive_state,hive_reason,cell,battery_v,launcher_current_a,clear_out
+0.09,TRANSITION,TO_SHOT: ,LIVE,-0.01,-0.01,0.12,0.00,0.00,0.00,1140.00,0.00,0.00,0.00,false,UNKNOWN,No observation,30,13.74,2.85,false
+0.20,TRANSITION,TO_SHOT: CLEAR END WALL,LIVE,-0.01,-0.01,0.12,0.08,0.00,0.00,1140.00,180.00,1.00,0.00,false,UNKNOWN,No observation,30,10.79,9.21,false
+0.30,SAMPLE,TO_SHOT: CLEAR END WALL,LIVE,0.00,-0.01,0.13,0.29,0.00,0.00,1140.00,460.00,1.00,0.00,false,UNKNOWN,No observation,30,11.71,8.45,false
+0.41,SAMPLE,TO_SHOT: CLEAR END WALL,LIVE,0.12,-0.01,0.09,0.51,0.00,0.00,1140.00,740.00,1.00,0.00,false,UNKNOWN,No observation,30,11.26,6.87,false
+0.53,SAMPLE,TO_SHOT: CLEAR END WALL,LIVE,0.11,0.00,359.90,0.56,0.00,0.00,1140.00,940.00,1.00,0.00,false,UNKNOWN,No observation,30,11.86,3.62,false
+0.65,SAMPLE,TO_SHOT: CLEAR END WALL,LIVE,0.13,0.01,0.19,0.56,0.00,0.00,1140.00,1040.00,1.00,0.00,false,UNKNOWN,No observation,30,12.36,2.04,false
+0.76,SAMPLE,TO_SHOT: CLEAR END WALL,LIVE,0.07,-0.03,0.16,0.56,0.00,0.00,1140.00,1080.00,1.00,0.00,false,UNKNOWN,No observation,30,12.08,1.19,false
+0.88,SAMPLE,TO_SHOT: CLEAR END WALL,LIVE,0.19,-0.03,359.87,0.53,0.00,0.00,1140.00,1120.00,1.00,0.00,false,UNKNOWN,No observation,30,12.15,0.87,false
+0.97,TRANSITION,DONE,LIVE,0.15,-0.07,359.77,0.00,0.00,0.00,0.00,1120.00,0.00,0.00,false,UNKNOWN,No observation,30,13.50,0.53,false
+1.08,SAMPLE,DONE,LIVE,0.03,-0.06,359.99,0.00,0.00,0.00,0.00,1120.00,0.00,0.00,false,UNKNOWN,No observation,30,13.62,0.01,false
+1.19,SAMPLE,DONE,LIVE,0.05,-0.06,359.96,0.00,0.00,0.00,0.00,1080.00,0.00,0.00,false,UNKNOWN,No observation,30,13.65,0.00,false
+1.30,SAMPLE,DONE,LIVE,0.06,-0.07,360.00,0.00,0.00,0.00,0.00,1080.00,0.00,0.00,false,UNKNOWN,No observation,30,13.65,0.00,false
+1.40,SAMPLE,DONE,LIVE,0.05,-0.06,359.95,0.00,0.00,0.00,0.00,1060.00,0.00,0.00,false,UNKNOWN,No observation,30,13.66,0.00,false
+1.52,SAMPLE,DONE,LIVE,0.06,-0.06,359.97,0.00,0.00,0.00,0.00,1040.00,0.00,0.00,false,UNKNOWN,No observation,30,13.66,0.00,false
+1.62,SAMPLE,DONE,LIVE,0.05,-0.06,359.96,0.00,0.00,0.00,0.00,1020.00,0.00,0.00,false,UNKNOWN,No observation,30,13.67,0.00,false
+1.73,SAMPLE,DONE,LIVE,0.05,-0.06,359.96,0.00,0.00,0.00,0.00,1020.00,0.00,0.00,false,UNKNOWN,No observation,30,13.67,0.00,false
+1.84,SAMPLE,DONE,LIVE,0.05,-0.06,359.96,0.00,0.00,0.00,0.00,1000.00,0.00,0.00,false,UNKNOWN,No observation,30,13.67,0.00,false
+1.95,SAMPLE,DONE,LIVE,0.05,-0.06,359.96,0.00,0.00,0.00,0.00,980.00,0.00,0.00,false,UNKNOWN,No observation,30,13.67,0.00,false
