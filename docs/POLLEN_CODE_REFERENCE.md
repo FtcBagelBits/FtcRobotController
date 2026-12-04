@@ -108,6 +108,13 @@ Older robots also use `flywheel`, `coreHex`, `servo`, `leftDrive`, `rightDrive`,
   agreed with the partner. Keep `launch()` in the TeleOp and in Calibration Launcher the same. An odometry
   leg that runs out of time more than 2 in from its end, or stops making progress, stops the
   whole route: it never starts the next leg from an unplanned spot.
+- TeleOp shot tools (v56), all pure Java with computer tests (`PollenShotTest`): `PollenShotLog`
+  (numbered shots, D-pad RIGHT/LEFT balls-scored marks), `PollenShotLight` (gamepad 1 light bar),
+  `PollenLauncherWatch` (spin-up time and per-ball dips), `PollenLauncherPidf` (the launcher gains
+  for every OpMode, optional battery-corrected F), `PollenAgitatorBackOff` (agitator backwards at
+  spin-up, off by default). With default INIT rows TeleOp and Calibration Launcher send the same
+  motor commands as before (simulated side by side, every loop). `tools/shot-chart.py` reads the
+  SHOT rows.
 - `PollenAutoLog` writes each shoot-auto run to RobotLog (see [Desktop tools](DESKTOP_TOOLS.md)). It is pure
   Java with computer tests, and it can never throw: logging must not stop the robot.
 - **Odo modes** drive each leg to a measured end point (`PollenOdometryDrive`). They square

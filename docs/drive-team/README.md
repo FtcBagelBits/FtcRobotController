@@ -1,7 +1,7 @@
 # Drive team guides
 
 For the students who run the robot at matches. Each guide prints on one sheet (the two autos and
-TeleOp front and back); the PDFs are in [print/](print/). Build `pollen-hive-v55`.
+TeleOp front and back); the PDFs are in [print/](print/). Build `pollen-hive-v56`.
 
 ## Choose a Driver Hub mode
 
@@ -29,6 +29,7 @@ projected time left after parking. The alliance choice applies to this run.
 | [3. PollenBot TeleOp](3-teleop.md) ([PDF](print/3-teleop.pdf)) | Every match, after autonomous. Front and back. | 2 |
 | [Drive coach strategy](coach-strategy.md) ([PDF](print/coach-strategy.pdf)) | Clock calls, tip counting, endgame and SWARM decisions, legal defense, partner talk. | 1 per coach |
 | [4. Hive match and practice](4-hive-practice.md) ([PDF](print/4-hive-practice.pdf)) | Camera calibration and practice modes, for the pit. | 1 |
+| [10. Shot practice](10-shot-practice.md) ([PDF](print/10-shot-practice.pdf)) | Practice: the driver marks balls scored per shot on the D-pad; the controller light; what programmers do with the shot chart. | 1 |
 | [6. Emergency Primary Shooter + Garden](6-primary-garden.md) ([PDF](print/6-primary-garden.pdf)) | Emergency: the straight wall shot when we shoot first. Front and back. | 1 |
 | [7. Emergency Secondary Shooter + Flower](7-secondary-flower.md) ([PDF](print/7-secondary-flower.pdf)) | Emergency: the straight wall shot when the partner shoots first. Front and back. | 1 |
 
@@ -52,7 +53,7 @@ Use the Hive practice sheet for the Match and Beta modes.
 1. **Agree with the partner first:** who shoots first, who parks in which slot.
 2. **Place the robot, then INIT, then press Triangle once.** Make only the changes the coach asks for.
 3. **Front flat on the wall, back (launcher) to the hive** for every auto: the robot drives its routes backward.
-4. **Check the first line, ROUTE, is the route you want**, the Build line says `pollen-hive-v55`, and Status says `READY`.
+4. **Check the first line, ROUTE, is the route you want**, the Build line says `pollen-hive-v56`, and Status says `READY`.
 5. After the match, photograph the Driver Hub screen **before** INIT on TeleOp, and tell a programmer the
    match number and what happened, especially any **Warning** on the screen.
 

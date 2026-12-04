@@ -65,6 +65,8 @@ public final class PollenCircleShot {
     /** What the launcher should be told now, ticks/s (0 when idle). */
     public double launcherTarget() { return active() ? target : 0; }
     public double distanceIn() { return distanceIn; }
+    /** Where distanceIn() came from: "camera", "odometry" or "none". */
+    public String distanceSource() { return distanceSource; }
     public String lastResult() { return last; }
 
     /** Circle pressed (also while a shot is running: it starts again, the flywheel keeps going).

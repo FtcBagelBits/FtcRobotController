@@ -11,6 +11,7 @@ pkg=org.firstinspires.ftc.teamcode.pollen
 # PollenTests.java (the JUnit wrapper for Android Studio) is left out: it needs JUnit, which
 # Gradle supplies. Everything else here is plain Java.
 javac --release 8 -d "$test_build_dir" "$src/PollenSequence.java" "$src/PollenFeedRule.java" "$src/PollenConfig.java" "$src/PollenParkTuning.java" "$src/PollenShootTuning.java" "$src/PollenDriveCalibration.java" "$src/PollenFieldGeometry.java" "$src/PollenTeleOpTuning.java" "$src/PollenOdometryDrive.java" "$src/PollenOdoParkTuning.java" "$src/PollenAutoLog.java" "$src/PollenFacing.java" "$src/IsHiveReadyForShot.java" "$src/PollenHiveCalibration.java" "$src/PollenHiveCalibrationSession.java" "$src/PollenHiveSettings.java" "$src/PollenHiveRoute.java" "$src/PollenHiveMotion.java" "$src/PollenHiveAuto.java" "$src/PollenHiveTrace.java" "$src/PollenHiveBenchmarkPlan.java" "$src/PollenRunLog.java" "$src/PollenTeleOpRecorder.java" "$src/PollenHiveAim.java" "$src/PollenAlliance.java" "$src/PollenCircleShot.java" "$src/PollenHiveAnchor.java" \
+  "$src/PollenLauncherPidf.java" "$src/PollenLauncherWatch.java" "$src/PollenShotLog.java" "$src/PollenShotLight.java" "$src/PollenAgitatorBackOff.java" \
   "$src/PollenCollectionSequence.java" "$tests/PollenCollectionTest.java" \
   "$tests/PollenSequenceTest.java" \
   "$tests/PollenParkTuningTest.java" \
@@ -22,7 +23,7 @@ javac --release 8 -d "$test_build_dir" "$src/PollenSequence.java" "$src/PollenFe
   "$tests/PollenOdometryTest.java" \
   "$tests/PollenHiveTest.java" "$tests/PollenHiveDiagnosticsTest.java" \
   "$tests/PollenHiveBenchmarkTest.java" \
-  "$tests/PollenRecordingTest.java" "$tests/PollenHiveAimTest.java" "$tests/PollenCircleShotTest.java"
+  "$tests/PollenRecordingTest.java" "$tests/PollenHiveAimTest.java" "$tests/PollenCircleShotTest.java" "$tests/PollenShotTest.java"
 java -cp "$test_build_dir" $pkg.PollenSequenceTest
 java -cp "$test_build_dir" $pkg.PollenCollectionTest
 java -cp "$test_build_dir" $pkg.PollenParkTuningTest
@@ -37,6 +38,7 @@ java -cp "$test_build_dir" $pkg.PollenHiveBenchmarkTest
 java -cp "$test_build_dir" $pkg.PollenRecordingTest
 java -cp "$test_build_dir" $pkg.PollenHiveAimTest
 java -cp "$test_build_dir" $pkg.PollenCircleShotTest
+java -cp "$test_build_dir" $pkg.PollenShotTest
 # Check the routes the Java presets actually drive against the CAD field model.
 java -cp "$test_build_dir" $pkg.PollenPresetExport > "$test_build_dir/presets.json"
 python3 "$repo_dir/tools/check-pollen-field-routes.py" --presets "$test_build_dir/presets.json"
@@ -55,3 +57,6 @@ python3 "$repo_dir/tools/test-hive-storage.py"
 
 # Run history: downloaded sessions become small committed summaries (fake sessions).
 python3 "$repo_dir/tools/test-run-history.py"
+
+# Shot chart: D-pad balls-scored marks by distance and speed (fake recordings).
+python3 "$repo_dir/tools/test-shot-chart.py"

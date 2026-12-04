@@ -268,7 +268,7 @@ if __name__ == '__main__':
         'LSTICK': 'Left stick: drive and strafe', 'RSTICK': 'Right stick: turn',
         'R1': 'R1 (hold): shoot', 'SQUARE': 'Square: drainer up',
         'RT': 'Right trigger: intake in', 'LT': 'Left trigger: intake out',
-        'DPAD': 'D-pad up/down:\nnudge drainer', 'TRIANGLE': '',
+        'DPAD': 'D-pad up/down: drainer\nright/left: balls scored', 'TRIANGLE': '',
         'L1': 'L1 (hold): unjam\n(drainer up first)', 'CIRCLE': 'Circle: aim at hive\n(relatively untested)',
         'CROSS': 'Cross: lower / raise drainer',
     })

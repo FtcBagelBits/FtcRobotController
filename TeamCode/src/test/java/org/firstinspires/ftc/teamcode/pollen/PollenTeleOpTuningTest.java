@@ -128,8 +128,9 @@ public final class PollenTeleOpTuningTest {
         check(drainer.selected() == PollenTeleOpTuning.Row.AIM_LEFT, "v39: Circle aim target is the third row");
         check(java.util.Arrays.equals(drainer.rows(), new PollenTeleOpTuning.Row[]{LAUNCHER, DRIVE,
                 PollenTeleOpTuning.Row.AIM_LEFT, CIRCLE_FEED, CIRCLE_BASE, CIRCLE_SLOPE, CIRCLE_DISTANCE,
-                SPINUP, AGITATOR, DRAINER_UP, DRAINER_DOWN, DRAINER_STEP}),
-                "v55: PollenBot rows to check first, the Circle shot rows after the aim, never-changed rows last");
+                LIGHT_NEAR, LIGHT_FAR, SPINUP, AGITATOR, BACKOFF, LAUNCHER_P, LAUNCHER_F, F_COMP,
+                DRAINER_UP, DRAINER_DOWN, DRAINER_STEP}),
+                "PollenBot rows to check first, Circle and light rows after the aim, launcher experiments, never-changed rows last");
         near(drainer.aimTargetLeftIn(), -2, "aim target defaults to 2 in right");
         tap(drainer, -1, 1); near(drainer.aimTargetLeftIn(), -2.5, "aim target -0.5 in");
         tap(drainer, 1, 5); near(drainer.aimTargetLeftIn(), 0, "aim target +0.5 in steps, through zero");
@@ -155,7 +156,18 @@ public final class PollenTeleOpTuningTest {
         near(circleKept.circleBaseDistanceIn(), 43, "Circle distance remembered");
         check(!circleKept.isDefault(), "Circle edits mark settings changed");
         drainer.update(false, true, false, false, false); release(drainer);
-        check(drainer.selected() == SPINUP, "v39: spin-up follows the aim target and the Circle rows");
+        check(drainer.selected() == LIGHT_NEAR, "the light's green range follows the Circle rows");
+        near(drainer.lightNearIn(), 38, "light green from 38 in by default");
+        near(drainer.lightFarIn(), 52, "light green to 52 in by default");
+        tap(drainer, 1, 20); near(drainer.lightNearIn(), 52, "near past far: the range is still low-high");
+        near(drainer.lightFarIn(), 58, "near past far: the range is still low-high (far side)");
+        tap(drainer, -1, 20);
+        drainer.update(false, true, false, false, false); release(drainer);
+        check(drainer.selected() == LIGHT_FAR, "light far follows light near");
+        tap(drainer, 1, 100); near(drainer.lightFarIn(), 100, "light far capped at 100 in");
+        tap(drainer, -1, 48); near(drainer.lightFarIn(), 52, "light far 1 in steps");
+        drainer.update(false, true, false, false, false); release(drainer);
+        check(drainer.selected() == SPINUP, "spin-up follows the light rows");
         drainer.update(false, false, false, false, true); release(drainer);
         check(drainer.isDefault(), "Triangle also resets drainer settings");
         near(drainer.drainerUpPosition(), .45, "reset up");
@@ -166,6 +178,8 @@ public final class PollenTeleOpTuningTest {
         drainer.update(false, false, false, false, true);
         near(drainer.drainerStep(), .01, "START freezes drainer step and reset");
         near(savedDrainer.drainerStep(), 1, "drainer snapshots do not alias");
+
+        launcherRows();
 
         PollenTeleOpTuning servoOnly = PollenTeleOpTuning.drainerOnly(null);
         check(servoOnly.selected() == DRAINER_UP, "servo-only menu starts on up");
@@ -191,5 +205,34 @@ public final class PollenTeleOpTuningTest {
         try { new PollenTeleOpTuning(1250, -1, 1, null); } catch (IllegalArgumentException expected) { rejected = true; }
         check(rejected, "negative spin-up rejected");
         System.out.println("PollenTeleOpTuningTest: " + checks + " checks passed");
+    }
+
+    /** Back-off, launcher P and F, battery correction: same rows in Calibration Launcher and TeleOp. */
+    private static void launcherRows() {
+        PollenTeleOpTuning l = new PollenTeleOpTuning(1160, 3, 1, null);
+        check(java.util.Arrays.equals(l.rows(), new PollenTeleOpTuning.Row[]{LAUNCHER, SPINUP, AGITATOR, BACKOFF,
+                LAUNCHER_P, LAUNCHER_F, F_COMP, DRIVE}), "Calibration Launcher menu has the PIDF and back-off rows");
+        near(l.backOffSeconds(), 0, "back-off off by default");
+        check(!l.backOff().enabled(), "back-off 0 s = disabled");
+        near(l.launcherP(), PollenLauncherPidf.P, "P defaults to the shared gain");
+        near(l.launcherF(), PollenLauncherPidf.F, "F defaults to the shared gain");
+        check(!l.fBatteryComp() && !l.launcherPidf().compensating(), "battery correction off by default");
+        near(PollenLauncherPidf.P, 40, "shared P is the StarterBot 40");
+        near(PollenLauncherPidf.F, 12.5, "shared F is the StarterBot 12.5");
+        select(l, BACKOFF); tap(l, 1, 3); near(l.backOffSeconds(), .15, "back-off 0.05 s steps");
+        tap(l, 1, 100); near(l.backOffSeconds(), PollenAgitatorBackOff.MAX_SECONDS, "back-off capped");
+        check(!l.isDefault(), "back-off marks settings changed");
+        select(l, LAUNCHER_P); tap(l, 1, 2); near(l.launcherP(), 50, "P +5 per tap");
+        tap(l, -1, 100); near(l.launcherP(), 0, "P floor 0");
+        select(l, LAUNCHER_F); tap(l, 1, 3); near(l.launcherF(), 14, "F +0.5 per tap");
+        select(l, F_COMP); tap(l, 1, 1); check(l.fBatteryComp(), "RIGHT turns battery correction on");
+        tap(l, 1, 1); check(l.fBatteryComp(), "RIGHT again stays on");
+        PollenTeleOpTuning kept = new PollenTeleOpTuning(1160, 3, 1, l.snapshot());
+        check(kept.fBatteryComp() && kept.launcherF() == 14 && kept.launcherP() == 0
+                && kept.backOffSeconds() == PollenAgitatorBackOff.MAX_SECONDS, "launcher rows remembered");
+        tap(l, -1, 1); check(!l.fBatteryComp(), "LEFT turns it off");
+        l.update(false, false, false, false, true); release(l);
+        check(l.isDefault() && l.launcherP() == 40 && l.launcherF() == 12.5 && l.backOffSeconds() == 0,
+                "Triangle resets the launcher rows");
     }
 }

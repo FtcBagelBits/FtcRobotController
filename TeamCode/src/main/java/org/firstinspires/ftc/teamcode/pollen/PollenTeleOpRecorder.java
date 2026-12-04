@@ -47,6 +47,9 @@ public final class PollenTeleOpRecorder {
         /** The same position exactly as the Pinpoint reports it (robot's own directions, radians). */
         public double rawX = Double.NaN, rawY = Double.NaN, rawHeading = Double.NaN;
         public double batteryVolts = Double.NaN;
+        /** Motor currents in amps (NaN = not read). Read a few times a second, for jam detection
+         * (intake, agitator) and launcher tuning: the TeleOp says how often. */
+        public double intakeAmps = Double.NaN, agitatorAmps = Double.NaN, launcherAmps = Double.NaN;
     }
 
     /** What a button press just did, so the OpMode can buzz the gamepad. */
@@ -70,7 +73,7 @@ public final class PollenTeleOpRecorder {
                     "wheel_fl", "wheel_fr", "wheel_bl", "wheel_br", "intake_cmd", "agitator_cmd",
                     "launcher_target_tps", "launcher_measured_tps", "launching", "feeding", "reversing",
                     "odom_status", "x_in", "y_in", "heading_deg", "raw_x_in", "raw_y_in", "raw_heading_rad",
-                    "battery_v", "slowest_loop_ms");
+                    "battery_v", "slowest_loop_ms", "intake_amps", "agitator_amps", "launcher_amps");
             row(0, wallMillis, "START", settings, s, true);
         } catch (RuntimeException ignored) { }
     }
@@ -134,7 +137,13 @@ public final class PollenTeleOpRecorder {
 
     /** One event row (kind AIM, note = what happened) written right away, e.g. a Circle aim turn. */
     public void event(double now, long wallMillis, String note, Sample s) {
-        try { if (!stopped) row(now, wallMillis, "AIM", note, s, true); } catch (RuntimeException ignored) { }
+        event(now, wallMillis, "AIM", note, s);
+    }
+
+    /** One event row of any kind, written right away: SHOT (PollenShotLog), LAUNCHER (a volley's
+     * spin-up and dips, PollenLauncherWatch), AIM. */
+    public void event(double now, long wallMillis, String kind, String note, Sample s) {
+        try { if (!stopped) row(now, wallMillis, kind, note, s, true); } catch (RuntimeException ignored) { }
     }
 
     /** The rehearsal being recorded right now (1, 2, 3...), or 0. */
@@ -159,7 +168,7 @@ public final class PollenTeleOpRecorder {
                 s.wheels[0], s.wheels[1], s.wheels[2], s.wheels[3], s.intake, s.agitator,
                 s.launcherTarget, s.launcherMeasured, s.launching, s.feeding, s.reversing,
                 s.odometry, s.x, s.y, s.headingDegrees, s.rawX, s.rawY, s.rawHeading,
-                s.batteryVolts, slowestLoop * 1000);
+                s.batteryVolts, slowestLoop * 1000, s.intakeAmps, s.agitatorAmps, s.launcherAmps);
         slowestLoop = 0;
     }
 }

@@ -23,6 +23,8 @@ public class PollenTests {
     @Test public void hive() { PollenHiveTest.main(NO_ARGS); }
     @Test public void hiveAim() { PollenHiveAimTest.main(NO_ARGS); }
     @Test public void circleShot() { PollenCircleShotTest.main(NO_ARGS); }
+    /** Shot log, controller light, launcher watch and PIDF, agitator back-off. */
+    @Test public void shots() { PollenShotTest.main(NO_ARGS); }
 
     private static final String[] NO_ARGS = {};
 

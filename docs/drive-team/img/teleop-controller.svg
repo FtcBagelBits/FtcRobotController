@@ -421,17 +421,17 @@ z
     <text style="font-size: 10.5px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="37.814795" y="66.646977" transform="rotate(-0 37.814795 66.646977)">Left trigger: intake out</text>
    </g>
    <g id="patch_34">
-    <path d="M 122.359874 194.720747
-Q 137.950234 192.390494 153.540593 190.060241
+    <path d="M 97.339951 201.30411
+Q 125.448116 195.728994 153.556281 190.153877
 " style="fill: none; stroke: #666666; stroke-width: 0.9; stroke-linecap: round"/>
    </g>
    <g id="text_11">
     <g id="patch_35">
      <path d="M 37.814795 217.158699
-L 118.814091 217.158699
-Q 121.964091 217.158699 121.964091 214.008699
-L 121.964091 188.59952
-Q 121.964091 185.44952 118.814091 185.44952
+L 156.865107 217.158699
+Q 160.015107 217.158699 160.015107 214.008699
+L 160.015107 188.59952
+Q 160.015107 185.44952 156.865107 185.44952
 L 37.814795 185.44952
 Q 34.664795 185.44952 34.664795 188.59952
 L 34.664795 214.008699
@@ -439,8 +439,8 @@ Q 34.664795 217.158699 37.814795 217.158699
 z
 " style="fill: #ffffff; stroke: #666666; stroke-width: 0.8; stroke-linejoin: miter"/>
     </g>
-    <text style="font-size: 10.5px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(37.814795 198.771395)">D-pad up/down:</text>
-    <text style="font-size: 10.5px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(37.814795 211.475985)">nudge drainer</text>
+    <text style="font-size: 10.5px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(37.814795 198.771395)">D-pad up/down: drainer</text>
+    <text style="font-size: 10.5px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(37.814795 211.475985)">right/left: balls scored</text>
    </g>
    <g id="patch_36">
     <path d="M 110.313006 138.891096

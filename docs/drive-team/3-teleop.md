@@ -12,7 +12,7 @@ After autonomous it is already selected for you: just press INIT, then START.
 | **Left stick** | Drive forward/back and slide (strafe) left/right |
 | **Right stick** | Turn |
 | **Cross (A), tap** | Lower the flower drainer and run the intake inward at full power. Tap again to raise it and return intake control to the triggers. |
-| **D-pad Up / Down** | Nudge the drainer one step. Reaching the opposite preset switches intake mode. |
+| **D-pad** | **Up / Down:** nudge the drainer one step (the opposite preset switches intake mode). **Right / Left** (practice): +1 / -1 ball scored on the last volley; Left first = miss (sheet 10). |
 | **Right trigger** | Intake in (squeeze harder = faster). Manual agitator power tops out at 0.50. |
 | **Left trigger** | Intake out (spits pollen back out) |
 | **R1, hold** | Shoot. The launcher spins up, then feeds by itself and keeps feeding until you let go. |
@@ -20,6 +20,9 @@ After autonomous it is already selected for you: just press INIT, then START.
 | **Circle, tap** | **Aim AND shoot (new in v55, not field-tested: practice first).** Spins up, turns to our nearest hive cell, sets the launcher speed for the distance, feeds 3 s. Buzz = aiming, blip = aimed, short buzz = feeding, three blips = cannot aim. No camera view: aims by odometry. **R1, L1 or the right stick stop it.** Circle again starts over. Hold still while it feeds. |
 | **Square, tap** | **Drainer up** and intake back to the triggers. Cross still toggles up/down. |
 | **Triangle** | Does nothing during the match. |
+
+**Light bar:** **green** = camera sees our cell at a distance that has scored; **yellow** = too close
+or too far, or odometry only; **red** = cell DOWN or hive not seen.
 
 **Drain a flower:** Lower the drainer, guide it into the flower, then rock the left stick gently left and right. Tap Cross to raise the drainer when finished.
 
@@ -42,14 +45,14 @@ In screen order. The first three are the ones to check (and maybe change); leave
 | Circle aim target in left of center | -2.0 (2 in right) | Where Circle aims, in 0.5 in steps. Negative = right. Change if Circle-aimed shots land to one side. |
 | Circle feed s / base ticks/s | 3.0 / 1140 | Feed time (**0 = Circle only aims**) and speed at the base distance. All Circle shots long or short: change base. |
 | Circle ticks/s per in farther / base distance in | 8 / 40 | Speed added per inch farther than 40 in (taken off per inch closer). **A guess:** far shots short = raise, long = lower. |
-| Spin-up before feed | 3.0 s | Longest wait before feeding starts. Leave alone. |
-| Agitator power while feeding | 1.00 | How hard the agitator pushes balls in. Leave alone. |
+| Light green from / to in | 38 / 52 | Light bar green range. Set from the shot chart. |
+| Spin-up, agitator, launcher tests | 3.0 s, 1.00, off | Leave alone (see sheet 10). |
 | Drainer up / down / step | 0.45 / 0.02 / 0.01 | Raised position, lowered position, and distance per D-pad tap. Leave alone. |
 
 - **D-pad UP/DOWN:** pick a row (marked `>`). **D-pad LEFT/RIGHT:** change it. Tap and let go.
 - **Triangle:** all back to the defaults. The screen says `Settings: DEFAULTS` or `CHANGED - check before START`.
 - Settings stay until the robot app restarts, so **check the INIT screen before every match**.
-- The screen should show **Build `pollen-hive-v55`**.
+- The screen should show **Build `pollen-hive-v56`**.
 - **Keep the robot still during INIT.** The robot records every TeleOp run for the programmers.
   If the screen shows `STORAGE WARNING`, tell a mentor after the match; the robot still drives.
 

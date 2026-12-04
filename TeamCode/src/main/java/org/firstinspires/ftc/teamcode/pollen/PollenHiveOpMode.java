@@ -109,7 +109,8 @@ public abstract class PollenHiveOpMode extends OpMode {
             launcher = hardwareMap.get(DcMotorEx.class, "pollenLauncher"); launcher.setPower(0);
             launcher.setDirection(DcMotorSimple.Direction.REVERSE);
             launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
+            launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(
+                    PollenLauncherPidf.P, PollenLauncherPidf.I, PollenLauncherPidf.D, PollenLauncherPidf.F));
             intake = hardwareMap.get(DcMotor.class, "intake"); intake.setPower(0);
             intake.setDirection(DcMotorSimple.Direction.FORWARD);
             agitator = hardwareMap.get(DcMotor.class, "agitator"); agitator.setPower(0);

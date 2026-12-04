@@ -124,13 +124,13 @@ public abstract class PollenShooterOpMode extends OpMode {
     }
 
     private void mapShooter() {
-        // Team's BioBuzzStarterbotOpMode / LauncherTestOpMode mapping and goBILDA PIDF.
+        // Team's BioBuzzStarterbotOpMode / LauncherTestOpMode mapping and the shared PIDF (PollenLauncherPidf).
         launcher = hardwareMap.get(DcMotorEx.class, "pollenLauncher");
         launcher.setPower(0);
         launcher.setDirection(DcMotorSimple.Direction.REVERSE);
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
-                new PIDFCoefficients(40, 0, 0, 12.5));
+                new PIDFCoefficients(PollenLauncherPidf.P, PollenLauncherPidf.I, PollenLauncherPidf.D, PollenLauncherPidf.F));
         if (intake == null) throw new IllegalStateException("No intake motor configured");
         agitator = hardwareMap.get(DcMotor.class, "agitator");
         agitator.setPower(0);

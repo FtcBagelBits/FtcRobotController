@@ -33,13 +33,16 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.RobotLog;
 
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.pollen.IsHiveReadyForShot;
+import org.firstinspires.ftc.teamcode.pollen.PollenAgitatorBackOff;
 import org.firstinspires.ftc.teamcode.pollen.PollenAlliance;
 import org.firstinspires.ftc.teamcode.pollen.PollenCircleShot;
 import org.firstinspires.ftc.teamcode.pollen.PollenHiveAnchor;
@@ -50,9 +53,13 @@ import org.firstinspires.ftc.teamcode.pollen.PollenHiveSettings;
 import org.firstinspires.ftc.teamcode.pollen.PollenFacing;
 import org.firstinspires.ftc.teamcode.pollen.PollenHiveStore;
 import org.firstinspires.ftc.teamcode.pollen.PollenHiveTrace;
+import org.firstinspires.ftc.teamcode.pollen.PollenLauncherPidf;
+import org.firstinspires.ftc.teamcode.pollen.PollenLauncherWatch;
 import org.firstinspires.ftc.teamcode.pollen.PollenOdometryDrive;
 import org.firstinspires.ftc.teamcode.pollen.PollenOdometryHardware;
 import org.firstinspires.ftc.teamcode.pollen.PollenRunLog;
+import org.firstinspires.ftc.teamcode.pollen.PollenShotLight;
+import org.firstinspires.ftc.teamcode.pollen.PollenShotLog;
 import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpRecorder;
 import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpTuning;
 
@@ -200,6 +207,28 @@ public class BioBuzzStarterbotOpMode extends OpMode {
     /** What the launcher was told this loop, ticks/s (negative = reversing), for screen and recording. */
     private double launcherTargetNow;
 
+    /*
+     * SHOTS, LIGHT AND LAUNCHER (v56). None of these changes how the robot drives or shoots with the
+     * default INIT rows, except the light, which only colours the controller.
+     *  - PollenShotLog: every volley is a numbered shot; D-pad RIGHT/LEFT marks balls scored +1/-1.
+     *  - PollenShotLight: gamepad 1's light bar, GREEN / YELLOW / RED for "can I shoot from here".
+     *  - PollenLauncherWatch: spin-up time and per-ball dips of each volley, into the recording.
+     *  - PollenLauncherPidf: P and F from the INIT rows; F can follow the battery (row, off by default).
+     *  - PollenAgitatorBackOff: agitator backwards for a moment at each spin-up (row, 0 s = off).
+     *  - Intake, agitator and launcher current in the recording (one motor every CURRENT_READ_S).
+     */
+    private final PollenShotLog shots = new PollenShotLog();
+    private final PollenShotLight light = new PollenShotLight();
+    private final PollenLauncherWatch launcherWatch = new PollenLauncherWatch();
+    private PollenLauncherPidf pidf;             // built at START from the INIT rows
+    private PollenAgitatorBackOff backOff;       // built at START from the INIT rows
+    private boolean shotFeedingWas;
+    /** Each current reading is a message to the hub (a few ms), so read one motor at a time. */
+    private static final double CURRENT_READ_S = .05;
+    private double currentReadAt = Double.NEGATIVE_INFINITY;
+    private int currentNext;
+    private double intakeAmps = Double.NaN, agitatorAmps = Double.NaN, launcherAmps = Double.NaN;
+
     private PinpointLocalizer odometry;          // stays null if there is no Pinpoint
     private GoBildaPinpointDriver pinpoint;
     private String odometryProblem = "";
@@ -267,7 +296,9 @@ public class BioBuzzStarterbotOpMode extends OpMode {
          */
 
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
+        // The shared launcher gains (pollen/PollenLauncherPidf.java). START sends the INIT rows' P and F.
+        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(
+                PollenLauncherPidf.P, PollenLauncherPidf.I, PollenLauncherPidf.D, PollenLauncherPidf.F));
 
         /*
          * set Feeders to an initial value to initialize the servo controller
@@ -360,10 +391,15 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                 tuning.circleBaseDistanceIn(), PollenConfig.CIRCLE_BASE_DISTANCE_IN);
         telemetry.addData("Circle shot speeds", "40 in %.0f, 50 in %.0f, 60 in %.0f, 70 in %.0f ticks/s",
                 circleSpeedAt(40), circleSpeedAt(50), circleSpeedAt(60), circleSpeedAt(70));
+        telemetry.addData(marker(PollenTeleOpTuning.Row.LIGHT_NEAR) + "Light green from in", "%.0f (default %.0f)",
+                tuning.lightNearIn(), PollenShotLight.DEFAULT_NEAR_IN);
+        telemetry.addData(marker(PollenTeleOpTuning.Row.LIGHT_FAR) + "Light green to in", "%.0f (default %.0f)",
+                tuning.lightFarIn(), PollenShotLight.DEFAULT_FAR_IN);
         telemetry.addData(marker(PollenTeleOpTuning.Row.SPINUP) + "Spin-up before feed", "%.1f s (default %.1f s)",
                 tuning.spinupSeconds(), LAUNCHER_SPINUP_SECONDS);
         telemetry.addData(marker(PollenTeleOpTuning.Row.AGITATOR) + "Agitator power while feeding", "%.2f (default %.2f)",
                 tuning.agitatorPower(), PollenConfig.AGITATOR_FEED_POWER);
+        addLauncherRows();
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_UP) + "Drainer up position", "%.2f (+/- 0.01)", tuning.drainerUpPosition());
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_DOWN) + "Drainer down position", "%.2f (+/- 0.01)", tuning.drainerDownPosition());
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_STEP) + "Drainer step", "%.3f (+/- 0.002)", tuning.drainerStep());
@@ -378,6 +414,18 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                 : "Pinpoint " + PollenOdometryHardware.status(pinpoint) + " - keep the robot still during INIT");
         telemetry.addData("Hub storage", storageLine);
         if (!storageWarning.isEmpty()) telemetry.addData("STORAGE WARNING", storageWarning);
+    }
+
+    /* The INIT rows TeleOp shares with Calibration Launcher: back-off and the launcher gains. */
+    private void addLauncherRows() {
+        telemetry.addData(marker(PollenTeleOpTuning.Row.BACKOFF) + "Agitator back-off at spin-up", "%.2f s (default 0 = off)",
+                tuning.backOffSeconds());
+        telemetry.addData(marker(PollenTeleOpTuning.Row.LAUNCHER_P) + "Launcher P", "%.0f (default %.0f)",
+                tuning.launcherP(), PollenLauncherPidf.P);
+        telemetry.addData(marker(PollenTeleOpTuning.Row.LAUNCHER_F) + "Launcher F", "%.1f (default %.1f)",
+                tuning.launcherF(), PollenLauncherPidf.F);
+        telemetry.addData(marker(PollenTeleOpTuning.Row.F_COMP) + "Launcher F follows battery", "%s (default OFF; RIGHT = on)",
+                tuning.fBatteryComp() ? "ON" : "OFF");
     }
 
     private double circleSpeedAt(double inches) {
@@ -396,7 +444,10 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         tuning.lock();
         runTimer.reset();
         circleShot = tuning.circleShot();
+        backOff = tuning.backOff();
+        pidf = tuning.launcherPidf();
         startRecording();
+        sendPidf(runTimer.seconds());
         // Apply the selected up position only after START.
         armPosition = tuning.drainerUpPosition();
         drainerDown = false;
@@ -481,12 +532,19 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         if (gamepad1.left_bumper) triggerPower = Math.min(triggerPower, 0);
         agitatorPower = feeding ? tuning.agitatorPower() : triggerPower;
         if (!feeding && agitatorPower > 0) agitatorPower *= 0.5;
+        // Back-off (INIT row, 0 s = off): agitator backwards for a moment at each new spin-up.
+        agitatorPower = backOff.agitator(runTimer.seconds(), agitatorPower);
         // Draining runs the intake roller at full inward power. The agitator still needs driver input.
         intakePower = drainerDown ? 1.0 : Math.min(1.0, triggerPower + (feeding ? INTAKE_FEED_BOOST : 0));
         agitator.setPower(agitatorPower);
         intake.setPower(intakePower);
 //        leftIntakeServo.setPower(intakePower);
 //        rightIntakeServo.setPower(intakePower);
+
+        trackShots();
+        updateLight();
+        sendPidf(runTimer.seconds());
+        readCurrent();
 
         /*
          * Show motor powers on the Driver Station via telemetry.
@@ -509,6 +567,10 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         telemetry.addData("Aim (Circle)", aim.active() ? aimScreen : aim.lastResult());
         telemetry.addData("Circle shot", circleShot.enabled() ? circleShot.screen() : "off (Circle feed s = 0)");
         PollenHiveAnchor.Fix fix = anchor.fix(runTimer.seconds(), routeX, routeY);
+        telemetry.addData("Light", light.screen());
+        telemetry.addData("Shots", shots.screen());
+        telemetry.addData("Launcher", launcherWatch.screen());
+        telemetry.addData("Amps intake / agitator / launcher", "%.1f / %.1f / %.1f", intakeAmps, agitatorAmps, launcherAmps);
         telemetry.addData("Hive by odometry", fix == null ? "not yet (the camera has not seen our cell this run)" : fix.describe());
         if (aimCalibration()) {
             PollenHiveAim.Bearing b = PollenHiveAim.bearing(freshFrame(), mount, aim.targetLeftIn());
@@ -572,6 +634,8 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                     + " circle_feed_s=" + tuning.circleFeedSeconds() + " circle_base_tps=" + tuning.circleBaseVelocity()
                     + " circle_ticks_per_in=" + tuning.circleTicksPerInch() + " circle_base_distance_in=" + tuning.circleBaseDistanceIn()
                     + " launcher_forward_of_center_in=" + PollenConfig.LAUNCHER_FORWARD_OF_CENTER_IN
+                    + " light_green_in=" + tuning.lightNearIn() + "-" + tuning.lightFarIn()
+                    + " backoff_s=" + tuning.backOffSeconds() + " " + pidf.describe()
                     + " aim_alliance=" + (alliance == null ? "ANY" : PollenAlliance.name(alliance.side) + "@" + alliance.wallMs + "_from_" + alliance.source)
                     + " lensHeight=" + (mount == null ? "NaN" : mount.lensHeightIn) + " tilt=" + (mount == null ? "NaN" : mount.tiltUpDeg)
                     + " sideways=" + (mount == null ? "NaN" : mount.sidewaysCorrectionIn);
@@ -604,6 +668,9 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         sample.launching = launching || (circleShot != null && circleShot.active());
         sample.feeding = feeding;
         sample.reversing = reversing;
+        sample.intakeAmps = intakeAmps;
+        sample.agitatorAmps = agitatorAmps;
+        sample.launcherAmps = launcherAmps;
 
         // Battery: each reading is a message to the hub, so once a second is plenty.
         if (runTimer.seconds() - batteryReadAt >= 1) {
@@ -747,6 +814,7 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                 // The flywheel starts now, toward the base speed or this distance's speed.
                 Object[] d = shotDistance(now);
                 logAim(circleShot.start(now, (Double) d[0], (String) d[1]));
+                if (circleShot.active()) backOff.start(now);
             } else {
                 gamepad1.rumbleBlips(3);
                 logAim(circleShot.cancel(now, "aim_refused"));
@@ -783,6 +851,91 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         if (recorder == null) return;
         try { fillSample(); recorder.event(runTimer.seconds(), System.currentTimeMillis(), event, sample); }
         catch (RuntimeException ignored) { }
+    }
+
+    /* Write a SHOT, LAUNCHER or LIGHT row to the recording and the robot log. */
+    private void logEvent(String kind, String event) {
+        if (event == null) return;
+        RobotLog.ii("Pollen" + kind, "%s", event);
+        if (recorder == null) return;
+        try { fillSample(); recorder.event(runTimer.seconds(), System.currentTimeMillis(), kind, event, sample); }
+        catch (RuntimeException ignored) { }
+    }
+
+    /*
+     * Shots: a volley (R1 or Circle) is a shot from the loop feeding starts until it stops. The
+     * launcher watch counts the dips in it. D-pad RIGHT/LEFT (free after START; UP/DOWN nudge the
+     * drainer) marks how many balls scored on the latest shot; the gamepad blips once per ball (a
+     * long buzz for 0). Not in Calibration Hive Aim, where LEFT/RIGHT pick camera or odometry.
+     */
+    private void trackShots() {
+        double now = runTimer.seconds();
+        String volley = launcherWatch.tick(now, launcherTargetNow, launcherMeasuredVelocity, feeding);
+        if (feeding && !shotFeedingWas) {
+            boolean circle = circleShot.active();
+            double distance; String source;
+            if (circle) { distance = circleShot.distanceIn(); source = circleShot.distanceSource(); }
+            else { Object[] d = shotDistance(now); distance = (Double) d[0]; source = (String) d[1]; }
+            logEvent("SHOT", shots.start(circle ? "circle" : "r1", distance, source, launcherTargetNow,
+                    routeX, routeY, Math.toDegrees(routeH), batteryVolts));
+        }
+        if (volley != null) {
+            logEvent("LAUNCHER", volley);
+            logEvent("SHOT", shots.end(launcherWatch.lastFeedSeconds(), launcherWatch.dips(), launcherWatch.lastMinPct()));
+        }
+        shotFeedingWas = feeding;
+        if (aimCalibration()) return;
+        String result = shots.buttons(gamepad1.dpad_right, gamepad1.dpad_left);
+        if (result != null) {
+            logEvent("SHOT", result);
+            if (shots.scored() <= 0) gamepad1.rumble(400);
+            else gamepad1.rumbleBlips(shots.scored());
+        }
+    }
+
+    /* The controller light: GREEN / YELLOW / RED (pollen/PollenShotLight.java). */
+    private void updateLight() {
+        double now = runTimer.seconds();
+        IsHiveReadyForShot.Frame frame = freshFrame();
+        PollenHiveAim.Bearing b = PollenHiveAim.bearing(frame, mount, aim.targetLeftIn(), aim.cells());
+        PollenHiveAnchor.Fix fix = anchor.fix(now, routeX, routeY);
+        PollenShotLight.Reading r = PollenShotLight.decide(b == null ? Double.NaN : b.distanceIn,
+                b == null ? IsHiveReadyForShot.State.UNKNOWN : PollenShotLight.cellState(frame, mount, b.cluster),
+                fix == null ? Double.NaN : fix.distanceIn, tuning.lightNearIn(), tuning.lightFarIn());
+        PollenShotLight.Color was = light.shown();
+        PollenShotLight.Color c = light.update(now, r);
+        if (c == null) return;
+        try { gamepad1.setLedColor(c.r, c.g, c.b, Gamepad.LED_DURATION_CONTINUOUS); } catch (RuntimeException ignored) { }
+        if (c != was) logEvent("LIGHT", "LIGHT color=" + c + " why=" + r.why.replace(' ', '_'));
+    }
+
+    /* Launcher P and F (INIT rows). Sent at START; again only if the battery correction moves F. */
+    private void sendPidf(double now) {
+        if (pidf == null) return;
+        double f = pidf.send(now, batteryVolts);
+        if (Double.isNaN(f)) return;
+        try {
+            launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
+                    new PIDFCoefficients(pidf.p(), PollenLauncherPidf.I, PollenLauncherPidf.D, f));
+            if (pidf.compensating()) logEvent("LAUNCHER", String.format(java.util.Locale.US,
+                    "PIDF p=%.1f f=%.2f battery_v=%.2f", pidf.p(), f, batteryVolts));
+        } catch (RuntimeException ex) {
+            logEvent("LAUNCHER", "PIDF_FAILED " + ex.toString().replace(' ', '_'));
+        }
+    }
+
+    /* One motor's current every CURRENT_READ_S, in turn: intake, agitator, launcher. */
+    private void readCurrent() {
+        double now = runTimer.seconds();
+        if (now - currentReadAt < CURRENT_READ_S) return;
+        currentReadAt = now;
+        int which = currentNext;
+        currentNext = (currentNext + 1) % 3;
+        DcMotor m = which == 0 ? intake : which == 1 ? agitator : launcher;
+        double amps = Double.NaN;
+        try { if (m instanceof DcMotorEx) amps = ((DcMotorEx) m).getCurrent(CurrentUnit.AMPS); }
+        catch (RuntimeException ignored) { }
+        if (which == 0) intakeAmps = amps; else if (which == 1) agitatorAmps = amps; else launcherAmps = amps;
     }
 
     void mecanumDrive(double forward, double strafe, double rotate) {
@@ -838,7 +991,8 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         double now = runTimer.seconds();
         if (circleShot.active() && (gamepad1.right_bumper || gamepad1.left_bumper))
             logAim(circleShot.cancel(now, gamepad1.right_bumper ? "driver_r1" : "driver_l1"));
-        if (circleShot.active()) logAim(circleShot.tick(now, launcherMeasuredVelocity));
+        // While the agitator backs off (INIT row), Circle's shot waits: no feeding yet.
+        if (circleShot.active() && !backOff.active(now)) logAim(circleShot.tick(now, launcherMeasuredVelocity));
         if (circleShot.active()) {
             reversing = false;
             launching = false;
@@ -855,13 +1009,17 @@ public class BioBuzzStarterbotOpMode extends OpMode {
             launching = false;
             launcherTargetNow = -LAUNCHER_REVERSE_VELOCITY;
         } else if (gamepad1.right_bumper && !gamepad1.left_bumper) {
-            if (!launching) launchTimer.reset(); // R1 just pressed: start the spin-up clock
+            if (!launching) { // R1 just pressed: start the spin-up clock (and the back-off, if on)
+                launchTimer.reset();
+                backOff.start(now);
+            }
             launching = true;
             launcherTargetNow = tuning.launcherVelocity();
         } else {
             launching = false;
             launcherTargetNow = 0;
         }
+        if (!launching) backOff.cancel();
         launcher.setVelocity(launcherTargetNow);
 
         /*
@@ -875,7 +1033,7 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         boolean spinUpTimeIsOver = tuning.spinUpTimeIsOver(launchTimer.seconds());
         if (!launching) {
             feeding = false;
-        } else if (!feeding && (upToSpeed || spinUpTimeIsOver)) {
+        } else if (!feeding && !backOff.active(now) && (upToSpeed || spinUpTimeIsOver)) {
             feeding = true;
             feedStartedAt = launchTimer.seconds();
             feedStartedBy = upToSpeed ? "up to speed" : "spin-up timer";

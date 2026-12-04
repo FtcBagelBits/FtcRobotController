@@ -50,10 +50,13 @@ fi
 python3 "$(dirname "$0")/hive-auto-analyze.py" "$out/pollen-hive" > "$out/auto-summary.md" 2> "$out/auto-analysis-error.txt" || true
 # TeleOp recordings: each marked rehearsal becomes draft waypoints (docs/POLLEN_LOGGING.md).
 python3 "$(dirname "$0")/teleop-rehearsal.py" "$out/pollen-hive" --out "$out/rehearsals" > "$out/teleop-summary.md" 2> "$out/teleop-analysis-error.txt" || true
+# TeleOp shots marked on the D-pad: balls scored by distance and flywheel speed (tools/shot-chart.py).
+python3 "$(dirname "$0")/shot-chart.py" "$out/pollen-hive" --out "$out/shots" > "$out/shot-summary.md" 2> "$out/shot-analysis-error.txt" || true
 echo "Creating zip..."
 (cd "$(dirname "$out")" && zip -qr "$(basename "$out").zip" "$(basename "$out")")
 # Show the results now, so the next test can be chosen without opening any files.
 cat "$out/auto-summary.md"
 printf "\nCamera benchmark summary, if present: %s/analysis/summary.md\n" "$out"
 printf 'TeleOp recordings and rehearsals: %s/teleop-summary.md\n' "$out"
+printf 'TeleOp shots (balls scored by distance): %s/shot-summary.md\n' "$out"
 printf '\nDownload complete: %s.zip (%s)\nInclude run notes and video; pipeline exports only if changed.\n' "$out" "$(du -h "$out.zip" | cut -f1)"

@@ -12,12 +12,13 @@ yet** (written in a cloud session, 2026-11-16). The first-run checks are at the 
 | Mode | Robot log (`PollenAuto` / `PollenHive` / `PollenTeleOp` lines) | Its own file under `/sdcard/FIRST/pollen-hive` |
 | --- | --- | --- |
 | **Calibration Garden Pickup / Flower Drain** | Driver Hub shows phase, elapsed seconds and pose relative to START. | `auto/auto-DATE-TIME.csv` records overrides, phase changes, pose about every 0.1 s, contact limits, final state and fault details. See [collection practice](POLLEN_COLLECTION_PRACTICE.md). |
-| **PollenBot TeleOp** | START line with every setting; STOP line | `teleop/teleop-DATE-TIME.csv`: 20 rows a second while anything is happening (1 a second when idle): sticks, triggers, R1/L1, power to all four wheels, intake and agitator power, launcher target and measured speed, launching/feeding/reversing, Pinpoint position, battery, slowest loop. Since v39 no rehearsal marks (L1 is the unjam button; the L1 column records it). |
+| **PollenBot TeleOp** | START line with every setting; STOP line | `teleop/teleop-DATE-TIME.csv`: 20 rows a second while anything is happening (1 a second when idle): sticks, triggers, R1/L1, power to all four wheels, intake and agitator power, launcher target and measured speed, launching/feeding/reversing, Pinpoint position, battery, slowest loop, and (v56) intake, agitator and launcher current. Since v39 no rehearsal marks (L1 is the unjam button; the L1 column records it). Event rows: AIM, SHOT, LAUNCHER, LIGHT (below). |
 | **Odo Shoot + Park, Odo Supporting Shooter, Angled, Emergency Timed Shoot/Support** | Route during INIT, every setting at START, phases, warnings, result, 4 samples a second | `auto/auto-DATE-TIME.csv`: the same lines, with the Hub's clock. New in v10. |
 | **Hive autos and Calibration shot and garden modes** | START, transitions, camera frames while shooting | `reports/*.txt` (settings, motor map, decisions) and `traces/*.csv` (10 rows a second: decisions, motors, encoders, camera tags, battery). v10 adds every camera value, the trace name, install time and storage to the report. |
 | **Calibration Hive Camera (No Motors)** | CHECK lines | `reports/camera-*.txt` |
 | **Calibration Hive Pipeline Benchmark** | none | `benchmark/hive-*.jsonl` (large) |
-| **Emergency Odo Park, Emergency Timed Park, Calibration Launcher, Calibration Odometry** | **nothing** | **nothing** (not changed by this build) |
+| **Calibration Launcher** | v56: START line with the P/F gains and back-off; `PollenLauncher VOLLEY` line per volley (spin-up, dips, lowest speed, recovery); `PIDF` line each time the gains are sent | nothing |
+| **Emergency Odo Park, Emergency Timed Park, Calibration Odometry** | **nothing** | **nothing** (not changed by this build) |
 
 Every START line now also has `installed=` (when the app was last installed, by the Hub's
 clock), so two installs with the same Build label can be told apart, and `storage=[...]`.
@@ -25,6 +26,28 @@ clock), so two installs with the same Build label can be told apart, and `storag
 TeleOp does **not** record: gamepad 2, drive-motor encoders or currents, the camera, or any
 mechanism that is not in `BioBuzzStarterbotOpMode` yet (the flower drainer servo, when it is
 merged, needs a column added in `PollenTeleOpRecorder`).
+
+### TeleOp shots, launcher and light rows (v56)
+
+Columns `intake_amps`, `agitator_amps`, `launcher_amps` (added at the end; tools read columns by
+name): each reading is a message to the hub, so the TeleOp reads ONE motor every 0.05 s in turn
+(each motor about 6-7 times a second; NaN until first read). For jam detection later (intake and
+agitator) and launcher tuning; nothing acts on them yet.
+
+Event rows (`kind` column; the text is in `note`, under 200 characters so `runs/` keeps it whole):
+
+| kind | note | When |
+| --- | --- | --- |
+| `SHOT` | `SHOT n= how=r1/circle distance_in= source=camera/odometry/none target_tps= x_in= y_in= heading_deg= battery_v=` | Feeding starts (R1 or Circle). |
+| `SHOT` | `SHOT_END n= feed_s= dips= min_pct=` | Feeding stops. `dips` is the launcher's estimate of balls launched. |
+| `SHOT` | `SHOT_RESULT n= scored= how= distance_in= source= target_tps= dips=` | Each D-pad RIGHT (+1) or LEFT (-1) tap after START; the last one per shot counts. |
+| `LAUNCHER` | `VOLLEY n= target_tps= spinup_s= feed_s= dips= min_pct= worst_recover_s= unrecovered= last_dip_s=` | Each volley ends (`PollenLauncherWatch`). |
+| `LAUNCHER` | `PIDF p= f= battery_v=` | Only with "Launcher F follows battery" ON, when F is re-sent. |
+| `LIGHT` | `LIGHT color= why=` | The controller light changes colour. |
+
+`python3 tools/shot-chart.py FOLDER_OR_ZIP_OR_runs/ --out OUT` turns the SHOT rows into balls
+scored per shot by distance band, `shots.csv` and `shot-chart.svg` (distance vs flywheel speed,
+with the Circle speed line). `ftc.sh logs` runs it into `shot-summary.md` and `shots/`.
 
 ## Where it lives and how big it can get
 

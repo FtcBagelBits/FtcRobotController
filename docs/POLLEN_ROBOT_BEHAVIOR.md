@@ -121,6 +121,55 @@ recordings have no ball counts, so no log so far says which speed scores from wh
    shots go long or short while 40 in is right, the slope differs on the two sides: tell a programmer). Record each run: distance shown, source (camera/odometry), speed, balls scored.
 4. Give the programmers the final rows; they become the defaults in `PollenConfig.CIRCLE_*`.
 
+Since `pollen-hive-v56` the recording does the bookkeeping: the driver marks balls scored after
+each shot (D-pad RIGHT per ball, LEFT = miss or one fewer), and after the download
+`python3 tools/shot-chart.py SESSION --out OUT` prints scored per shot by 5 in distance band and
+draws distance against flywheel speed with the Circle line. Mark R1 shots too: they show what the
+fixed 1160 does at each distance.
+
+### Controller light (TeleOp, `pollen-hive-v56`, not field-tested)
+
+Gamepad 1's light bar (`PollenShotLight`): GREEN when the camera sees our cell, the cell is not DOWN
+(the strict calibration DOWN band) and the camera distance is in the INIT rows' green range (38-52 in:
+around the two distances seen to score, ~40 in at 1140 from the Beta angled spots and ~50 in at 1180
+from the wall start); YELLOW when the camera sees it outside that range or only the odometry anchor
+knows it; RED when the cell reads DOWN or the hive has not been seen this run. A colour must hold
+0.25 s before the light changes (the camera sees the tags in only part of its frames). Only
+PS4/PS5-style controllers have the light; others ignore it. Set the range from the shot chart.
+
+### Launcher gains (PIDF) and battery correction (`pollen-hive-v56`)
+
+Every launcher OpMode now reads its gains from `PollenLauncherPidf` (P 40, I 0, D 0, F 12.5: the
+StarterBot gains every measured spin-up and speed in this file was taken with). TeleOp and
+Calibration Launcher have INIT rows for P (steps of 5), F (steps of 0.5) and **F follows battery**
+(OFF by default): F x 12.5 V / battery, at most x1.35 either way, re-sent to the hub at most once a
+second and only when it moves 2%. The autos always use the shared numbers. For reference only, the
+older `lox/` launcher (a different robot) was tuned to P 265, F 14.098 with a flywheel tuner.
+
+What the logs show so far (`docs/research/cycle-time.md`): the wheel drops to 81-92% of target per
+volley and the battery reads about 10 V while feeding. Whether a different P or F scores more balls
+is unknown. **Tuning in Calibration Launcher** (full battery, same 4 balls each time, watch the
+**Launcher watch** line and the `PollenLauncher VOLLEY` robot-log lines):
+
+1. Default rows, 3 volleys: note spin-up seconds, dips, lowest %, and back-to-speed seconds.
+2. F: if spin-up overshoots (measured stays above target) lower F by 0.5; if it settles below target,
+   raise it. F alone should hold the target within a few percent with no balls.
+3. P: raise by 10 at a time while back-to-speed gets shorter and the wheel does not oscillate
+   (measured swinging above and below target after a ball). Stop at the first sign of oscillation.
+4. Repeat 1 with a tired battery (about 12.0 V at rest), with "F follows battery" OFF then ON.
+5. Give the programmers the rows; they become `PollenLauncherPidf.P/F`. Count balls scored before
+   changing a match default.
+
+### First ball falls out: agitator back-off (`pollen-hive-v56`, OFF, not field-tested)
+
+Drive team (meet 3 ideas): the first ball of a volley often falls out instead of flying. A possible
+cause, **not confirmed**: between shots the right trigger runs the agitator (half the trigger), which
+can leave a ball pressed against the stopped flywheel; the flywheel then rolls it out while spinning
+up. The INIT row **Agitator back-off at spin-up** (0 s = off, up to 0.5 s) runs the agitator
+backwards at 0.5 power for that long at every new spin-up (R1 pressed, or a Circle shot) and holds
+feeding until it ends (`PollenAgitatorBackOff`). First check with slow-motion video of trigger intake
+then R1: is the first ball already touching the wheel? If so, try 0.15-0.25 s and compare.
+
 ### Feeder stall, October 24
 
 The launcher spun in auto and TeleOp but the feeder never ran. Both used to wait

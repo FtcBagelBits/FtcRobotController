@@ -17,7 +17,7 @@ PAGES = ROOT / 'docs' / 'drive-team'
 OUT = PAGES / 'print'
 SHEETS = ['6-primary-garden', '7-secondary-flower', 'coach-strategy', '8-beta-primary-angled', '9-beta-secondary-angled',
           '1-shoot-and-park', '2-supporting-shooter', '3-teleop',
-          'fallback-timed-autos', 'fallback-park-only', '4-hive-practice', '5-hive-benchmark']
+          'fallback-timed-autos', 'fallback-park-only', '4-hive-practice', '5-hive-benchmark', '10-shot-practice']
 
 CSS = """
 @page { size: Letter; margin: 0.45in 0.55in; }
@@ -51,7 +51,7 @@ def html_for(name):
     body = markdown.markdown(text, extensions=['tables', 'md_in_html'])
     base = PAGES.as_uri() + '/'
     css = CSS
-    if name in ('3-teleop', '4-hive-practice', '5-hive-benchmark'):
+    if name in ('3-teleop', '4-hive-practice', '5-hive-benchmark', '10-shot-practice'):
         css += 'body { font-size: 10pt; line-height: 1.2; }'
     if name in ('3-teleop', '4-hive-practice'):
         css += 'table { font-size: 9.5pt; } th, td { padding: 1.5pt 4pt; }'
