@@ -93,6 +93,34 @@ same. Code: `PollenDriveCalibration.move()`.
 | Feed power | intake + agitator 0.50 | trigger, +0.50 while firing | Code |
 | Feed duration | B 10 s, C 7.5 s | while R1 held | Pollen per second not measured |
 
+### Circle shot speed by distance (TeleOp, `pollen-hive-v55`, not field-tested)
+
+Circle aims, sets the launcher to `base + ticks-per-inch x (camera distance - base distance)` (slower
+when closer than the base distance, faster when farther, kept between 900 and 1600), and feeds for 3 s (`PollenCircleShot`). Distance is the Limelight's
+distance to our cell; without a view of the cell it comes from the Pinpoint and where the camera last
+saw the cell (`PollenHiveAnchor`). What each default rests on:
+
+| Row | Default | Evidence |
+| --- | --- | --- |
+| Circle base ticks/s | 1140 | Scored from both Beta angled spots in meet 2 (drive team) |
+| Circle base distance in | 40 | Beta spots are 39.0 in from the launcher to the aim point (field geometry); 2026-11-19 Calibration Hive Aim runs: camera 0.5-1 in above geometry at that range, 4 tags |
+| Circle ticks/s per in farther | 8 | **Guess** between ~14 (drag-free shot, speed ~ square root of distance) and ~4 (1180 scored from the wall start, camera ~50 in) |
+| Launcher forward of center (code) | 7 in | **Estimate**; only used for the odometry fallback |
+
+Camera distance vs. odometry geometry in the 2026-11-19 calibration runs (110 Circle aims started at the
+primary start): with 4 tags of the intended cell the camera read 0.5-5.7 in more than geometry (more at
+longer range); rows reading 18-30 in more were the other red cell (2-3 tags), not an error. TeleOp
+recordings have no ball counts, so no log so far says which speed scores from which distance.
+
+**Calibrating the slope** (a practice field, full battery, PollenBot TeleOp, default rows):
+
+1. From the Beta primary spot (about 40 in on the **Circle shot** line), tap Circle 3 times with 4 balls.
+   If shots are long or short there, change **Circle base ticks/s** by 20 and repeat.
+2. Back up to about 55 in and repeat. Long: lower **Circle ticks/s per in farther** by 2. Short: raise it.
+3. Check at about 70 in, and close in at about 30 in (the same slope takes speed off there; if close
+   shots go long or short while 40 in is right, the slope differs on the two sides: tell a programmer). Record each run: distance shown, source (camera/odometry), speed, balls scored.
+4. Give the programmers the final rows; they become the defaults in `PollenConfig.CIRCLE_*`.
+
 ### Feeder stall, October 24
 
 The launcher spun in auto and TeleOp but the feeder never ran. Both used to wait

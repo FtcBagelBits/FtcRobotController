@@ -6,7 +6,7 @@ public final class PollenConfig {
 
     /** Shown in INIT by every Pollen and Odo autonomous mode and by PollenBot TeleOp, and written to
      * the robot log at START. Change it whenever the Pollen code changes. */
-    public static final String BUILD = "pollen-hive-v54";
+    public static final String BUILD = "pollen-hive-v55";
     /** Where Circle (TeleOp) and Beta Primary Shooter - Angled Left aim: this many inches LEFT of
      * the middle of our hive cell (negative = right). The robot shoots a little left and a miss
      * left of center costs more (drive team, 2026-11-19), so the default aims 2 in right. */
@@ -21,6 +21,27 @@ public final class PollenConfig {
     /** TeleOp launcher speed: the default in PollenBot TeleOp and Calibration Launcher. v50 kept
      * 1180 when the autos moved to 1140; v51: 1160 (2486 RPM), drive team 2026-11-21. */
     public static final int TELEOP_LAUNCHER_TARGET_VELOCITY = 1160;
+    /*
+     * CIRCLE SHOT (v55, TeleOp): Circle aims, then shoots at a flywheel speed set by distance:
+     *     speed = base + ticks-per-inch x (camera distance - base distance), between 900 and 1600:
+     * faster when farther than the base distance, slower when closer.
+     * All four are TeleOp INIT rows; these are the defaults. ONLY THE BASE POINT IS MEASURED:
+     *  - Base 1140 ticks/s scored from both Beta angled spots (drive team, meet 2).
+     *  - Base distance 40 in: the Beta spots (8 in off the wall, 10.5 in to the side) are 39.0 in
+     *    from the launcher to the aim point by field geometry, and the 2026-11-19 Calibration Hive
+     *    Aim runs show the Limelight reading 0.5-1 in more than geometry at that range (4 tags).
+     *  - 8 ticks/s per inch is a GUESS between two estimates: a drag-free shot at a fixed angle
+     *    needs speed in proportion to the square root of distance (about 14 per inch at 40 in), and
+     *    the old 1180 wall shot (camera about 50 in) scored, which is only 4 per inch. Calibrate it
+     *    by shooting from 50 and 60 in and raising or lowering this row (POLLEN_ROBOT_BEHAVIOR.md).
+     *  - Feed 3.0 s: the autos' volley. 0 turns the shot off (Circle only aims, as before v55).
+     */
+    public static final double CIRCLE_BASE_TPS = LAUNCHER_TARGET_VELOCITY, CIRCLE_BASE_DISTANCE_IN = 40,
+            CIRCLE_TICKS_PER_IN = 8, CIRCLE_FEED_SECONDS = 3.0;
+    /** The launcher (and the Limelight over it) is about this far from the robot's center toward the
+     * launcher end. ESTIMATE, not measured (18 in robot, launcher near its back edge); used only to
+     * turn odometry into a camera-like distance when the camera cannot see the hive. */
+    public static final double LAUNCHER_FORWARD_OF_CENTER_IN = 7;
     /** The longest the launcher runs alone before feeding starts, in auto, TeleOp and
      * LauncherTest (team-measured). Feeding starts sooner if the launcher is already up to
      * speed: see PollenFeedRule. */

@@ -127,14 +127,35 @@ public final class PollenTeleOpTuningTest {
         drainer.update(false, true, false, false, false); release(drainer);
         check(drainer.selected() == PollenTeleOpTuning.Row.AIM_LEFT, "v39: Circle aim target is the third row");
         check(java.util.Arrays.equals(drainer.rows(), new PollenTeleOpTuning.Row[]{LAUNCHER, DRIVE,
-                PollenTeleOpTuning.Row.AIM_LEFT, SPINUP, AGITATOR, DRAINER_UP, DRAINER_DOWN, DRAINER_STEP}),
-                "v39: PollenBot rows to check first, never-changed rows last");
+                PollenTeleOpTuning.Row.AIM_LEFT, CIRCLE_FEED, CIRCLE_BASE, CIRCLE_SLOPE, CIRCLE_DISTANCE,
+                SPINUP, AGITATOR, DRAINER_UP, DRAINER_DOWN, DRAINER_STEP}),
+                "v55: PollenBot rows to check first, the Circle shot rows after the aim, never-changed rows last");
         near(drainer.aimTargetLeftIn(), -2, "aim target defaults to 2 in right");
         tap(drainer, -1, 1); near(drainer.aimTargetLeftIn(), -2.5, "aim target -0.5 in");
         tap(drainer, 1, 5); near(drainer.aimTargetLeftIn(), 0, "aim target +0.5 in steps, through zero");
         near(new PollenTeleOpTuning(1250, 3, 1, drainer.snapshot(), true).aimTargetLeftIn(), 0, "aim target remembered");
         drainer.update(false, true, false, false, false); release(drainer);
-        check(drainer.selected() == SPINUP, "v39: spin-up follows the aim target");
+        check(drainer.selected() == CIRCLE_FEED, "v55: Circle feed seconds follows the aim target");
+        near(drainer.circleFeedSeconds(), 3, "Circle feeds 3 s by default");
+        tap(drainer, -1, 20); near(drainer.circleFeedSeconds(), 0, "Circle feed 0 = aim only");
+        check(!drainer.circleShot().enabled(), "feed 0 turns the Circle shot off");
+        drainer.update(false, true, false, false, false); release(drainer);
+        near(drainer.circleBaseVelocity(), 1140, "Circle base defaults to the autos' 1140");
+        tap(drainer, 1, 100); near(drainer.circleBaseVelocity(), PollenCircleShot.MAX_TPS, "Circle base capped at MAX_TPS");
+        drainer.update(false, true, false, false, false); release(drainer);
+        near(drainer.circleTicksPerInch(), 8, "Circle slope defaults to 8 ticks/s per inch");
+        tap(drainer, -1, 50); near(drainer.circleTicksPerInch(), 0, "Circle slope stops at 0 (fixed speed)");
+        drainer.update(false, true, false, false, false); release(drainer);
+        near(drainer.circleBaseDistanceIn(), 40, "Circle base distance defaults to 40 in");
+        tap(drainer, 1, 3); near(drainer.circleBaseDistanceIn(), 43, "Circle base distance 1 in steps");
+        PollenTeleOpTuning circleKept = new PollenTeleOpTuning(1250, 3, 1, drainer.snapshot(), true);
+        near(circleKept.circleFeedSeconds(), 0, "Circle feed remembered");
+        near(circleKept.circleBaseVelocity(), PollenCircleShot.MAX_TPS, "Circle base remembered");
+        near(circleKept.circleTicksPerInch(), 0, "Circle slope remembered");
+        near(circleKept.circleBaseDistanceIn(), 43, "Circle distance remembered");
+        check(!circleKept.isDefault(), "Circle edits mark settings changed");
+        drainer.update(false, true, false, false, false); release(drainer);
+        check(drainer.selected() == SPINUP, "v39: spin-up follows the aim target and the Circle rows");
         drainer.update(false, false, false, false, true); release(drainer);
         check(drainer.isDefault(), "Triangle also resets drainer settings");
         near(drainer.drainerUpPosition(), .45, "reset up");

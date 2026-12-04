@@ -1,7 +1,8 @@
-# Beta Secondary Shooter - Angled
+# Secondary Shooter - Angled
 
-**Beta test: Secondary Shooter + Flower, shot from an angle.** Driver Hub: Autonomous list, group **2 Beta Test**.
-Same start, flower trip and park slot as the match Secondary. The difference: both volleys are shot from
+**Our match auto when our PARTNER shoots first** (since v55; it was the Beta mode we ran in meet 2).
+Driver Hub: Autonomous list, group **1 Match**. Same start, flower trip and park slot as Emergency
+Secondary Shooter + Flower. The difference: both volleys are shot from
 a spot off the wall and to the right (toward the flower side), turned to aim at our cell.
 
 ## What the robot does
@@ -56,7 +57,7 @@ then park INNER. Our robot also uses the space 8 in off the wall in front of the
 </div>
 </div>
 
-**3.** Pick **Beta Secondary Shooter - Angled**. **4. INIT, then hands off.** **5. Row 1:** D-pad **LEFT = RED**, **RIGHT = BLUE**.
+**3.** Pick **Secondary Shooter - Angled** (group 1 Match). **4. INIT, then hands off.** **5. Row 1:** D-pad **LEFT = RED**, **RIGHT = BLUE**.
 
 <div class="page-break"></div>
 
@@ -66,7 +67,7 @@ then park INNER. Our robot also uses the space 8 in off the wall in front of the
 | --- | --- |
 | Status | `READY` |
 | Row 1 Alliance | `RED scoring-side cell (tags 30-33)` or `BLUE audience-side cell (tags 38-41)` |
-| BUILD / RUN | `pollen-hive-v46` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v55` / `MATCH / LIVE` |
 | Plan | `SECONDARY ANGLED: drive to 8.0 in away / -10.5 in left, turn 4.6 deg, ...` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Hive cell behind robot | Our cell's name and **DOWN** (it starts down). Not `NO CAMERA`. |

@@ -1,7 +1,7 @@
-# Beta Primary Shooter - Angled Left
+# Primary Shooter - Angled Left
 
-**Beta test: Primary Shooter + Garden, shot from an angle.** Driver Hub: Autonomous list, group **2 Beta Test**.
-Same start, garden trip and park slot as the match Primary. The difference: both volleys are shot from a
+**Our match auto when WE shoot first** (since v55; it was the Beta mode we ran in meet 2). Driver Hub:
+Autonomous list, group **1 Match**. Same start, garden trip and park slot as Emergency Primary Shooter + Garden. The difference: both volleys are shot from a
 spot off the wall and to the left (toward the garden), turned to aim at our cell.
 
 ## What the robot does
@@ -59,7 +59,7 @@ the garden lane. Our robot also uses the space 8 in off the wall in front of the
 </div>
 </div>
 
-**3.** Pick **Beta Primary Shooter - Angled Left**. **4. INIT, then hands off.** **5. Row 1:** D-pad **LEFT = RED**, **RIGHT = BLUE**.
+**3.** Pick **Primary Shooter - Angled Left** (group 1 Match). **4. INIT, then hands off.** **5. Row 1:** D-pad **LEFT = RED**, **RIGHT = BLUE**.
 
 <div class="page-break"></div>
 
@@ -70,7 +70,7 @@ the garden lane. Our robot also uses the space 8 in off the wall in front of the
 | Status | `READY` |
 | Row 1 Alliance | `RED audience-side cell (tags 34-37)` or `BLUE scoring-side cell (tags 42-45)` |
 | Row 2 Start gap to center seam in | `1` (matches where the robot really is) |
-| BUILD / RUN | `pollen-hive-v46` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v55` / `MATCH / LIVE` |
 | Plan | `PRIMARY ANGLED: drive to 8.0 in away / 10.5 in left, turn -18.5 deg, ...` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Odometry | `READY` |

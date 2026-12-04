@@ -1,6 +1,7 @@
-# Primary Shooter + Garden
+# Emergency Primary Shooter + Garden
 
-**Our match auto when WE shoot first.** Driver Hub: Autonomous list, group **1 Match**.
+**Emergency only since v55.** The match auto when we shoot first is now **Primary Shooter - Angled Left**.
+Use this straight wall shot only if the coach says so. Driver Hub: Autonomous list, group **3 Emergency**.
 
 The robot shoots its 4 pollen, drives to the garden corner to pick up more, comes back to the same
 spot, shoots again if our cell is UP, then parks in the **INNER** slot. It knows where it is from
@@ -57,7 +58,7 @@ the garden lane until about 16 s, and park in the **OUTER** slot. Show them the 
 </div>
 </div>
 
-**3. On the Driver Hub**, pick **Primary Shooter + Garden**.
+**3. On the Driver Hub**, pick **Emergency Primary Shooter + Garden** (group 3 Emergency).
 
 **4. Press INIT. Then hands off.** The robot sets its position zero at INIT. If it gets bumped
 afterwards, START is refused (`Pinpoint is away from the INIT zero`): press STOP, then INIT again.
@@ -74,7 +75,7 @@ Without it the Status says `BLOCKED` and the robot does nothing in auto.
 | Status | `READY` |
 | Row 1 Alliance | `RED audience-side cell (tags 34-37)` or `BLUE scoring-side cell (tags 42-45)` |
 | Row 2 Start gap to center seam in | `1` (matches where the robot really is) |
-| BUILD / RUN | `pollen-hive-v46` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v55` / `MATCH / LIVE` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Hive cell behind robot | `Primary preload skips Hive UP` (not `NO CAMERA`) |
 | Camera calibration | tilt and lens numbers (not `NOT CALIBRATED`) |

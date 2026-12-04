@@ -1,6 +1,7 @@
-# Secondary Shooter + Flower
+# Emergency Secondary Shooter + Flower
 
-**Our match auto when our PARTNER shoots first.** Driver Hub: Autonomous list, group **1 Match**.
+**Emergency only since v55.** The match auto when our partner shoots first is now **Secondary Shooter -
+Angled**. Use this straight wall shot only if the coach says so. Driver Hub: Autonomous list, group **3 Emergency**.
 
 The robot waits until the camera sees our cell UP (the partner's tip does that), shoots its 4 pollen,
 drains the flower beside it, comes back and shoots again right away, then parks in the **OUTER** slot.
@@ -58,7 +59,7 @@ lane, and park in the **INNER** slot. Show them the partner sheet.
 </div>
 </div>
 
-**3. On the Driver Hub**, pick **Secondary Shooter + Flower**.
+**3. On the Driver Hub**, pick **Emergency Secondary Shooter + Flower** (group 3 Emergency).
 
 **4. Press INIT. Then hands off.** If the robot gets bumped after INIT, START is refused
 (`Pinpoint is away from the INIT zero`): press STOP, then INIT again.
@@ -73,7 +74,7 @@ lane, and park in the **INNER** slot. Show them the partner sheet.
 | --- | --- |
 | Status | `READY` |
 | Row 1 Alliance | `RED scoring-side cell (tags 30-33)` or `BLUE audience-side cell (tags 38-41)` |
-| BUILD / RUN | `pollen-hive-v46` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v55` / `MATCH / LIVE` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Hive cell behind robot | Our cell's name and **DOWN** (it starts down). Not `NO CAMERA`, and not UNKNOWN for long. |
 | Camera calibration | tilt and lens numbers (not `NOT CALIBRATED`) |

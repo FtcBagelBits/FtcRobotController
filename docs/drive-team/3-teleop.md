@@ -17,13 +17,13 @@ After autonomous it is already selected for you: just press INIT, then START.
 | **Left trigger** | Intake out (spits pollen back out) |
 | **R1, hold** | Shoot. The launcher spins up, then feeds by itself and keeps feeding until you let go. |
 | **L1, hold** | **Unjam, drainer up first** (Square raises it): runs the launcher slowly backwards to push a stuck ball out. While you hold L1 nothing feeds, even if R1 is held too. |
-| **Circle, tap** | **Aim at the hive. Relatively untested: use with care, and don't count on it in a match.** Turns in place until the launcher points at the nearest hive cell the Limelight sees. One buzz = aiming, one blip = done, three blips = no hive tags in view (nothing happens). The left stick still drives; the right stick cancels it. Aims 2 in right of the cell's middle by default (INIT row **Circle aim target in left of center**). |
+| **Circle, tap** | **Aim AND shoot (new in v55, not field-tested: practice first).** Spins up, turns to our nearest hive cell, sets the launcher speed for the distance, feeds 3 s. Buzz = aiming, blip = aimed, short buzz = feeding, three blips = cannot aim. No camera view: aims by odometry. **R1, L1 or the right stick stop it.** Circle again starts over. Hold still while it feeds. |
 | **Square, tap** | **Drainer up** and intake back to the triggers. Cross still toggles up/down. |
 | **Triangle** | Does nothing during the match. |
 
 **Drain a flower:** Lower the drainer, guide it into the flower, then rock the left stick gently left and right. Tap Cross to raise the drainer when finished.
 
-**Shooting:** hold R1 the whole time you want to shoot. Feeding starts as soon as the launcher
+**Shooting with R1:** hold R1 the whole time you want to shoot. Feeding starts as soon as the launcher
 is up to speed, or after 3 seconds at most. Let go of R1 to stop.
 
 **Jammed?** Let go of R1 and tap Square (drainer up). Hold L1 for a second or two. You can also squeeze the left trigger to push
@@ -37,9 +37,11 @@ In screen order. The first three are the ones to check (and maybe change); leave
 
 | Row | Default | What it changes |
 | --- | --- | --- |
-| Launcher ticks/s | 1180 | How fast the launcher spins (changes by 20) |
+| Launcher ticks/s | 1160 | How fast the launcher spins for **R1** (changes by 20). Circle has its own rows. |
 | Drive power | 100% | Lower it for slower, more careful driving. **Check it is 100%.** |
 | Circle aim target in left of center | -2.0 (2 in right) | Where Circle aims, in 0.5 in steps. Negative = right. Change if Circle-aimed shots land to one side. |
+| Circle feed s / base ticks/s | 3.0 / 1140 | Feed time (**0 = Circle only aims**) and speed at the base distance. All Circle shots long or short: change base. |
+| Circle ticks/s per in farther / base distance in | 8 / 40 | Speed added per inch farther than 40 in (taken off per inch closer). **A guess:** far shots short = raise, long = lower. |
 | Spin-up before feed | 3.0 s | Longest wait before feeding starts. Leave alone. |
 | Agitator power while feeding | 1.00 | How hard the agitator pushes balls in. Leave alone. |
 | Drainer up / down / step | 0.45 / 0.02 / 0.01 | Raised position, lowered position, and distance per D-pad tap. Leave alone. |
@@ -47,7 +49,7 @@ In screen order. The first three are the ones to check (and maybe change); leave
 - **D-pad UP/DOWN:** pick a row (marked `>`). **D-pad LEFT/RIGHT:** change it. Tap and let go.
 - **Triangle:** all back to the defaults. The screen says `Settings: DEFAULTS` or `CHANGED - check before START`.
 - Settings stay until the robot app restarts, so **check the INIT screen before every match**.
-- The screen should show **Build `pollen-hive-v46`**.
+- The screen should show **Build `pollen-hive-v55`**.
 - **Keep the robot still during INIT.** The robot records every TeleOp run for the programmers.
   If the screen shows `STORAGE WARNING`, tell a mentor after the match; the robot still drives.
 
@@ -61,6 +63,7 @@ In screen order. The first three are the ones to check (and maybe change); leave
 | `FEEDING (... spin-up timer)` every time | Launcher never gets fully up to speed. Tell a programmer: check the battery and launcher cable. |
 | `Raise drainer (Square) to unjam with L1` | Drainer is down. Tap Square, then hold L1. |
 | `REVERSING launcher (L1) - no feed` | Unjamming |
+| `Circle shot: spinning up` / `FEEDING (Circle shot)` | Circle is shooting. The **Circle shot** line shows distance, `camera`/`odometry` and speed: tell a programmer which went long or short. |
 
 `(measured ~0: check launcher encoder cable)` next to the launcher speed means the launcher's
 encoder cable is loose. Shots will be weak or uneven: tell a programmer after the match.
