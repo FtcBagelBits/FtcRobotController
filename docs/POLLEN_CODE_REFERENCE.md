@@ -87,6 +87,7 @@ These must match the active configuration on the Control Hub. A typo compiles fi
 | `intake`, `agitator` | Feed motors | |
 | `limelight` | Limelight 3A camera | Used by the hive modes; configured in `PollenHiveCamera` and the benchmark |
 | `odometry` | goBILDA Pinpoint, on I2C | Name set in `pedroPathing/Constants`. The forward-rolling pod goes in the **X** port |
+| `turret` | Turret (Motor, Continuous Rotation Servo or Servo) | Only `Calibration Turret` uses it so far; no match mode maps it |
 
 Older robots also use `flywheel`, `coreHex`, `servo`, `leftDrive`, `rightDrive`, `leftIntakeServo`,
 `rightIntakeServo` and `Webcam 1`.
@@ -177,3 +178,30 @@ Flower collection practice and the main beta secondary in LIVE require `pollenDr
 it during the flower process with full inward intake and raise it at the end, on fault, or at STOP.
 The remaining match autos hold the drainer UP (0.45) when it is mapped.
 See [collection practice](POLLEN_COLLECTION_PRACTICE.md) for both isolated pickup routines.
+
+## Calibration Turret (test/TurretTest.java)
+
+Turns one turret left and right and uses no other hardware, so it can run with only the turret
+plugged into the Control Hub. It looks up the configuration name `turret` as a Motor, then a
+Continuous Rotation Servo, then a Servo, and shows which it found on INIT (or how to add it).
+
+INIT rows: Turret speed (default 0.30, 0.05 per tap, 0.05 to 1.00) and Direction (NORMAL or
+REVERSED; use REVERSED if LEFT turns the turret right). D-pad Up/Down selects, Left/Right edits,
+Triangle restores defaults; settings are remembered until the app restarts. Nothing moves during INIT.
+
+After START every left/right control works, so the team can compare them; the first pressed in
+this order wins: D-pad Left/Right (half speed), L1/R1 (full speed), right stick left/right
+(proportional), touchpad finger left/right of the middle (proportional). Full speed means the
+Turret speed row.
+
+- Motor: BRAKE, raw power. Telemetry shows encoder ticks, ticks/s, the lowest and highest ticks
+  seen (Triangle zeroes them at the current spot, for finding left/right limits) and motor current.
+  If the turret is told to turn but the encoder reads under 5 ticks/s for 0.75 s, power is cut and
+  the controller rumbles until every turret control is released. The stall cut only works after the
+  encoder has counted at least once, so without an encoder cable there is no stall protection.
+- Continuous rotation servo: power only, no feedback.
+- Servo: the first press sends it to 0.50 (the middle), then it moves 0.5 per second at full speed,
+  clamped to 0.0-1.0, and holds when released.
+
+There are no soft limits yet: nobody has measured the turret's range. Use the range telemetry to
+measure it before any match mode drives the turret.
