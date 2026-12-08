@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -23,6 +24,12 @@ import org.firstinspires.ftc.teamcode.pollen.PollenConfig;
  *     - a Motor             (any motor type; encoder cable optional)
  *     - a Continuous Rotation Servo
  *     - a Servo             (a normal servo that goes to positions 0.0 - 1.0)
+ *
+ * Servo range: positions always go from 0.0 to 1.0, but the code decides how far 0.0 and 1.0
+ * turn the servo. STANDARD sends 600-2400 microsecond pulses (the SDK default for "Servo").
+ * WIDE sends 500-2500, which is the full range of goBILDA 2000 series and REV Smart Robot
+ * Servos, so the turret turns farther. WIDE is the default; switch to STANDARD if the servo
+ * buzzes or strains at the ends.
  *
  * Controls after START (gamepad 1). Every one of these works, so the team can try them all and
  * pick the one that feels best for the match TeleOp:
@@ -55,16 +62,21 @@ public class TurretTest extends OpMode {
     private static final double STALL_SECONDS = 0.75;
     private static final double STALL_TICKS_PER_SEC = 5; // slower than this counts as "not moving"
 
+    // Servo pulse ranges in microseconds: STANDARD is the SDK default, WIDE is the most servos accept
+    private static final PwmControl.PwmRange STANDARD_RANGE = new PwmControl.PwmRange(600, 2400);
+    private static final PwmControl.PwmRange WIDE_RANGE = new PwmControl.PwmRange(500, 2500);
+
     // A normal servo moves this far (out of 0.0 - 1.0) per second at speed 1.0.
     private static final double SERVO_TRAVEL_PER_SEC = 0.5;
 
     // ---- INIT settings (remembered until the Robot Controller app restarts) ----
     private static double rememberedSpeed = DEFAULT_SPEED;
     private static boolean rememberedReversed = false;
+    private static boolean rememberedWide = true;
     private double speed;
     private boolean reversed;
-    private int selectedRow = 0;          // 0 = speed, 1 = direction
-    private static final int ROWS = 2;
+    private boolean wide;                 // servo only: WIDE (500-2500) or STANDARD (600-2400)
+    private int selectedRow = 0;          // 0 = speed, 1 = direction, 2 = servo range (servo only)
 
     // ---- The turret: exactly one of these is found ----
     private DcMotorEx motor;
@@ -103,25 +115,34 @@ public class TurretTest extends OpMode {
 
         speed = rememberedSpeed;
         reversed = rememberedReversed;
+        wide = rememberedWide;
+    }
+
+    // The servo range row only exists for a normal servo
+    private int rows() {
+        return servo != null ? 3 : 2;
     }
 
     @Override
     public void init_loop() {
         // INIT menu: UP/DOWN picks a row, LEFT/RIGHT changes it, Triangle = defaults
-        if (gamepad1.dpad_up && !upWas) selectedRow = (selectedRow + ROWS - 1) % ROWS;
-        if (gamepad1.dpad_down && !downWas) selectedRow = (selectedRow + 1) % ROWS;
+        if (gamepad1.dpad_up && !upWas) selectedRow = (selectedRow + rows() - 1) % rows();
+        if (gamepad1.dpad_down && !downWas) selectedRow = (selectedRow + 1) % rows();
         int change = 0;
         if (gamepad1.dpad_left && !leftWas) change = -1;
         if (gamepad1.dpad_right && !rightWas) change = +1;
         if (change != 0 && selectedRow == 0) speed = clamp(roundToStep(speed + change * SPEED_STEP), MIN_SPEED, MAX_SPEED);
         if (change != 0 && selectedRow == 1) reversed = !reversed;
+        if (change != 0 && selectedRow == 2) wide = !wide;
         if (gamepad1.triangle && !triangleWas) {
             speed = DEFAULT_SPEED;
             reversed = false;
+            wide = true;
         }
         rememberButtons();
         rememberedSpeed = speed;
         rememberedReversed = reversed;
+        rememberedWide = wide;
 
         telemetry.addData("Build", PollenConfig.BUILD);
         telemetry.addData("Turret", foundText());
@@ -133,8 +154,11 @@ public class TurretTest extends OpMode {
         }
         telemetry.addData((selectedRow == 0 ? "> " : "  ") + "Turret speed", "%.2f (+/- %.2f)", speed, SPEED_STEP);
         telemetry.addData((selectedRow == 1 ? "> " : "  ") + "Direction", reversed ? "REVERSED" : "NORMAL");
+        if (servo != null) {
+            telemetry.addData((selectedRow == 2 ? "> " : "  ") + "Servo range", rangeText());
+        }
         telemetry.addData("Controls", "D-pad UP/DOWN selects; LEFT/RIGHT edits; Triangle = defaults");
-        boolean isDefault = Math.abs(speed - DEFAULT_SPEED) < 1e-9 && !reversed;
+        boolean isDefault = Math.abs(speed - DEFAULT_SPEED) < 1e-9 && !reversed && wide;
         telemetry.addData("Settings", isDefault ? "DEFAULTS" : "CHANGED - check before START");
         telemetry.addLine("If LEFT turns the turret right, set Direction to REVERSED.");
     }
@@ -143,6 +167,10 @@ public class TurretTest extends OpMode {
     @Override
     public void start() {
         rememberButtons();
+        // Set the servo's pulse range before its first position is sent (this does not move it)
+        if (servo instanceof PwmControl) {
+            ((PwmControl) servo).setPwmRange(wide ? WIDE_RANGE : STANDARD_RANGE);
+        }
         if (motor != null) {
             lastTicks = motor.getCurrentPosition();
             lowestTicks = lastTicks;
@@ -240,8 +268,9 @@ public class TurretTest extends OpMode {
             if (servoStarted) servo.setPosition(servoPosition);
             telemetry.addData("Turret", foundText());
             telemetry.addData("Input", input);
-            telemetry.addData("Servo position", servoStarted ? String.format("%.3f", servoPosition)
+            telemetry.addData("Servo position", servoStarted ? String.format("%.3f (%.0f us)", servoPosition, pulseMicros(servoPosition))
                     : "not sent yet (first press moves it to 0.500, the middle)");
+            telemetry.addData("Servo range", rangeText());
         }
 
         telemetry.addLine("Left/right: D-pad (slow), L1/R1, right stick, or touchpad");
@@ -263,6 +292,17 @@ public class TurretTest extends OpMode {
         if (crServo != null) return "Continuous rotation servo \"" + TURRET_NAME + "\"";
         if (servo != null) return "Servo \"" + TURRET_NAME + "\" (positions 0.0 - 1.0)";
         return "NOT FOUND";
+    }
+
+    private String rangeText() {
+        if (!(servo instanceof PwmControl)) return "STANDARD (this servo cannot change range)";
+        return wide ? "WIDE (500-2500 us)" : "STANDARD (600-2400 us)";
+    }
+
+    // The pulse the hub sends for a position: 0.0 = lower end of the range, 1.0 = upper end
+    private double pulseMicros(double position) {
+        PwmControl.PwmRange range = (servo instanceof PwmControl && wide) ? WIDE_RANGE : STANDARD_RANGE;
+        return range.usPulseLower + position * (range.usPulseUpper - range.usPulseLower);
     }
 
     private void rememberButtons() {

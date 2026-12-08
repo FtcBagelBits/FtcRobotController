@@ -202,6 +202,12 @@ Turret speed row.
 - Continuous rotation servo: power only, no feedback.
 - Servo: the first press sends it to 0.50 (the middle), then it moves 0.5 per second at full speed,
   clamped to 0.0-1.0, and holds when released.
+  A third INIT row, Servo range, sets how far 0.0 and 1.0 turn the servo: WIDE (default) sends
+  500-2500 us pulses through `PwmControl.setPwmRange` at START, STANDARD sends the SDK's 600-2400 us
+  default for the Servo configuration type. WIDE matches the full range goBILDA 2000 series and
+  REV Smart Robot Servos accept; use STANDARD if the servo buzzes or strains at the ends. Positions
+  measured under one range do not carry over to the other (0.50 stays the middle). The Driver Hub
+  in use (Dec 2026) offers only Servo and Continuous Rotation Servo, so the range is set in code.
 
 There are no soft limits yet: nobody has measured the turret's range. Use the range telemetry to
 measure it before any match mode drives the turret.
