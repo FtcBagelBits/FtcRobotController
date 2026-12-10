@@ -1,0 +1,4 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v55 installed=2026-12-03T17:15:55 opmode=PollenBot launcher=1160.0 spinup=3.0 agitator=1.0 drive=1.0 settings=DEFAULTS reverse=140 feedBoost=0.5 facing=back-to-hive pinpoint=READY ba
+4.3039,AIM,0,AIM_REFUSED source=CAMERA reason=no_tags target_left_in=-2.0 camera_bearing_deg=none cell=none tags=0 cam_dist_in=none odo_target_deg=unknown odo_turn_deg=unknown x_in=10.46 y_in=-2.34 heading_deg=354
+14.2440,STOP,0,

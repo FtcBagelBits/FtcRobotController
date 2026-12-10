@@ -1,0 +1,7 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v55 installed=2026-12-03T17:15:55 opmode=PollenBot launcher=1160.0 spinup=3.0 agitator=1.0 drive=1.0 settings=DEFAULTS reverse=140 feedBoost=0.5 facing=back-to-hive pinpoint=READY ba
+18.6575,AIM,0,AIM_START n=1 source=CAMERA target_deg=188.84 target_left_in=-2.0 camera_bearing_deg=-17.23 cell=34 tags=2 cam_dist_in=52.91 odo_target_deg=unknown odo_turn_deg=unknown x_in=99.37 y_in=14.90 heading_d
+18.6600,AIM,0,SHOT_START n=1 distance_in=52.9 source=camera target_tps=1243 base=1140 base_distance_in=40.0 ticks_per_in=8.0
+21.6658,AIM,0,AIM_DONE n=1 source=CAMERA result=turn_timeout turned_right_deg=-2.54 seconds=3.01 camera_updates=73 target_left_in=-2.0 first_camera_bearing_deg=-17.23 camera_residual_deg=-2.06 odo_target_deg=unknow
+21.6684,AIM,0,SHOT_CANCEL n=1 reason=aim_not_settled phase=AIMING after_s=3.01
+30.7462,STOP,0,

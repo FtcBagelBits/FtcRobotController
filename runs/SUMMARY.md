@@ -38,6 +38,7 @@ Numbers come from the robot's own recordings. Ball counts come only from `notes.
 | hive | pollen-hive-v48 | 4 |
 | hive | pollen-hive-v50 | 5 |
 | hive | pollen-hive-v54 | 4 |
+| hive | pollen-hive-v55 | 9 |
 | hive | pollen-hive-v6 | 16 |
 | hive | pollen-hive-v8 | 10 |
 | hive | pollen-hive-v9 | 2 |
@@ -64,7 +65,8 @@ Numbers come from the robot's own recordings. Ball counts come only from `notes.
 | teleop | pollen-hive-v38 | 6 |
 | teleop | pollen-hive-v48 | 10 |
 | teleop | pollen-hive-v50 | 10 |
-| teleop | pollen-hive-v54 | 6 |
+| teleop | pollen-hive-v54 | 8 |
+| teleop | pollen-hive-v55 | 11 |
 
 ## Hive autos, LIVE only
 
@@ -241,6 +243,28 @@ Runs 1; both volleys 0; second volley cut by park 0; faults 0; stopped early by 
 Results: Finished departure (1)
 
 Why it left for park: Park deadline during SECOND, 7.06 s left (1)
+
+### PollenHivePrimaryAngledAuto, pollen-hive-v55
+
+Runs 9; both volleys 3; second volley cut by park 0; faults 3; stopped early by the driver 0.
+
+| Step | Seconds |
+| --- | --- |
+| Spin-up to first feed | 2.6 / 2.8 (n=5) |
+| Wait for UP before first feed | 0.1 / 0.5 (n=5) |
+| Volley 1 | 2.9 / 3.0 (n=5) |
+| Outbound | 2.1 / 2.3 (n=4) |
+| Collection | 4.0 / 4.2 (n=3) |
+| Return | -10.1 / -9.9 (n=3) |
+| Settle / align | 1.3 / 1.4 (n=4) |
+| Wait for UP before second feed | 1.2 / 1.3 (n=3) |
+| Volley 2 | 2.9 / 3.0 (n=3) |
+| Spare before park | 3.2 / 2.0 (n=3) |
+| Return error (in) | 13.1 / 13.6 (n=3) |
+
+Results: java.lang.IllegalArgumentException: Choose alliance: D-pad LEFT red /  (3); Driver STOP (3); Finished departure (3)
+
+Why it left for park: Park deadline during PARK_WAIT, 7.06 s left (1); Park deadline during PARK_WAIT, 7.05 s left (1); Park deadline during PARK_WAIT, 7.02 s left (1)
 
 ### PollenHivePrimaryAuto, pollen-hive-v20
 
@@ -936,10 +960,15 @@ Last dip is seconds after the volley started. If it is well before the requested
 | match-1795297454432-2131115649 | pollen-hive-v54 | 3.0 | 4 | 1.8 |  |  |  | 0 |
 | match-1795298242598-161849702 | pollen-hive-v54 | 3.0 | 3 | 1.6 | 3.0 | 1 | 2.1 | 0 |
 | match-1795298844600-1394261709 | pollen-hive-v54 | 3.0 | 1 | 0.5 | 3.0 | 2 | 1.4 | 0 |
+| match-1796347689067-1677894963 | pollen-hive-v55 | 3.0 | 1 | 0.2 |  |  |  | 0 |
+| match-1796347760978-1617961048 | pollen-hive-v55 | 3.0 | 1 | 0.2 | 3.0 | 2 | 1.1 | 0 |
+| match-1796348840505-941412253 | pollen-hive-v55 | 3.0 | 1 | 0.6 | 3.0 | 0 |  | 0 |
+| match-1796349424285-654242262 | pollen-hive-v55 | 3.0 | 1 | 0.2 |  |  |  |  |
+| match-1796349537656-1088403349 | pollen-hive-v55 | 3.0 | 1 | 0.2 | 3.0 | 1 | 0.5 | 0 |
 
 ## Return and settle
 
-Runs where SETTLE or ALIGN_SHOT took over 1 s: garden_return-1794791210703-1344516977 (1.5 s), match-1795056608164-1912105995 (1.5 s), match-1795143301389-942720694 (1.8 s), match-1795143863051-1553326524 (1.1 s), match-1795144142296-827601917 (1.1 s), match-1795286101988-1701291331 (1.0 s), match-1795286208911-2035257056 (1.1 s), match-1795288435901-104187658 (1.1 s), match-1795289925287-1460823268 (1.1 s), match-1795291449753-1351939330 (1.1 s), match-1795296025684-1390029471 (2.3 s), match-1795297454432-2131115649 (1.1 s).
+Runs where SETTLE or ALIGN_SHOT took over 1 s: garden_return-1794791210703-1344516977 (1.5 s), match-1795056608164-1912105995 (1.5 s), match-1795143301389-942720694 (1.8 s), match-1795143863051-1553326524 (1.1 s), match-1795144142296-827601917 (1.1 s), match-1795286101988-1701291331 (1.0 s), match-1795286208911-2035257056 (1.1 s), match-1795288435901-104187658 (1.1 s), match-1795289925287-1460823268 (1.1 s), match-1795291449753-1351939330 (1.1 s), match-1795296025684-1390029471 (2.3 s), match-1795297454432-2131115649 (1.1 s), match-1796347689067-1677894963 (1.3 s), match-1796347760978-1617961048 (1.3 s), match-1796349537656-1088403349 (1.4 s).
 
 ## Secondary: first-volley wait against a second volley
 
@@ -989,4 +1018,4 @@ Runs where SETTLE or ALIGN_SHOT took over 1 s: garden_return-1794791210703-13445
 | match-1795283668166-594086244 | pollen-hive-v46 |  |  |
 | match-1795283960336-1038742520 | pollen-hive-v46 |  |  |
 
-LIVE hive runs without notes: 97 of 103.
+LIVE hive runs without notes: 106 of 112.

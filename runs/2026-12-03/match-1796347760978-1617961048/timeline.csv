@@ -1,0 +1,26 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.149,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.01,0.00,0.00
+0.226,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.01,0.00,0.00
+1.600,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -18.5 degrees,8.12,10.07,0.19
+2.457,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.89,10.01,341.92
+2.845,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,7.88,10.00,342.16
+2.926,FIRST,UNKNOWN,true,Feeding primary preload,7.88,10.00,342.16
+5.914,OUTBOUND:,UNKNOWN,false,First feed duration complete; starting collection trip,7.86,10.00,342.29
+5.986,OUTBOUND: ALIGN WITH GARDEN,UNKNOWN,false,First feed duration complete; starting collection trip,7.87,10.00,342.28
+8.253,GARDEN:,UNKNOWN,false,First feed duration complete; starting collection trip,13.37,44.82,0.35
+8.333,GARDEN: Find right wall,UNKNOWN,false,First feed duration complete; starting collection trip,13.38,44.81,0.35
+9.958,GARDEN: GARDEN_IN,UNKNOWN,false,First feed duration complete; starting collection trip,13.97,50.49,2.39
+10.038,GARDEN: Inward pass 1,UNKNOWN,false,First feed duration complete; starting collection trip,13.96,50.45,2.32
+12.457,RETURN:,UNKNOWN,false,Collection complete; returning to shooting position,1.73,49.14,355.25
+12.531,RETURN: CLEAR COLLECTION SITE,UNKNOWN,false,Collection complete; returning to shooting position,1.75,49.11,355.14
+13.528,RETURN: RETURN SHOOT POSITION,UNKNOWN,false,Collection complete; returning to shooting position,13.08,49.22,359.56
+15.407,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -18.5 degrees,7.81,11.43,359.92
+16.320,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.67,11.26,341.60
+16.713,SECOND,UNKNOWN,false,Heading corrected; settling for return shot,7.69,11.26,341.86
+16.951,SECOND,UP,false,Timing confirmed hive UP,7.69,11.26,341.87
+18.007,SECOND,UP,true,Feeding: hive UP latched,7.68,11.25,341.91
+21.014,PARK_WAIT,UP,false,Shot complete; waiting for park deadline,7.68,11.25,341.96
+21.075,PARK_WAIT,UNKNOWN,false,Shot complete; waiting for park deadline,7.68,11.25,341.97
+22.963,PARK: PARK CORNER,UNKNOWN,false,"Park deadline during PARK_WAIT, 7.06 s left",7.67,11.25,342.03
+24.528,PARK: PARK,UNKNOWN,false,"Park deadline during PARK_WAIT, 7.06 s left",4.02,27.31,0.03
+27.547,DONE,UNKNOWN,false,Finished departure,87.63,46.35,0.15

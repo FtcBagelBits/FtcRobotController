@@ -1,0 +1,19 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v54 installed=2026-11-21T15:40:01 opmode=PollenBot launcher=1160.0 spinup=3.0 agitator=1.0 drive=1.0 settings=DEFAULTS reverse=140 feedBoost=0.5 facing=back-to-hive pinpoint=READY ba
+13.7675,AIM,0,AIM_REFUSED source=CAMERA reason=no_tags target_left_in=-2.0 camera_bearing_deg=none cell=none tags=0 cam_dist_in=none odo_target_deg=unknown odo_turn_deg=unknown x_in=2.01 y_in=-32.44 heading_deg=17.
+19.2761,AIM,0,AIM_REFUSED source=CAMERA reason=no_tags target_left_in=-2.0 camera_bearing_deg=none cell=none tags=0 cam_dist_in=none odo_target_deg=unknown odo_turn_deg=unknown x_in=4.16 y_in=-22.51 heading_deg=242
+30.6775,AIM,0,AIM_START n=1 source=CAMERA target_deg=272.28 target_left_in=-2.0 camera_bearing_deg=5.69 cell=38 tags=2 cam_dist_in=54.81 odo_target_deg=unknown odo_turn_deg=unknown x_in=-8.87 y_in=-3.64 heading_deg
+33.2493,AIM,0,AIM_DONE n=1 source=CAMERA result=done turned_right_deg=9.63 seconds=2.57 camera_updates=32 target_left_in=-2.0 first_camera_bearing_deg=5.69 camera_residual_deg=none odo_target_deg=unknown odo_residu
+60.4391,AIM,0,AIM_REFUSED source=CAMERA reason=no_tags target_left_in=-2.0 camera_bearing_deg=none cell=none tags=0 cam_dist_in=none odo_target_deg=unknown odo_turn_deg=unknown x_in=-24.02 y_in=-134.92 heading_deg=
+62.8685,AIM,0,AIM_START n=2 source=CAMERA target_deg=70.87 target_left_in=-2.0 camera_bearing_deg=-24.64 cell=38 tags=1 cam_dist_in=68.97 odo_target_deg=unknown odo_turn_deg=unknown x_in=-24.26 y_in=-134.85 heading
+64.1124,AIM,0,AIM_CANCEL n=2 reason=driver_turned turned_deg=-39.06 after_s=1.24
+64.6310,AIM,0,AIM_START n=3 source=CAMERA target_deg=86.11 target_left_in=-2.0 camera_bearing_deg=-16.97 cell=42 tags=3 cam_dist_in=51.40 odo_target_deg=unknown odo_turn_deg=unknown x_in=-24.10 y_in=-134.86 heading
+65.4149,AIM,0,AIM_DONE n=3 source=CAMERA result=done turned_right_deg=-16.29 seconds=0.78 camera_updates=18 target_left_in=-2.0 first_camera_bearing_deg=-16.97 camera_residual_deg=-0.03 odo_target_deg=unknown odo_r
+69.0001,AIM,0,AIM_REFUSED source=CAMERA reason=no_tags target_left_in=-2.0 camera_bearing_deg=none cell=none tags=0 cam_dist_in=none odo_target_deg=unknown odo_turn_deg=unknown x_in=-24.33 y_in=-135.02 heading_deg=
+75.3268,AIM,0,AIM_REFUSED source=CAMERA reason=no_tags target_left_in=-2.0 camera_bearing_deg=none cell=none tags=0 cam_dist_in=none odo_target_deg=unknown odo_turn_deg=unknown x_in=-25.18 y_in=-135.04 heading_deg=
+94.7353,AIM,0,AIM_START n=4 source=CAMERA target_deg=43.37 target_left_in=-2.0 camera_bearing_deg=12.75 cell=42 tags=3 cam_dist_in=49.22 odo_target_deg=unknown odo_turn_deg=unknown x_in=-59.58 y_in=-118.14 heading_
+95.5007,AIM,0,AIM_DONE n=4 source=CAMERA result=done turned_right_deg=11.52 seconds=0.77 camera_updates=19 target_left_in=-2.0 first_camera_bearing_deg=12.75 camera_residual_deg=-0.00 odo_target_deg=unknown odo_res
+118.8816,AIM,0,AIM_START n=5 source=CAMERA target_deg=41.67 target_left_in=-2.0 camera_bearing_deg=9.19 cell=42 tags=3 cam_dist_in=44.90 odo_target_deg=unknown odo_turn_deg=unknown x_in=-59.18 y_in=-116.40 heading_d
+119.6997,AIM,0,AIM_DONE n=5 source=CAMERA result=done turned_right_deg=10.82 seconds=0.82 camera_updates=17 target_left_in=-2.0 first_camera_bearing_deg=9.19 camera_residual_deg=-0.35 odo_target_deg=unknown odo_resi
+198.3650,AIM,0,AIM_REFUSED source=CAMERA reason=no_tags target_left_in=-2.0 camera_bearing_deg=none cell=none tags=0 cam_dist_in=none odo_target_deg=unknown odo_turn_deg=unknown x_in=33.18 y_in=-49.61 heading_deg=11
+301.7276,STOP,0,

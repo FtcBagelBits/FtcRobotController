@@ -1,0 +1,3 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.164,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.01,0.00,0.00
+0.236,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.01,0.00,0.00
