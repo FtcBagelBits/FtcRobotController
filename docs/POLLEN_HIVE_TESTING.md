@@ -63,7 +63,7 @@ press STOP and INIT again to use that spot as the origin.
 
 1. Apply/build/install the patch. Verify the current build label at INIT.
 2. Mount the Limelight 3A rigidly on the back, looking toward the hive, with negligible camera
-   roll. Measure tiles to **lens center**; 11.75 inches is the default, not a substitute for measuring.
+   roll. Measure tiles to **lens center**; 15.5 inches is the default, not a substitute for measuring.
 3. Connect USB-C on the Limelight to the Hub's blue USB-A 3.0 port. Configure it as `limelight`.
 4. Default pipeline 4: AprilTag **36h11**, tag size **82.55 mm / 3.25 in**, full 3-D results. Record exposure,
    resolution and downscale. Use the camera INIT row if you use another pipeline index.
@@ -81,11 +81,11 @@ reset. START uses the displayed settings even if not yet saved.
 
 | Camera row | Default | What to do |
 | --- | --- | --- |
-| Lens height | 11.75 in (robot, 2026-11-17) | Measure floor to lens center. |
+| Lens height | 15.5 in (camera moved up, 2026-12-09; was 11.75) | Measure floor to lens center. |
 | UP tag height | 50.7 in | The center used by the classifier. Replay of v28 and v29 return frames favored 50.7 in. Verify on a visibly UP cell from the shooting spot. |
 | DOWN tag height | 35.6 in | Measure on the physically DOWN cell when practical. |
 | Tilt up | 31.6 deg (robot, 2026-11-17) | Refit after START with Square if the mount moves, then validate and save with Cross. |
-| Sideways correction | 2.62 in (robot, 2026-11-17) | Fitted with tilt if at least 10 accepted frames see all four tags. |
+| Sideways correction | 0 in (v38, camera straightened) | Fitted with tilt if at least 10 accepted frames see all four tags. |
 | Pipeline / band / max sideways | 4 / +/-3 in / 12.5 in | Keep unless field evidence supports changing them. |
 
 Enter measurements rather than rounding them to the nominal field values. The tilt fit absorbs a

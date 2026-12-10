@@ -104,7 +104,10 @@ public final class PollenHiveSettings {
     /** Camera rows, shared by all hive modes (one saved file). See IsHiveReadyForShot. */
     public static final Row[] CAMERA = {
         row("pipeline", "Limelight pipeline", 4, 4, 1, 0, 9),
-        row("lensHeight", "Lens height in", 11.75, 11.75, 0.25, 2, 30),
+        // v57: 15.5 (was 11.75). The Limelight was moved up 2026-12-09, same tilt; floor to lens
+        // center about 15.5 in. Tag heights stay correct because tilt is unchanged; camera distance
+        // (Circle speed, light) does not use this row. Recheck with Calibration Hive Camera.
+        row("lensHeight", "Lens height in", 15.5, 15.5, 0.25, 2, 30),
         row("tilt", "Camera tilt up deg", 31.6, 31.6, 0.1, -10, 80),
         // v38: 0 (was 2.62, fitted when the camera was turned right). The camera was straightened;
         // six 2026-11-19 shot-pose traces imply -0.6 +- 1 in (robot placement scatter about 3 in),

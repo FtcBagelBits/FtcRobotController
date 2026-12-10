@@ -28,6 +28,18 @@ public final class PollenHiveTest {
         check(Math.abs(M.heightIn(t)-49.7)<1e-9,"Height formula inverts");
         check(Math.abs(IsHiveReadyForShot.solveTiltDeg(t,49.7,14)-35)<1e-9,"Tilt solve inverts");
         for(double d:new double[]{25,40,60}) check(Math.abs(M.heightIn(tag(35,49.7,0,d,M))-49.7)<1e-9,"Height does not depend on distance");
+        // v57: camera raised from 11.75 to 15.5 in, same tilt. With the new lens default, the raised
+        // camera reads the same tag heights and camera distance the old mount read.
+        IsHiveReadyForShot.Mount oldM=new IsHiveReadyForShot.Mount(11.75,31.6,0,50.7,35.6,3,12.5),
+            newM=IsHiveReadyForShot.Mount.from(new PollenHiveSettings.Values(PollenHiveSettings.CAMERA,false));
+        check(newM.lensHeightIn==15.5&&newM.tiltUpDeg==oldM.tiltUpDeg,"Lens default 15.5 in, tilt unchanged");
+        for(double d:new double[]{30,50,80}) {
+            IsHiveReadyForShot.Tag seenOld=tag(35,50.7,-2,d,oldM),seenNew=tag(35,50.7,-2,d,newM);
+            IsHiveReadyForShot.Frame fo=new IsHiveReadyForShot.Frame(1,seenOld),fn=new IsHiveReadyForShot.Frame(1,seenNew);
+            check(Math.abs(newM.heightIn(seenNew)-oldM.heightIn(seenOld))<1e-9,"Raised camera: same tag height");
+            check(Math.abs(oldM.heightIn(seenNew)-(50.7-3.75))<1e-9,"Old lens setting would read 3.75 in low");
+            check(Math.abs(PollenHiveAim.bearing(fn,newM).distanceIn-PollenHiveAim.bearing(fo,oldM).distanceIn)<1e-9,"Raised camera: same distance");
+        }
         check(M.classify(51)==IsHiveReadyForShot.State.UP&&M.classify(37)==IsHiveReadyForShot.State.DOWN
             &&M.classify(42.6)==IsHiveReadyForShot.State.UNKNOWN,"Bands: UP, DOWN, between = UNKNOWN");
         IsHiveReadyForShot h=hive();
