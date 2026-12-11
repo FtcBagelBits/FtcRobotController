@@ -13,6 +13,7 @@ wins until a mentor changes AGENTS.md.
 
 | Note | Question | Status |
 | --- | --- | --- |
+| [Meet 3 strategy](meet-3-strategy.md) | What can we promise a partner, and what should we measure before February? | v60 simulation and rebuild checks |
 | [Agent and robot loop](agent-robot-loop.md) | Can a Mac act as the Robot Controller? How can agents observe the robot and iterate faster? | Open: options listed, most untested |
 | [Logging, Hub storage and rehearsal](logging-and-rehearsal.md) | Is every run recorded, can recordings fill the Hub, and can a move driven in TeleOp become autonomous waypoints? | Trying in `pollen-hive-v10`: computer-tested, not yet run on the robot |
 | [Cycle time and the double volley](cycle-time.md) | Where the match autos' 30 s go on the real robot, why volley 2 rarely fires, and what to try (fast-cycle beta, paced feed, angled shot estimate) | Trying in `pollen-hive-v34`: computer-tested, not yet run on the robot |

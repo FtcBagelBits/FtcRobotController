@@ -1,11 +1,10 @@
 # PollenBot TeleOp
 
-The driver-controlled part of the match. On the Driver Hub pick **PollenBot** (TeleOp list).
-After autonomous it is already selected for you: just press INIT, then START.
+**Wait for the TeleOp signal to press START** (turret and drainer). INIT during the break only if motionless. Check **Circle aims at** for our color. Wrong or ANY? Use R1.
 
 ![Controller during the match](img/teleop-controller.svg)
 
-**At handoff, assume up to four balls are aboard. If unsure, shoot before using the intake or drainer.**
+**Unknown load = full.** Shoot clear of loose balls. Feeding runs the roller. Empty before pickup. Fifth? Release R1 and R2, tap Square, cancel Circle with L1 if active, reverse with L2 immediately.
 
 ## Driving and shooting
 
@@ -13,20 +12,20 @@ After autonomous it is already selected for you: just press INIT, then START.
 | --- | --- |
 | **Left stick** | Drive forward/back and slide (strafe) left/right |
 | **Right stick** | Turn |
-| **Cross (A), tap** | Lower the flower drainer and run the intake inward at full power. Tap again to raise it and return intake control to the triggers. |
-| **D-pad** | **Up / Down:** nudge the drainer one step (the opposite preset switches intake mode). **Right / Left** (practice): +1 / -1 ball scored on the last volley; Left first = miss (sheet 10). |
-| **Right trigger** | Intake in (squeeze harder = faster). Manual agitator power tops out at 0.50. |
-| **Left trigger** | Intake out (spits pollen back out) |
-| **R1, hold** | Shoot. The launcher spins up, then feeds by itself and keeps feeding until you let go. |
-| **L1, hold** | **Unjam, drainer up first** (Square raises it): runs the launcher slowly backwards to push a stuck ball out. While you hold L1 nothing feeds, even if R1 is held too. |
-| **Circle, tap** | **Aim AND shoot (not field-tested: practice first).** Spins up, turns to our nearest hive cell, sets the launcher speed for the distance, feeds 3 s. Buzz = aiming, blip = aimed, short buzz = feeding, three blips = cannot aim. No camera view: aims by odometry. **R1, L1 or the right stick stop it.** Circle again starts over. Hold still while it feeds. |
-| **Square, tap** | **Drainer up** and intake back to the triggers. Cross still toggles up/down. |
+| **Cross (A), tap** | Toggle drainer. Down forces full intake. Up returns control to the triggers. |
+| **D-pad** | Up/down nudges drainer. Practice only (sheet 10) — right/left adds/removes one scored ball. Left first marks a miss. |
+| **R2 (right)** | Intake in (squeeze harder = faster). Manual agitator power tops out at 0.50. |
+| **L2 (left)** | Intake out (spits pollen back out) |
+| **R1, hold** | Shoot. Spins up, then feeds until you let go. |
+| **L1, hold** | Unjam with drainer up. Reverses launcher slowly. Overrides R1. |
+| **Circle, tap** | **Aim AND shoot. Practice first.** Turns to our nearest cell, adjusts speed for distance, feeds 3 s. Uses odometry if blind. Buzz, blip, short buzz for aiming, aimed, feeding. Three blips mean failure. Hold still. Right stick cancels. R1/L1 take over. Circle restarts. |
+| **Square, tap** | **Drainer up.** Triggers control the roller again. |
 | **Triangle** | Does nothing during the match. |
 
 **Light bar:** **green** = camera sees our cell at a distance that has scored; **yellow** = too close
 or too far, or odometry only; **red** = cell DOWN or hive not seen.
 
-**Drain a flower:** Lower the drainer, guide it into the flower, then rock the left stick gently left and right. Tap Cross to raise the drainer when finished.
+**Pickup only when empty.** Cross lowers the drainer and runs the roller. Collect pollen from the bottom. Square lifts. The coach calls **SHOOT** or **PARK NOW**.
 
 **Shooting with R1:** hold R1 the whole time you want to shoot. Feeding starts as soon as the launcher
 is up to speed, or after 3 seconds at most. Let go of R1 to stop.
@@ -50,7 +49,7 @@ Check the first three rows. Leave the others alone unless the coach asks.
 | Drainer up / down / step | 0.45 / 0.02 / 0.01 | Raised position, lowered position, and distance per D-pad tap. Leave alone. |
 
 - **D-pad** up/down selects a row. Left/right changes it. **Triangle** restores defaults.
-- Check **pollen-hive-v59** and settings each INIT. Changes last until the app restarts.
+- Check **pollen-hive-v60** and settings each INIT. Changes last until the app restarts.
 - Keep still during INIT. Report any `STORAGE WARNING` after the match. You can still drive.
 
 ## What the screen tells you during the match

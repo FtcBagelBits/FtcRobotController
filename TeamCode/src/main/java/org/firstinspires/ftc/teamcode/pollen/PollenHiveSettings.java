@@ -148,6 +148,10 @@ public final class PollenHiveSettings {
             x = Math.round(x * 1e6) / 1e6; // no 0.30000000000000004
             v[i] = Math.max(r.min, Math.min(r.max, x));
         }
+        private boolean has(String key) {
+            for (Row row : rows) if (row.key.equals(key)) return true;
+            return false;
+        }
         public int index(String key) {
             for (int i = 0; i < rows.length; i++) if (rows[i].key.equals(key)) return i;
             throw new IllegalArgumentException("No setting " + key);
@@ -166,8 +170,15 @@ public final class PollenHiveSettings {
             for (String key : p.stringPropertyNames()) {
                 if (key.startsWith("#") || NOT_SAVED.equals(key) || key.equals("build")) continue;
                 try {
-                    int i = index(key);
+                    // Make Room reads and writes the old margin in the shared secondary file.
+                    String target = key;
+                    if (key.equals("parkMargin") && has("parkActiveAt")) target = "parkActiveAt";
+                    if (key.equals("parkActiveAt") && has("parkMargin")) target = "parkMargin";
+                    boolean convert = !target.equals(key);
+                    if (convert && p.containsKey(target)) continue;
+                    int i = index(target);
                     double x = Double.parseDouble(p.getProperty(key).trim());
+                    if (convert) x = 30 - x;
                     if ((Double.isNaN(x) && !key.equals("tilt")) || (!Double.isNaN(x) && (x < rows[i].min || x > rows[i].max))) throw new IllegalArgumentException("out of range");
                     v[i] = x;
                 } catch (RuntimeException ex) { skipped.append(skipped.length() == 0 ? "" : ", ").append(key); }

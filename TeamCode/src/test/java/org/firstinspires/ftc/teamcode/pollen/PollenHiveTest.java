@@ -668,7 +668,7 @@ public final class PollenHiveTest {
         c.v[c.values.index("matchFlowerCleanup")]=0;
         check(c.flowerDrainOff(),"Forward-back cycles 0 = flower drain off");
         c.validate(true);
-        double deadline=30-c.collectionParkSeconds()-c.parkMargin();
+        double deadline=c.idleParkAt()-c.collectionParkSeconds();
         PollenHiveAuto a=new PollenHiveAuto(c,hive()); a.start(0);
         PollenOdometryTest.SimRobot robot=new PollenOdometryTest.SimRobot();
         Set<String> phases=new HashSet<>();
@@ -770,7 +770,7 @@ public final class PollenHiveTest {
 
         c.v[c.values.index("startDelay")]=0;
         c.v[c.values.index("matchSecondFeed")]=12;
-        c.values.edit(c.values.index("parkMargin"),1);
+        c.values.edit(c.values.index("parkActiveAt"),-1);
         check(c.parkMargin()==1.5,"Park margin defaults to one second and advances by half a second");
         a=new PollenHiveAuto(c,hive()); a.start(0);
         PollenOdometryTest.SimRobot robot=new PollenOdometryTest.SimRobot();
@@ -855,7 +855,7 @@ public final class PollenHiveTest {
      * the legs left instead. */
     private static void parkFinishesReturnLegs() {
         int lastLeg=0;
-        for(double feed=0;feed<=9;feed+=.25) { // v58: from 0 (was 3): the collection turnarounds take about 6 s
+        for(double feed=0;feed<=9;feed+=.25) {
             PollenHiveRoute c=new PollenHiveRoute(true);
             c.v[c.values.index("matchFirstFeed")]=feed;
             PollenHiveAuto a=new PollenHiveAuto(c,hive()); a.start(0);
@@ -864,7 +864,7 @@ public final class PollenHiveTest {
             double parkX=Double.NaN, maxX=Double.NEGATIVE_INFINITY;
             boolean clear=false;
             for(int i=1;i<=1501;i++) {
-                PollenHiveAuto.Output o=a.tick(i*.02,i*.02>=6.1?frame(i,true):new IsHiveReadyForShot.Frame(i),robot.x,robot.y,robot.h,1180,true);
+                PollenHiveAuto.Output o=a.tick(i*.02,i*.02>=3.0?frame(i,true):new IsHiveReadyForShot.Frame(i),robot.x,robot.y,robot.h,1180,true);
                 if(o.phase.startsWith("PARK:")) {
                     if(Double.isNaN(parkX)) {
                         if(!before.equals("RETURN: RETURN SHOOT POSITION")) break;
@@ -880,7 +880,9 @@ public final class PollenHiveTest {
                 }
                 if(o.finished) break;
                 before=o.phase;
-                robot.step(o.forward,o.strafe,o.turn,false,.02);
+                // Simulate drag on this leg so the new return allowance expires here.
+                double traction=before.equals("RETURN: RETURN SHOOT POSITION")?.25:1;
+                robot.step(o.forward*traction,o.strafe*traction,o.turn,false,.02);
                 if(o.phase.startsWith("FLOWER")&&robot.x<5.1) { robot.x=5.1; robot.vf=0; }
             }
             if(!Double.isNaN(parkX)) check(maxX<=parkX+.5,
@@ -1358,7 +1360,7 @@ public final class PollenHiveTest {
             String mode=run+(sec?" secondary":" primary")+(room?" make-room":"")+(m[2].equals(true)?" fast":"")+(m[3].equals(true)?" angled":"");
             int[] hidden=java.util.stream.IntStream.range(0,r.values.rows.length).filter(i -> {
                 String key=r.values.rows[i].key;
-                return key.equals("execution")||key.equals("collectPower")||key.equals("feedIntake")
+                return (room&&key.equals("parkIdleAt"))||key.equals("execution")||key.equals("collectPower")||key.equals("feedIntake")
                         ||key.equals("matchFeedIntake")||key.equals("collection.intake");
             }).toArray();
             check(o.length==r.values.rows.length-hidden.length,mode+": legacy rows hidden");
@@ -1376,7 +1378,7 @@ public final class PollenHiveTest {
         PollenHiveRoute primary=new PollenHiveRoute(false);
         int[] o=primary.menuOrder(M);
         String[] want={"side","startGapIn","startDelay","launcher","matchTravelPower","matchFirstFeed","matchSecondFeed",
-            "matchGardenPasses","parkMargin","clearOut"};
+            "matchGardenPasses","parkActiveAt","clearOut","parkIdleAt","matchParkSeconds"};
         for(int i=0;i<want.length;i++) check(primary.values.rows[o[i]].key.equals(want[i]),"primary row "+(i+1)+" is "+want[i]);
         check(primary.values.rows[o[want.length]].key.startsWith("collection."),"garden tuning follows the checks");
     }
@@ -1491,7 +1493,77 @@ public final class PollenHiveTest {
         }
     }
 
+    private static void parkTargets() {
+        PollenHiveRoute c=PollenRoutePlan.route("secondary-angled");
+        check(c.activeParkAt()==29&&c.idleParkAt()==27,"Default arrival goals");
+        PollenHiveRoute straight=new PollenHiveRoute(true);
+        PollenHiveAuto stalled=new PollenHiveAuto(straight,hive());
+        stalled.start(0);
+        double departure=Double.NaN;
+        for(int i=1;i<=1500;i++) {
+            PollenHiveAuto.Output o=stalled.tick(i*.02,frame(i,true),0,0,0,0,true);
+            if(o.phase.startsWith("PARK")) { departure=i*.02; break; }
+        }
+        check(Math.abs(departure+straight.collectionParkSeconds()-27)<.03,
+                "UP but no launcher speed after spin-up uses the idle park target");
+        Properties old=new Properties();
+        old.setProperty("parkMargin","1.5");
+        check(c.values.load(old).isEmpty()&&c.activeParkAt()==28.5,"Honor legacy park margin");
+        c.values.edit(c.values.index("parkActiveAt"),-1);
+        c.values.edit(c.values.index("parkIdleAt"),-2);
+        PollenHiveRoute back=PollenRoutePlan.route("secondary-angled");
+        check(back.values.load(c.values.overrides()).isEmpty()&&back.activeParkAt()==28
+                &&back.idleParkAt()==26,"Both arrival rows survive profile save and reload");
+        PollenHiveRoute room=new PollenHiveRoute(true,true);
+        check(room.values.load(back.values.overrides()).isEmpty()&&room.parkMargin()==2,
+                "Make Room reads a shared working target as margin");
+        check(straight.values.load(room.values.overrides()).isEmpty()&&straight.activeParkAt()==28
+                &&straight.idleParkAt()==26,"Saving Make Room preserves shared secondary arrival targets");
+        PollenRoutePlan.Run idle=PollenRoutePlan.oneTip(back,Double.POSITIVE_INFINITY);
+        PollenRoutePlan.Run work=PollenRoutePlan.oneTip(back,6);
+        check(idle.parked&&idle.plan.equals("idle")&&Math.abs(idle.parkStart+back.collectionParkSeconds()-26)<.03,
+                "No tip uses idle arrival minus park drive time");
+        check(work.parked&&work.plan.equals("work")&&Math.abs(work.parkStart+back.collectionParkSeconds()-28)<.03
+                &&work.secondFeed>0,"A return feed can continue past the idle deadline");
+        back.v[back.values.index("parkIdleAt")]=29;
+        check(back.idleParkAt()==28,"Idle time never extends the working deadline");
+        back.v[back.values.index("parkActiveAt")]=31;
+        boolean rejected=false;
+        try { back.validateForStart(true); } catch(IllegalArgumentException e) { rejected=true; }
+        check(rejected,"No arrival after the match");
+        for(String mode:new String[]{"primary-angled","secondary-angled"}) {
+            PollenRoutePlan.Run a=PollenRoutePlan.oneTip(mode,mode.startsWith("primary")?6:Double.POSITIVE_INFINITY);
+            PollenRoutePlan.Run b=PollenRoutePlan.oneTip(mode,mode.startsWith("primary")?Double.POSITIVE_INFINITY:4);
+            check(a.parked&&a.done<=27&&a.done>26.5&&a.plan.equals("idle"),mode+" idle park");
+            check(b.parked&&b.done<=29&&b.done>28.5&&b.plan.equals("work"),mode+" active park");
+        }
+        for(int tip=8;tip<=10;tip++) {
+            PollenRoutePlan.Run r=PollenRoutePlan.oneTip("secondary",tip);
+            check(r.parked&&r.done<=29,"Emergency Secondary finishes the park after a tip at "+tip);
+        }
+    }
+    private static void routePlanner() {
+        PollenRoutePlan.Run never=PollenRoutePlan.oneTip("secondary-angled",Double.POSITIVE_INFINITY);
+        check(never.parked&&Double.isNaN(never.first)&&Double.isNaN(never.pickup)
+                &&never.secondFeed==0,"No tip, no feed or pickup for Secondary");
+        PollenRoutePlan.Run early=PollenRoutePlan.oneTip("secondary-angled",4);
+        check(early.parked&&early.first>4&&early.first<early.pickup&&early.pickup<early.second
+                &&early.secondFeed>0&&early.second+early.secondFeed<=early.done,"Report actual return feed");
+        PollenRoutePlan.Run load=PollenRoutePlan.oneTip("secondary-angled",10);
+        check(load.parked&&load.first>10&&load.pickup>load.first&&Double.isNaN(load.second)
+                &&load.secondFeed==0,"A pickup can help TeleOp without a return feed");
+        PollenRoutePlan.Run late=PollenRoutePlan.oneTip("secondary-angled",19);
+        check(late.parked&&late.first>19&&Double.isNaN(late.pickup)&&late.secondFeed==0,
+                "Stationary feed assist does not count as pickup");
+        PollenRoutePlan.Run primary=PollenRoutePlan.oneTip("primary-angled",6);
+        check(primary.parked&&primary.first<6&&primary.pickup>6&&primary.secondFeed==0,
+                "One tip takes Primary's cell down on return");
+        check(PollenRoutePlan.oneTip("primary-angled",Double.POSITIVE_INFINITY).secondFeed>0,
+                "Without a tip Primary can still feed on return");
+    }
     public static void main(String[] args) {
+        parkTargets();
+        routePlanner();
         turnClearanceAndDrift();
         pickupForTeleOp();
         collectionTurnaround();

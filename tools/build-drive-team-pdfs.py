@@ -15,7 +15,7 @@ BUILD = re.search(r'BUILD = "([^"]+)"', (ROOT / 'TeamCode/src/main/java/org/firs
                   .read_text()).group(1)
 PAGES = ROOT / 'docs' / 'drive-team'
 OUT = PAGES / 'print'
-SHEETS = ['6-primary-garden', '7-secondary-flower', 'coach-strategy', '8-beta-primary-angled', '9-beta-secondary-angled',
+SHEETS = ['6-primary-garden', '7-secondary-flower', 'coach-strategy', 'match-record', 'baseline', '8-beta-primary-angled', '9-beta-secondary-angled',
           '1-shoot-and-park', '2-supporting-shooter', '3-teleop',
           'fallback-timed-autos', 'fallback-park-only', '4-hive-practice', '5-hive-benchmark', '10-shot-practice']
 
@@ -60,6 +60,16 @@ def html_for(name):
                 ' th, td { padding: 1pt 3.5pt; } h2 { margin: 5pt 0 2pt; } p { margin: 3pt 0; }')
     if name in ('6-primary-garden', '7-secondary-flower', '8-beta-primary-angled', '9-beta-secondary-angled'):
         css += '.side { grid-template-columns: 2.75in 1fr; gap: 10pt; }'
+    if name == 'baseline':
+        css += ('body { font-size: 10pt; line-height: 1.2; } table { font-size: 9pt; }'
+                ' tbody td { height: 16pt; } li { margin-bottom: 3pt; }')
+    if name == 'match-record':
+        css += ('body { font-size: 10pt; } table { font-size: 9pt; } tbody td { height: 24pt; }'
+                ' th:first-child { width: 0.2in; } th { vertical-align: bottom; }')
+    if name == 'coach-strategy':
+        css += ('body { font-size: 10.5pt; line-height: 1.23; } table { font-size: 9.6pt; margin: 4pt 0; }'
+                ' th, td { padding: 2pt 4pt; } h2 { margin-top: 8pt; }'
+                ' body > table td:first-child { min-width: 0.95in; }')
     if name == '4-hive-practice':
         css += 'th:first-child { width: 1.55in; } .side { grid-template-columns: 2.7in 1fr; }'
     return (f'<!DOCTYPE html><html><head><meta charset="utf-8"><base href="{base}"><style>{css}</style></head>'

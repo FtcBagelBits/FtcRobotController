@@ -11,6 +11,7 @@ Usage: bash tools/ftc.sh COMMAND [arguments]
   test                       Run the Java/Python computer tests and tool tests
   routes [MODE] [TIP_S]      Print a hive auto's collection trip, turnarounds, budgets and a
                              simulated run (computer only; MODE e.g. primary-angled)
+  routes MODE sweep [WORK_S IDLE_S]  Compare tip times with optional park arrival targets
   build                      Build the debug APK (no robot needed)
   gradle ARGS...              Run Gradle with an explicit JDK and SDK discovery
   deploy [SERIAL]             Build, connect, install that APK on one selected hub
@@ -73,7 +74,7 @@ case "$command_name" in
     bash tools/test-pollen-sequence.sh
     python3 tools/test-ftc-tools.py ;;
   routes)
-    [ "$#" -le 2 ] || { usage >&2; exit 2; }
+    [ "$#" -le 4 ] || { usage >&2; exit 2; }
     ftc_java; cd "$FTC_ROOT"
     bash tools/hive-route-plan.sh "$@" ;;
   build) no_args "$@"; ftc_gradle :TeamCode:assembleDebug ;;

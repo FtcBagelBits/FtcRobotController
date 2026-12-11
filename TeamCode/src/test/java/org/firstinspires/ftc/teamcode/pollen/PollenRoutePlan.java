@@ -6,8 +6,8 @@ import java.util.Locale;
  * the collection trip out and back (with the turnarounds and where they land), the time budgets,
  * and a simulated run (PollenOdometryTest.SimRobot, PollenHiveTest's fake camera).
  *
- * Run it with: bash tools/ftc.sh routes [MODE] [TIP_SECONDS]
- * MODE: primary-angled (default set prints all), secondary-angled, primary, secondary, primary-fast.
+ * Run it with: bash tools/ftc.sh routes [MODE] [TIP_SECONDS|sweep [WORKING_S IDLE_S]]
+ * MODE: primary-angled (omit mode to print all), secondary-angled, primary, secondary, primary-fast.
  * TIP_SECONDS: when our cell goes UP in the simulation (default 0 = UP from the start).
  * Positions are inches from START in route directions (forward = toward the hive, left), headings
  * in degrees. The simulation is a model: real turns, contact and timing differ. Default INIT rows. */
@@ -51,34 +51,113 @@ public final class PollenRoutePlan {
                 c.collectionReturn(entry.x, entry.y, PollenFacing.COLLECT_HEADING_RAD)));
         b.append(String.format(Locale.US, "Budgets: pickup trip %.1f s, collection estimate %.1f s%n",
                 c.pickupTripSeconds(), c.collectionEstimate()));
+        b.append(String.format(Locale.US, "Park by %.1f working / %.1f idle, drive estimate %.2f s%n",
+                c.activeParkAt(), c.idleParkAt(), c.collectionParkSeconds()));
         b.append(String.format(Locale.US, "Simulated run (our cell UP from %.1f s):%n", tipSeconds));
-        b.append(simulate(c, mode.startsWith("secondary"), tipSeconds));
+        simulate(c, tipSeconds, Double.POSITIVE_INFINITY, b);
         return b.toString();
     }
 
-    static String simulate(PollenHiveRoute c, boolean secondary, double tipSeconds) {
-        StringBuilder b = new StringBuilder();
-        PollenHiveAuto auto = new PollenHiveAuto(c, PollenHiveTest.hive());
+    /** Observed commands only. Never infer the ball count from a phase, a timer or a motor. */
+    static final class Run {
+        double first = Double.NaN, pickup = Double.NaN, second = Double.NaN, done = Double.NaN;
+        double secondFeed, parkStart = Double.NaN;
+        String plan = "-";
+        boolean parked;
+        String endReason = "incomplete";
+
+        void observe(double t, PollenHiveAuto.Output o) {
+            if (o.feed && o.agitator > 0 && o.launcher > 0) {
+                if (o.phase.equals("FIRST") && Double.isNaN(first)) first = t;
+                if (o.phase.equals("SECOND")) {
+                    if (Double.isNaN(second)) second = t;
+                    secondFeed += STEP;
+                }
+            }
+            if (Double.isNaN(pickup) && o.intake > 0 &&
+                    ((o.phase.startsWith("FLOWER: Left ") && o.drainerDown)
+                    || o.phase.startsWith("GARDEN: Inward pass "))) pickup = t;
+            if (Double.isNaN(parkStart) && o.phase.startsWith("PARK:")) {
+                parkStart = t;
+                plan = o.decision.contains("park_plan=idle") ? "idle" : "work";
+            }
+            if (o.finished) {
+                done = t;
+                endReason = o.reason;
+                parked = o.reason.equals("Finished departure");
+            }
+        }
+    }
+
+    private static final double STEP = .02;
+
+    // A single completed hive tip lowers the Primary cell and raises the Secondary cell.
+    static Run oneTip(String mode, double tip) {
+        return oneTip(route(mode), tip);
+    }
+
+    static Run oneTip(PollenHiveRoute c, double tip) {
+        c.validateForStart(true);
+        return c.secondary ? simulate(c, tip, Double.POSITIVE_INFINITY, null)
+                           : simulate(c, 0, tip, null);
+    }
+
+    private static String seconds(double t) {
+        return Double.isFinite(t) ? String.format(Locale.US, "%.2f", t) : "-";
+    }
+
+    static String sweep(String mode, String[] args) {
+        PollenHiveRoute c = route(mode);
+        if (args.length == 4) {
+            c.v[c.values.index("parkActiveAt")] = Double.parseDouble(args[2]);
+            c.v[c.values.index("parkIdleAt")] = Double.parseDouble(args[3]);
+        } else if (args.length != 2) throw new IllegalArgumentException("Use sweep [WORKING_S IDLE_S]");
+        c.validateForStart(true);
+        StringBuilder b = new StringBuilder(mode + " / " + PollenConfig.BUILD
+                + " / RED, work by " + c.activeParkAt() + ", idle by " + c.idleParkAt() + " s, ideal camera and flywheel, seconds from START\n"
+                + "Tip raises Secondary and lowers Primary. No further tips. Never = no tip.\n"
+                + "    Tip   Feed 1   Pickup   Feed 2   Feed 2 on (s)   Plan   Park start   Park done\n");
+        for (double tip : new double[]{0, 4, 6, 7, 8, 9, 10, 11, 12, 15, 19, 23, Double.POSITIVE_INFINITY}) {
+            Run r = oneTip(c, tip);
+            b.append(String.format(Locale.US, "%7s %8s %8s %8s %15s %6s %12s %11s%n",
+                    Double.isFinite(tip) ? seconds(tip) : "Never", seconds(r.first), seconds(r.pickup),
+                    seconds(r.second), seconds(r.secondFeed), r.plan, seconds(r.parkStart), r.parked ? seconds(r.done) : "CHECK " + r.endReason));
+        }
+        return b.append("Pickup = first powered inward garden pass or lateral flower stroke. - = not observed.\n"
+                + "Feed = volley commands only, excluding clear-out. Park done = route finished.\n"
+                + "No ball counts, scoring or physical park verified. Treat an uncertain load as full.\n").toString();
+    }
+
+    private static Run simulate(PollenHiveRoute c, double upFrom, double upUntil, StringBuilder b) {
+        Run run = new Run();
+        int cell = IsHiveReadyForShot.allowedCells(c.secondary, c.side())[0];
+        PollenHiveAuto auto = new PollenHiveAuto(c, new IsHiveReadyForShot(PollenHiveTest.M, cell));
         auto.start(0);
         PollenOdometryTest.SimRobot robot = new PollenOdometryTest.SimRobot();
-        if (!secondary) robot.leftLimit = PollenFieldGeometry.END_WALL_INCHES - 9 + PollenFieldGeometry.PRIMARY_START_X_INCHES;
+        if (!c.secondary) robot.leftLimit = PollenFieldGeometry.END_WALL_INCHES - 9 + PollenFieldGeometry.PRIMARY_START_X_INCHES;
         PollenHiveAuto.Output o = null;
         String last = "";
         for (int i = 1; i <= 1501; i++) {
-            double t = i * .02;
-            IsHiveReadyForShot.Frame frame = t >= tipSeconds ? PollenHiveTest.frame(t, true) : new IsHiveReadyForShot.Frame(t);
+            double t = i * STEP;
+            double height = t >= upFrom && t < upUntil ? 49.7 : 35.6;
+            IsHiveReadyForShot.Frame frame = new IsHiveReadyForShot.Frame(t,
+                    PollenHiveTest.tag(cell, height, -2.3, 40, PollenHiveTest.M),
+                    PollenHiveTest.tag(cell + 1, height, 2.3, 40, PollenHiveTest.M));
             o = auto.tick(t, frame, robot.x, robot.y, robot.h, o == null ? 0 : o.launcher, true);
-            if (!o.phase.equals(last)) {
+            run.observe(t, o);
+            if (b != null && o.feed && o.agitator > 0 && (t == run.first || t == run.second))
+                b.append("  ").append(seconds(t)).append(" s  ").append(o.phase).append(" feed command begins\n");
+            if (b != null && !o.phase.equals(last)) {
                 b.append(String.format(Locale.US, "  %5.2f s  %-40s at fwd %5.1f left %5.1f heading %5.0f  | %s%n",
                         t, o.phase, robot.x, robot.y, Math.toDegrees(PollenOdometryDrive.wrap(robot.h)), o.reason));
                 last = o.phase;
             }
-            robot.step(o.forward, o.strafe, o.turn, false, .02);
-            if (secondary && o.phase.startsWith("FLOWER") && robot.x < 5.1) { robot.x = 5.1; robot.vf = 0; }
+            robot.step(o.forward, o.strafe, o.turn, false, STEP);
+            if (c.secondary && o.phase.startsWith("FLOWER") && robot.x < 5.1) { robot.x = 5.1; robot.vf = 0; }
             if (o.finished) break;
         }
-        b.append("  end: ").append(o.reason).append('\n');
-        return b.toString();
+        if (b != null) b.append("  end: ").append(o.reason).append('\n');
+        return run;
     }
 
     public static void main(String[] args) {
@@ -87,6 +166,11 @@ public final class PollenRoutePlan {
             System.err.println("Unknown mode " + only + "; use one of " + String.join(", ", MODES));
             System.exit(2);
         }
+        if (args.length > 1 && "sweep".equals(args[1])) {
+            System.out.print(sweep(only, args));
+            return;
+        }
+        if (args.length > 2) throw new IllegalArgumentException("Use MODE sweep WORKING_S IDLE_S");
         double tip = args.length > 1 ? Double.parseDouble(args[1]) : 0;
         for (String mode : MODES) {
             if (only != null && !only.equals(mode)) continue;

@@ -42,6 +42,11 @@ java -cp "$test_build_dir" $pkg.PollenShotTest
 # Route planner (bash tools/ftc.sh routes): must run for every mode with the default rows.
 java -cp "$test_build_dir" $pkg.PollenRoutePlan > "$test_build_dir/route-plan.txt"
 grep -q "=== secondary-angled" "$test_build_dir/route-plan.txt"
+java -cp "$test_build_dir" $pkg.PollenRoutePlan secondary-angled sweep > "$test_build_dir/sweep.txt"
+grep -q "Never.*-.*-.*-.*0.00" "$test_build_dir/sweep.txt"
+java -cp "$test_build_dir" $pkg.PollenRoutePlan secondary sweep 28 26 > "$test_build_dir/targets.txt"
+grep -q "work by 28.0, idle by 26.0" "$test_build_dir/targets.txt"
+if grep -q CHECK "$test_build_dir/targets.txt"; then cat "$test_build_dir/targets.txt"; exit 1; fi
 # Robot-code helpers that touch SDK hardware, against small SDK stand-ins (TeamCode/src/test/standins).
 standins="$repo_dir/TeamCode/src/test/standins"
 mkdir -p "$test_build_dir/standins"

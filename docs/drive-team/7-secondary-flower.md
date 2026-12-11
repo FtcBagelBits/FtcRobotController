@@ -16,20 +16,17 @@ drains the flower beside it, comes back and shoots again right away, then parks 
 </div>
 <div markdown="1">
 
-Times depend on when the partner tips. Practice, Nov 19 (2 runs):
+Recheck the entire route on the rebuilt robot.
 
-| Time | What happens |
+| Phase | What happens |
 | --- | --- |
-| from 0 s | Spins the launcher and **waits**. The camera watches our cell (it starts DOWN). |
-| our cell UP for over 1 s | Shoots its 4 pollen (3 s). Practice: started at 1.7 s and 5.7 s. |
-| next | Backs off the wall (about 14 in) and lines up with the flower. Launcher and agitator run 3 s more to empty the robot. |
-| next 8 - 9 s | Flower: drainer down, drives in until seated, 2 side-to-side swings, backs out, 1 forward-back cleanup, intake on all the way. |
-| about 19 - 21 s | Back at the start spot with the launcher already at speed. Shoots again as soon as it settles (about 0.3 s). **No camera wait:** our cell needs about 8 balls to tip, so it is still UP. |
-| 25.5 s | Leaves for the **OUTER** slot. Parked by about 28.7 s. |
+| First | Waits for UP for over 1 s. Shoots four preloads. |
+| Outbound | Clears leftovers while moving toward pickup if there is time. |
+| Pickup | Lowers the drainer to collect pollen from the bottom. |
+| Return | Tries a second volley if time allows. No new camera check. |
+| Park OUTER | Stop by **29 s working / 27 s idle**. Budget at least 3.47 s from the start and extra time from pickup. |
 
-**If the partner never tips:** it never shoots in auto. It waits until 25.5 s, then parks.
-The 4 pollen are still in the robot for TeleOp. **A late tip** (after about 8 s) may leave no time
-for the second volley.
+**If the partner never tips**, it parks with the preloads. A late tip can leave time for just one volley or a partial pickup.
 
 </div>
 </div>
@@ -74,7 +71,7 @@ lane, and park in the **INNER** slot. Show them the partner sheet.
 | --- | --- |
 | Status | `READY` |
 | Row 1 Alliance | `RED scoring-side cell (tags 30-33)` or `BLUE audience-side cell (tags 38-41)` |
-| BUILD / RUN | `pollen-hive-v59` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v60` / `MATCH / LIVE` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Hive cell behind robot | Our cell's name and **DOWN** (it starts down). Not `NO CAMERA`, and not UNKNOWN for long. |
 | Camera calibration | tilt and lens numbers (not `NOT CALIBRATED`) |
@@ -91,18 +88,18 @@ only if the coach says.** There is no Execution row: every auto always runs LIVE
 | Row | Setting (default) | What it does |
 | --- | --- | --- |
 | 1 | Alliance (choose) | Which cell the camera watches. Every INIT. |
-| 2 | Launcher ticks/s (1180) | Flywheel speed, steps of 20. |
-| 3, 4 | Beta flower left-right / forward-back cycles (2, 1) | More gets more pollen out; about 1.4 / 1 s each. **Forward-back 0 = flower drain off:** after its shot the robot stays at the start until park time (about 25.5 s), then parks. The INIT Plan line says FLOWER DRAIN OFF. |
+| 2 | Launcher ticks/s (1060) | Flywheel speed, steps of 20. |
+| 3, 4 | Beta flower left-right / forward-back cycles (2, 1) | More gets more pollen out; about 1.4 / 1 s each. **Forward-back 0 = flower drain off:** after its shot the robot stays at the start until park time, then parks. The INIT Plan line says FLOWER DRAIN OFF. |
 | 5 | Match collection entry left cm (-34.06) | Lines the drainer up with the flower. Only with a programmer, after a miss. |
 | 6 | Match travel and park power (1.00) | Driving speed. |
 | 7, 8 | Beta first / second agitator feed s (3, 3) | Length of each volley. These are the Match values. |
-| 9 | Park margin s (1.0) | Spare park time. |
+| 9 | Park by (working) s (29) | Target stop time from START while collecting, feeding or clearing. |
 | 10 | Clear-out s after volley (3) | Launcher + agitator keep running to empty the robot. 0 = off. |
 | 11 | Start delay s (0) | Not needed: it already waits for the tip. |
+| 12 | Park by (idle) s (27) | Earlier target when waiting. Limited to the working target. |
+| 13 | Park drive estimate s (3.47) | Time from shot spot to stopped. Recheck on this robot. |
 
-**Rows 12 to 64: leave alone.** Flower tuning (insertion 24 cm, swing size 3.5 cm and power 0.75
-first), park points, measured park time (3.47 s, don't lower), calibration-only rows, then the
-camera rows. A bad edit there can block INIT.
+**Leave later rows alone** unless tuning with a programmer. Check the park targets in INIT.
 
 ## If something is wrong
 

@@ -14,7 +14,7 @@ spot off the wall and to the left (toward the garden), turned to aim at our cell
 </div>
 <div markdown="1">
 
-Estimated timing. Verify on the field.
+Estimates only. Recheck on the rebuilt robot.
 
 | Time | What happens |
 | --- | --- |
@@ -24,7 +24,7 @@ Estimated timing. Verify on the field.
 | 5 - 13 s | Clears leftovers while turning. The intake waits until clear-out ends, then collects at the garden. |
 | 13 - 18 s | Backs out, **turns around** again (turret to the hive), back to the same spot; turns to the same aim. |
 | then | Shoots again **only if** the camera sees our cell UP. |
-| About 22.9 s | Leaves for the **INNER** slot from the spot. |
+| Park INNER | Aim to stop by **29 s working / 27 s idle**. Allow at least 4.1 s from the spot. |
 
 **Odometry aims the robot.** The camera checks for UP on the return. If time runs short,
 park with the load for TeleOp. **Four balls maximum.** Shoot before collecting again.
@@ -68,7 +68,7 @@ the garden lane. Our robot also uses the space 8 in off the wall in front of the
 | Status | `READY`. Check that the turret points forward. If you see `CHECK TURRET`, tell the coach before START. |
 | Row 1 Alliance | `RED audience-side cell (tags 34-37)` or `BLUE scoring-side cell (tags 42-45)` |
 | Row 2 Start gap to center seam in | `1` (matches where the robot really is) |
-| BUILD / RUN | `pollen-hive-v59` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v60` / `MATCH / LIVE` |
 | Plan | `PRIMARY ANGLED: drive to 8.0 in away / 10.5 in left, turn -18.5 deg, ...` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Odometry | `READY` |
@@ -90,16 +90,18 @@ saved file, separate from the match Primary). No Execution row: it always runs L
 | 5 | Match travel and park power (1.00) | Driving speed. |
 | 6, 7 | Beta first / second agitator feed s (3, 3) | Length of each volley. |
 | 8 | Beta garden total inward passes (1) | 2 = push into the garden again, about 2 s more. |
-| 9 | Park margin s (1.0) | Spare park time. |
+| 9 | Park by (working) s (29) | Target stop time from START while collecting, feeding or clearing. |
 | 10 | Clear-out s after volley (3) | Launcher + agitator keep running to empty the robot. 0 = off. |
 | 11 | **Angled shot spot left in** (10.5) | Where to shoot from: inches left of the start (toward the garden). Negative = right. |
 | 12 | **Angled shot spot away from wall in** (8) | Where to shoot from: inches off the end wall (3 to 24). |
 | 13 | **Aim target in left of center** (-2.0) | Where on the cell to aim, inches left of its middle; -2 = 2 in right (the robot shoots a little left). 0.5 in steps. |
+| 14 | Park by (idle) s (27) | Earlier target when waiting. Limited to the working target. |
+| 15 | Park drive estimate s (4.1) | Time from shot spot to stopped. Recheck on this robot. |
 
 The Plan line shows the turn the robot will make after any change to rows 2 and 11-13. A spot whose
 turn would hit the wall, or the midline, blocks INIT.
 
-**Rows 14 to 60: leave alone.** Garden tuning, park and entry points, calibration-only rows, camera rows.
+**Leave later rows alone** unless tuning with a programmer. Check the park targets in INIT.
 
 ## If something is wrong
 

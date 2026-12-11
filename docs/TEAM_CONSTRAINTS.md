@@ -4,16 +4,26 @@ Rules every robot-code change must respect, and the team's current goals. Read t
 designing a feature. Match-by-match autonomous decisions are in [match strategy](POLLEN_MATCH_STRATEGY.md);
 the turret robot's untested assumptions are in [turret baseline](POLLEN_TURRET_BASELINE.md).
 
-## Game rules we design around
+## Game rules and team assumptions
 
 | Rule | Source | What it means for code |
 | --- | --- | --- |
-| A robot may not CONTROL more than **4 scoring elements** at once; pollen and nectar count together | Competition Manual G407 (section 11.4.3, TU12) | Never pick up a fifth ball. Clear the robot before collecting; keep the intake off while driving in collection autos |
+| A robot may not CONTROL more than **4 scoring elements** at once; pollen and nectar count together | Competition Manual G407 (section 11.4.3, TU12) | Empty before each new pickup. Treat an unknown load as full. Keep the roller off in transit in collection autos. Collect up to four for TeleOp even if a second volley will not fit |
 | Every robot starts touching **4 preloaded pollen** | Competition Manual 10.3.4 (TU10) | Autos start full: no pickup before the first volley |
-| PARK at the end of the match counts toward the SWARM ranking point | Drive team, 2026-11-20 | Protect the park: collection trips budget their way back |
-| Our hive cell needs about **8 balls** to tip | Drive team, 2026-11-20 | Once our cell is UP, the Secondary's return volley fires as soon as it arrives, without checking UP again |
+| PARK at the end of the match counts toward the SWARM ranking point | Competition Manual Tables 10-2 and 10-3 | At this level 16 combined LEAVE and PARK points earn SWARM. Budget the trip back and coordinate both robots |
+| An **empty** cell takes roughly **8 pollen** to tip | Team estimate, 2026-11-20 | Secondary skips an UP recheck on return. Coordinate with the partner to avoid an unexpected second flip. The opening cell can tip much sooner |
+| No powered movement in the transition | G403 | Wait for the TeleOp signal to press START. Test INIT separately for movement before using it in the break |
+| Pollen may exit through the flower bottom | G418 | Our drainer moves below the flower to collect pollen. Use the hive for scoring |
 
 Check the current manual and team updates at [ftc.game](https://ftc.game) before relying on a rule.
+
+## Meet 3 decisions • December 11
+
+- The drive coach tracks alliance tips, current cell count and SWARM. Call SHOOT or PARK NOW
+  before the driver has to commit. Use the [coach sheet](drive-team/coach-strategy.md).
+- Aim to finish parking at 29 s while working or 27 s while idle. Both are adjustable
+  in collection auto INIT. Recheck travel and every other [baseline](drive-team/baseline.md)
+  after the rebuild. Existing values are starting points.
 
 ## Drive team and hardware
 
@@ -27,14 +37,14 @@ Check the current manual and team updates at [ftc.game](https://ftc.game) before
 
 ## INIT rules (every auto and TeleOp mode)
 
-- Defaults must be right: place the robot, pick the mode, INIT, START, with no edits.
+- Aim for no tuning edits. Always complete the match alliance selection below.
 - Every behavior stays changeable during INIT. Rows to check or change come first; rows nobody
   changes go last.
 - Any setting changed from its default must be obvious on the screen. Saved changes can later be
   promoted to code defaults (`tools/hive-promote-defaults.py`).
 - Match autos always run LIVE. The hive menu's Execution row is never saved and every INIT resets
   it to LIVE, so a forgotten DRY test cannot make a match auto sit still.
-- Alliance defaults to autodetect from the hive the camera sees, with a manual red/blue override.
+- **Current hive match setup requires a fresh alliance choice.** D-pad left RED, right BLUE. Read back the tag range. Camera autodetection with a manual override is a design goal. TeleOp Circle reads the last saved alliance and can use any cell if none is saved.
 
 ## Aiming
 

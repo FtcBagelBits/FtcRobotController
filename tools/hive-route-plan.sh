@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Print what a hive auto will drive: collection trip out and back (turnarounds included), time
 # budgets and a simulated run, from the code's default INIT rows. Computer only; needs Java 17+.
-# Usage: bash tools/hive-route-plan.sh [MODE] [TIP_SECONDS]   (also: bash tools/ftc.sh routes ...)
+# Usage: bash tools/hive-route-plan.sh [MODE] [TIP_SECONDS|sweep [WORKING_S IDLE_S]]   (also: bash tools/ftc.sh routes ...)
 # MODE: primary-angled, secondary-angled, primary, secondary, primary-fast (default: all).
 set -euo pipefail
 repo_dir="$(cd "$(dirname "$0")/.." && pwd)"

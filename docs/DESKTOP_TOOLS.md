@@ -49,6 +49,7 @@ can also call `bash /absolute/path/to/FtcRobotController/tools/ftc.sh ...` from 
 | Reconnect | `bash tools/ftc.sh connect` | Check the target, attempt connection, restart ADB once if necessary, retry and verify |
 | Computer tests | `bash tools/ftc.sh test` | Existing Java/Python suite plus desktop-tool regression tests, and SDK-touching helpers against the stand-ins in `TeamCode/src/test/standins`; no robot |
 | Hive auto plan | `bash tools/ftc.sh routes [MODE] [TIP_S]` | For each hive auto (or one MODE: `primary-angled`, `secondary-angled`, `primary`, `secondary`, `primary-fast`): the collection trip out and back with where the turnarounds land, the time budgets, and a simulated run with our cell UP from TIP_S seconds. Default INIT rows; a model, not the robot |
+| Compare first tip times | `bash tools/ftc.sh routes secondary-angled sweep` | Substitute any mode above. Append working and idle park arrival times, e.g. `28 26`, to override both in the model only. One tip flips Primary DOWN and Secondary UP. Shows simulated feed commands, pickup motion, return feed duration and park completion. See [match strategy](POLLEN_MATCH_STRATEGY.md). |
 | Android unit tests and build | `bash tools/ftc.sh gradle :TeamCode:testDebugUnitTest :TeamCode:assembleDebug` | Gradle uses an explicit full JDK; no robot |
 | Build | `bash tools/ftc.sh build` | Fresh debug APK; no install |
 | Deploy | `bash tools/ftc.sh deploy` | Build, then connect and install only on the selected hub |

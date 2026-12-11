@@ -1,114 +1,74 @@
-# Drive coach: match strategy
+# Drive coach • Shoot or park?
 
-The drive coach keeps time, watches **both** hives, and calls the plan out loud. Every few seconds, ask:
-**Which action most improves our chance of winning from here: shooting, helping our partner,
-defending, or parking?**
+**The coach tracks the score and makes the call. The driver looks for a clear lane and drives.** At 30 seconds left, call the plan. By the last safe turn for home, give one command — **SHOOT** or **PARK NOW**.
 
-## What things are worth (Game Manual Table 10-2)
+## 1 • Check the ranking points first
 
-<div class="side" markdown="1">
-<div markdown="1">
-
-| Scores | AUTO | TELEOP |
-| --- | --- | --- |
-| LEAVE (off the wall at end of AUTO) | 3 | |
-| PARK (partly in our loading zone) | 5 | 5 at the end |
-| HIVE TIP | 20 | 20 |
-| Piece left in our UP cell at the end | | 2 |
-| Piece in a flower we own | | 2 |
-| Bottom nectar bonus | | 5 |
-| Piece in the garden | | 1 |
-
-</div>
-<div markdown="1">
-
-**Ranking points:** WIN 3 (tie 1). **SWARM** 1: LEAVE + PARK points of both robots reach 16.
-**POLLINATOR** 1: 4 tips. **POLLINATOR** 2: 7 tips (a second RP).
-
-**One tip = 20 points = four parks.** Stopping their tip is worth the same 20 as making ours.
-
-A tip still moving at the buzzer counts: tips are judged until everything comes to rest.
-
-</div>
-</div>
-
-## The match clock (AUTO 0:30, 8 s break, TELEOP 2:00)
-
-| When | Coach does |
+| What do we need? | Coach call in qualifying |
 | --- | --- |
-| Before | Partner talk (back page). Pick our auto: Primary or Secondary. |
-| AUTO | Watch: did we tip? Did both robots LEAVE and PARK? Add up the SWARM points. |
-| 8 s break | Driver: INIT, then START (PollenBot is already selected). Coach: first job, and **"SWARM done"** or **"SWARM needs 1 / 2 parks"**. |
-| 2:00 - 1:00 | Collect and shoot. Keep counting both UP cells (below). |
-| 1:00 | All remaining NECTAR can be entered now (Section 10.1). |
-| 0:30 | **Decide the endgame** (table below) and call it. |
-| park time + 3 s | Last call: **"PARK NOW"**, unless the plan is to stay. Our TeleOp drive to the loading zone: ______ s (time it at practice). |
+| Our park would complete SWARM | **PARK NOW** unless staying out is the play that wins. If only one park is needed, confirm which robot has it. |
+| We have 3 or 6 tips | **SHOOT** for a realistic tip. Number 4 or 7 earns another RP. If SWARM also depends on us, favor the reliable RP unless the score demands a shot. |
+| Neither threshold is in play | Compare the next points below. Protect a win. Take the risk if five cannot catch them. |
 
-## How close is each hive to tipping? Count out loud.
+Win = 3 RP. Tie = 1. SWARM = 1. Tip 4 and tip 7 each earn 1. In playoffs play for the win.
 
-- Count pieces that land in **each** alliance's UP cell since its last tip: ours and theirs.
-- Field-check numbers: the starting UP cell holds 3 staged nectar, and **about 3 more pollen tip it**.
-  An empty cell holds 7 pollen; **the 8th tips it**. Nectar is heavier, so fewer pieces.
-  These are setup checks, not promises: some launched pieces bounce out.
-- After a tip the count starts over: the pieces fall out and the other, empty cell is UP.
-- Call it like: **"Ours: 5 in, about 3 to tip. Theirs: 7 in, 1 to tip."**
+## 2 • Lev’s four-ball decision
 
-## The endgame call (last 30 seconds)
+**Four loaded. Time to shoot or park, only one. A clean park gives 5.** Count pollen in the current UP cell. Assume eight tip it, the tip empties it, and no later score changes.
 
-| Situation | Call |
-| --- | --- |
-| We can finish a tip; they can't | **SHOOT.** Park only if the tip lands with park time left. |
-| They are one shot from a tip; we aren't close | **DEFEND** that last shot. Denying 20 beats our 5 for parking, unless SWARM needs our park or we are safely ahead. |
-| Both close | Do whichever is **more likely to work**. Our tip and their missed tip are both worth 20. |
-| Neither close | **PARK** early and cleanly: 5 sure points. Shoot what's left in the robot first if there's time: each piece left in our UP cell is 2. |
-| Ahead by more than they can still score | **PLAY SAFE.** Park. No fouls. |
-| Behind by more than 20 | Only tips help. **Shoot to the end.** |
+| In UP cell | Hits to tip | Already worth | Gain if tipped | Coach’s starting call |
+| --- | --- | --- | --- | --- |
+| **4** | 4 | 8 | **+12** | Shoot if three hits look likely. Three staying in gives +6. |
+| **5** | 3 | 10 | **+10** | Shoot if we expect to land three. Two give only +4. |
+| **6** | 2 | 12 | **+8** | Shoot with a good look for two. One gives only +2. |
+| **7** | 1 | 14 | **+6** | **Park** if there is real doubt. The tip buys only one over parking. |
+
+With zero to three in the cell, three that stay still beat a park. Recount after a bounce or tip. Use the table for a pollen load after the opening tip. Eight is an estimate. The opening cell can tip sooner.
+
+**Why seven is different.** If a miss earns zero, our chance of tipping must exceed 5 in 6 to beat a certain park on average. Ask how often this robot gets at least one hit from here.
+
+## 3 • Make the call while there is still time
+
+- **“THIRTY. SIX IN. TWO TO TIP. SWARM DONE.”** Driver lines up. Coach watches the partner, remaining time and both hives.
+- **“SHOOT”** while the shot is there. If the partner tips first, call **“NEW CELL”** and reassess.
+- **“PARK NOW”** at ____ seconds left. Fill in our slowest clean TeleOp return through traffic plus 3 s. Keep the other slot clear. Stop powered motion by zero.
+
+**The driver can always abort a blocked move.** Leave all arithmetic to the coach.
 
 <div class="page-break"></div>
 
-**Match 4 lesson:** Team 1 stayed on the field until the last seconds to make the shot that tipped and
-won, knowing they'd have only seconds to park. When the other alliance needs one last shot and we
-are not about to tip, our job is to **stay and block that shot, even if we lose our park points.**
+# Drive coach • Before and during the match
 
-## SWARM: know what we need, and say it
+## Partner agreement
 
-SWARM = LEAVE + PARK points of both robots together, **16 or more**. **End-of-match parks count**
-(5 per robot), on top of AUTO's LEAVE 3 + AUTO PARK 5 per robot.
-After AUTO, add it up and call what we still need:
-
-| SWARM points after AUTO | What we need at the end |
+| Ask | Agree out loud |
 | --- | --- |
-| 16 or more | Nothing. SWARM is made. Our end park is just 5 points, so defending can be worth more. |
-| 11, 13 or 15 | **One** robot parks at the end. |
-| 6, 8 or 10 | **Both** robots park at the end. |
-| 5 or less | Not reachable. Play for points. |
+| “Can you tip the starting cell? When?” | Reliable opening tip by partner → we can run **Secondary**, OUTER park. Otherwise agree on **Primary**, INNER park. |
+| “Which lane stays clear?” | Primary uses the garden. Secondary gets pollen from the flower. Keep loose balls away from the shot spots. Leave room for both turns and both parks. |
+| “What if the first volley misses?” | Primary can retry on return if its cell stays UP. Secondary waits for the flip. If it never comes, expect four aboard for TeleOp. |
+| “Who parks if only one is needed?” | Name a robot now. Reconfirm after AUTO. Agree who takes the last shot if both can score. |
 
-When SWARM depends on our park, parking is worth 5 points **plus 1 RP**. Park, unless staying is
-what wins the match (a win is 3 RP).
+## Countdown and AUTO
 
-## Defense: legal only (Game Manual section 11)
+1. **Place** with back flat against the wall and turret toward the hive. Check the actual gaps, four preloads, lane and park slot. Set the 30 s timer.
+2. **INIT** and hold still. Driver reads back build, mode, color, tag range, LIVE and changed rows. Left RED or right BLUE every hive match INIT. Check the turret and Pinpoint.
+3. **Watch exits.** Did all four preloads leave before collection? Any late ball in the turn? Track the opening tip. Aim to finish parked by **29 s working / 27 s idle** from START. The robot leaves earlier to allow for travel.
+4. **At AUTO end** call each robot’s LEAVE and PARK. LEAVE earns 3 for moving clear of the wall. PARK earns 5 for moving at least partly into our loading zone. Check both separately.
 
-- **Pin for 3 s at most** (G421). Then back off at least 2 ft (61 cm) for 3 s. MAJOR FOUL per pin.
-- **Never launch at their hive** to stop a tip (G417 lists this as a strategic violation).
-- **No contact on their side during AUTO** (G402).
-- Don't damage, tip over or tangle with them (G419, G420). Don't hold their NECTAR (G408) or keep
-  them from more than 8 scoring pieces (G411). Don't shake the walls or flowers (G425).
-- Good defense: get between their robot and the spot it shoots from, or between it and its pollen.
-  Keep moving.
-- At the drivers' meeting, ask if any area is off-limits for contact in TeleOp.
+## SWARM • add both robots’ AUTO points for LEAVE and PARK only
 
-## Partner talk, before every match
+| AUTO subtotal | TeleOp parks needed to reach 16 |
+| --- | --- |
+| **16** | **None.** Both left and parked, so SWARM is locked. Each end park still scores five. |
+| 11–15 | One. Confirm the assigned robot. |
+| 6–10 | Both. Call them home early enough. |
+| 0–5 | Out of reach. Play for the match score. |
 
-1. **Autos:** who shoots first? We run **Primary** (we shoot first) or **Secondary** (they do).
-   If they have no reliable auto shot, we are **Primary**.
-2. **Lanes and parking:** Primary parks INNER, Secondary parks OUTER. Show the partner sheet.
-3. **Their shooting:** how many balls per volley, how often they tip, how fast.
-4. **TeleOp jobs:** who shoots, who collects or drains flowers, who defends.
-5. **Endgame:** who parks and when; what we need for SWARM.
+## Handoff and TeleOp
 
-## Calls to use
+- **Eight-second break.** No powered motion. INIT only if verified still. Wait for the TeleOp signal before START. Call **“LOAD __ / UP SIDE __ / SWARM NEEDS __.”**
+- **Unknown load means full.** Move clear of loose balls and shoot first. The roller runs during feed. Empty before collecting. Use the drainer only for bottom pickup. Square lifts it.
+- **Four maximum.** If a fifth slips in, release R1 and R2, lift with Square, cancel Circle with L1 if active and reverse the intake with L2 promptly. Let hive spills hit the floor.
+- Count alliance tips and pieces that stay in our UP cell. Reset after a completed tip. Ask an observer to record times and misses. The coach keeps watching the field.
 
-**"TIME 30 / 20 / 10"** - **"OURS: _ TO TIP"** - **"THEIRS: _ TO TIP"** - **"SHOOT"** - **"DEFEND"** -
-**"HELP"** (partner) - **"PARK NOW"** - **"SWARM DONE"** / **"SWARM NEEDS 1 / 2"**
-
-Robot reminders for the driver: **R1** hold = shoot. **Circle** = auto-aim at our hive cell (relatively untested; right stick cancels). **Square** = drainer up, then **L1** hold = unjam. **Cross** = drainer down/up.
+[FTC manual §10 • scoring](https://ftc-resources.firstinspires.org/ftc/game/manual-10) · [§11 • G304, G403–409, G418](https://ftc-resources.firstinspires.org/ftc/game/manual-11) · Check event updates.

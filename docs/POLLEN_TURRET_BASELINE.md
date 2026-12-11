@@ -1,4 +1,4 @@
-# Turret robot baseline (pollen-hive-v58)
+# Turret robot baseline • v58 changes through v60
 
 Written 2026-12-11 in a cloud session, **without the robot**. Computer tests and simulated runs pass;
 nothing here has been built with Gradle, installed, or run on the robot. Every number marked GUESS
@@ -35,13 +35,21 @@ See [match strategy](POLLEN_MATCH_STRATEGY.md). Both turns now budget one inch f
 drift. The timing check preserves partial pickups for TeleOp. The v58 simulation
 results below describe the original baseline. Field validation is still needed.
 
+## Saturday rebuild • v60
+
+Start over with the [baseline sheet](drive-team/print/baseline.pdf). Recheck every
+assumption above, including camera fit and odometry. Read back saved overrides before
+changing them. Use an empty lane for the first route and four-exit checks. The new
+park targets are arrival times. See [the timing model](research/meet-3-strategy.md)
+for trial values. The older time estimates below predate v60.
+
 ## Quick run plan
 
-1. Install, then on INIT of **Primary Shooter - Angled Left** check for build `pollen-hive-v59`, **Turret**
+1. Install, then on INIT of **Primary Shooter - Angled Left** check for build `pollen-hive-v60`, **Turret**
    `held FORWARD at 0.500`, Status `READY`, and **Hive cell camera sees** shows our cell. The turret
    should snap forward at INIT: keep hands clear.
 2. Place it back flat on the wall, turret to the hive, 1 in from the seam. Run it once. STOP.
-3. Same for **Secondary Shooter - Angled** (it waits for our cell UP: tip it by hand or have balls ready).
+3. Same for **Secondary Shooter - Angled** (it waits for our cell UP: use a staged UP cell on the practice field).
 4. Download after STOP: `bash tools/ftc.sh logs "$HOME/Desktop/hive-session-$(date +%Y%m%d-%H%M%S)"`.
 5. In the report and trace, look for: the `TURRET` row; the first volley's measured launcher speed vs
    1060; the aim turn's end heading; each `TURN ...` phase's start and end time and any fault; whether
@@ -53,7 +61,7 @@ results below describe the original baseline. Field validation is still needed.
 - **Calibration Garden + Return** (`PollenHiveRoute.garden()`) was not changed: it still collects
   without turning around, so on this robot it drives toward the garden turret end first and will not
   pick up. The match and Beta modes use the turnaround.
-- The two turnarounds cost about 4-6 s. In simulation the emergency **Secondary Shooter + Flower** with a
+- In the v58 simulation the two turnarounds cost about 4-6 s. In that version the emergency **Secondary Shooter + Flower** with a
   partner tip near 6 s now reaches its park deadline during the flower and loses its return volley; the
   match **Secondary Shooter - Angled** still fires a shortened return volley.
 - The collection practice modes are placed by hand at their entry, intake toward the wall; they work

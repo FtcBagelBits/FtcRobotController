@@ -45,7 +45,7 @@ INNER slot. We start shooting at **15 s**. Show them the pit sheet.
 <div markdown="1">
 
 - **Red:** at the **scoring-end** wall. **Blue:** at the **audience** wall.
-- **Front** of the robot **flat against the wall**. The **back (the launcher) faces the hive**.
+- **Back flat against the wall.** The front with the turret and intake faces the hive.
 - **Between the flower and the center seam, with the same gap on both sides: about 1 in (2.6 cm).**
   It's tight. Use a spacer gauge to set the gaps, then take it away before the match.
 - Exactly **4 pollen** loaded. **Not touching the flower.** Not in the loading zone.
@@ -67,7 +67,7 @@ Then make only the changes the coach asks for. A different wait is a *Start dela
 | Line | Should say |
 | --- | --- |
 | **ROUTE** (the first line) | `SUPPORT PARK: wait, shoot, then park in the outer slot` |
-| Build | `pollen-hive-v59` |
+| Build | `pollen-hive-v60` |
 | Mode | `ODOMETRY Supporting Shooter` |
 | Odometry x fwd / y left / heading | numbers near 0 (not `NOT VALID`) |
 | Start delay seconds | `12.00` |

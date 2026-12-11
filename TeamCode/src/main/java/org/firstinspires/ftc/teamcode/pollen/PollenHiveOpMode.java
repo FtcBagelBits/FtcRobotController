@@ -176,8 +176,12 @@ public abstract class PollenHiveOpMode extends OpMode {
             PollenHiveRoute.Node c = corner[corner.length - 1];
             telemetry.addData("Estimated to corner / corner to park s", "%.1f / %.1f",
                     PollenHiveRoute.planned(corner), PollenHiveRoute.planned(settings.cornerPark(), c.x, c.y));
-        } else if (matchCollection()) telemetry.addData("Estimated collection trip / park s", "%.1f / %.1f",
-                settings.collectionEstimate(), settings.collectionParkSeconds());
+        } else if (matchCollection()) {
+            telemetry.addData("Park by working / idle (s from START)", settings.parkEnabled()
+                    ? String.format(Locale.US,"%.1f / %.1f (drive %.2f s)", settings.activeParkAt(),
+                            settings.idleParkAt(),settings.collectionParkSeconds()) : "OFF");
+            telemetry.addData("Estimated collection trip s", "%.1f",settings.collectionEstimate());
+        }
         else telemetry.addData("Estimated garden / park s", "%.1f / %.1f",
                 PollenHiveRoute.planned(settings.garden()), PollenHiveRoute.planned(settings.park()));
         telemetry.addData("Odometry", PollenOdometryHardware.status(pinpoint));

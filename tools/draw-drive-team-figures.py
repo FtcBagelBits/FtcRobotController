@@ -269,7 +269,7 @@ if __name__ == '__main__':
         'R1': 'R1 (hold): shoot', 'SQUARE': 'Square: drainer up',
         'RT': 'Right trigger: intake in', 'LT': 'Left trigger: intake out',
         'DPAD': 'D-pad up/down: drainer\nright/left: balls scored', 'TRIANGLE': '',
-        'L1': 'L1 (hold): unjam\n(drainer up first)', 'CIRCLE': 'Circle: aim at hive\n(relatively untested)',
+        'L1': 'L1 (hold): unjam\n(drainer up first)', 'CIRCLE': 'Circle: aim + fire\n(practice first)',
         'CROSS': 'Cross: lower / raise drainer',
     })
     init_buttons_picture('shoot-and-park-buttons.svg', 'Buttons during INIT (before START)',

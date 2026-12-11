@@ -14,7 +14,7 @@ public final class PollenHiveAuto {
     /** Beta/match modes always shoot once they reach the spot (v53): too many balls on board risks
      * a penalty. Within this distance the robot still turns to the aim first; further off it shoots
      * from where it stopped. Camera rules are unchanged: the primary's first volley never checks
-     * (its cell starts UP); its return volley and every secondary volley need the cell UP. */
+     * (its cell starts UP); its return volley and the secondary preload need the cell UP. */
     static final double MUST_SHOOT_ALIGN_IN = 3.0;
     private static final double MAX_LOOP_GAP_S = 0.25;
     public enum Run { MATCH, SHOT_ONLY, GARDEN_RETURN }
@@ -60,7 +60,7 @@ public final class PollenHiveAuto {
         config.validateForStart(collectionKind!=null);
         pickupTripSeconds=collectionKind==null?0:config.pickupTripSeconds();
         collectionEstimate=collectionKind==null?0:config.collectionEstimate();
-        collectionParkReserve=collectionKind==null?0:config.collectionParkSeconds()+config.parkMargin()+config.aimTurnSeconds();
+        collectionParkReserve=collectionKind==null?0:config.collectionParkSeconds()+config.parkMargin();
         cutoffSeconds=collectionKind==null?27:30;
         shotX=config.shotX(); shotY=config.shotY(); shotH=config.shotHeading();
     }
@@ -116,6 +116,13 @@ public final class PollenHiveAuto {
             return stop("Unexpected motion at shooting start (>2 in or >10 deg); inspect drive/mapping/odometry");
         double remaining=cutoffSeconds-(now-began);
         double parkReserve=departureReserve();
+        // Waiting for a tip with no UP evidence is idle. Once UP is being confirmed,
+        // allow the normal latch to complete. Never cut a live feed or clear-out for idle time.
+        boolean readySpeed=velocity>=config.v[6]*PollenConfig.LAUNCHER_READY_FRACTION;
+        boolean waitingForSpeed=(phase==Phase.FIRST||phase==Phase.SECOND)&&!readySpeed
+                &&now-phaseAt>=PollenConfig.LAUNCHER_SPINUP_SECONDS;
+        boolean idle=collectionKind!=null&&!volleyStarted&&now>=clearOutUntil
+                &&(phase==Phase.PARK_WAIT||waitingForSpeed||(checksHive()&&!hive.isHiveReadyForShot(now)));
         if(collectionKind!=null&&config.parkEnabled()&&phase!=Phase.PARK) {
             // Already returning: finish the legs left, never rebuild the return from the collection site.
             // A robot that shot from near the spot parks from where it is (v53), not via the spot.
@@ -124,11 +131,12 @@ public final class PollenHiveAuto {
             PollenHiveRoute.Node[] approach=distanceFromShot<=nearSpot?null
                     :phase==Phase.RETURN&&motion!=null?motion.remaining():config.collectionReturn(x,y,h);
             if(approach!=null&&approach.length==0) approach=null;
-            // Angled: the park starts by turning back from the aim heading.
             parkReserve=collectionParkReserve;
-            if(approach!=null) parkReserve+=PollenHiveRoute.planned(approach,x,y);
+            if(idle) parkReserve+=config.activeParkAt()-config.idleParkAt();
+            if(approach!=null) parkReserve+=PollenHiveRoute.parkApproachSeconds(approach,x,y,h);
             if(remaining<=parkReserve) {
-                startBetaPark(now,String.format(Locale.US,"Park deadline during %s, %.2f s left",phase,remaining),approach);
+                startBetaPark(now,String.format(Locale.US,"Park deadline during %s, %.2f s left, %s by %.1f",
+                        phase,remaining,idle?"idle":"working",idle?config.idleParkAt():config.activeParkAt()),approach);
                 volleyStarted=false;
             }
         }
@@ -150,7 +158,6 @@ public final class PollenHiveAuto {
             else if(Double.isNaN(hiveUpSince)) hiveUpSince=now;
             if(now-hiveUpSince>HIVE_UP_BEFORE_VOLLEY_S) hiveUpLatched=true;
         }
-        boolean readySpeed=velocity>=config.v[6]*PollenConfig.LAUNCHER_READY_FRACTION;
         double requested=config.feedDuration(phase==Phase.SECOND,collectionKind!=null);
         double collectionNeed=collectionKind!=null?collectionEstimate:
                 run==Run.GARDEN_RETURN?PollenHiveRoute.planned(config.garden())+2:0;
@@ -160,6 +167,7 @@ public final class PollenHiveAuto {
                 phase,dt,now-phaseAt,remaining,feedSeconds,requested,parkReserve,collectionNeed,
                 atPose,settled,speed,Math.toDegrees(omega),readySpeed,checksHive,hiveReady,
                 hiveReady&&!Double.isNaN(hiveUpSince)?now-hiveUpSince:0,hiveUpLatched);
+        if(collectionKind!=null) decision+=idle?" park_plan=idle":" park_plan=working";
         Output o=zero();
         switch(phase) {
             case DELAY:

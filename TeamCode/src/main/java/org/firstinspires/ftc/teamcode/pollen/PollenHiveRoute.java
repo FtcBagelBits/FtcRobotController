@@ -17,7 +17,7 @@ public final class PollenHiveRoute {
     public final boolean makeRoom;
     /** Rows used only by the make-room secondary (indices into v[]). */
     public static final int ROOM_FORWARD=28, ROOM_LEFT=29;
-    private static final double CORNER_SETTLE_PER_LEG = .4;
+    private static final double PARK_SETTLE_PER_LEG = .4;
     private static final int COLLECTION_ENTRY_FORWARD=31, COLLECTION_ENTRY_LEFT=32;
     private static final int MATCH_TRAVEL_POWER=33;
     private static final int MATCH_FIRST_FEED=34, MATCH_SECOND_FEED=35;
@@ -76,6 +76,16 @@ public final class PollenHiveRoute {
         if(angled&&(makeRoom||fast)) throw new IllegalArgumentException("Angled is its own mode (primary or secondary)");
         this.secondary=secondary; this.makeRoom=makeRoom; this.fast=fast; this.angled=angled;
         List<PollenHiveSettings.Row> rows=new ArrayList<>(Arrays.asList(PollenHiveSettings.ROUTE));
+        // Make Room shares the straight secondary file. Preserve its idle row on save.
+        rows.add(new PollenHiveSettings.Row("parkIdleAt","Park by (idle) s",27,27,.5,20,30));
+        if(!makeRoom) {
+            // Arrival times from START. Keep the old margin slot and every other fixed index.
+            rows.set(PARK_MARGIN,new PollenHiveSettings.Row("parkActiveAt","Park by (working) s",29,29,.5,20,30));
+            // Angled skips legs on the way to park. Starting estimates from the desktop
+            // model only. Re-time from the first PARK command through the settled stop.
+            rows.set(MATCH_PARK_SECONDS,new PollenHiveSettings.Row("matchParkSeconds","Park drive estimate s",
+                    angled?4.1:5.46,angled?2.0:3.47,.1,.5,20));
+        }
         if(fast) for(String[] d:FAST_DEFAULTS) for(int i=0;i<rows.size();i++) {
             PollenHiveSettings.Row r=rows.get(i);
             if(r.key.equals(d[0])) rows.set(i,new PollenHiveSettings.Row(r.key,r.label,
@@ -95,10 +105,10 @@ public final class PollenHiveRoute {
      * mode doesn't have are skipped. Everything else follows, never-changed rows last. Execution is
      * never shown: every hive mode runs LIVE. */
     private static final String[] PRIMARY_FIRST={START_GAP,"startDelay","launcher","matchTravelPower","matchFirstFeed",
-        "matchSecondFeed","matchGardenPasses","parkMargin","clearOut",SHOT_LEFT,SHOT_AWAY,AIM_LEFT};
+        "matchSecondFeed","matchGardenPasses","parkActiveAt","clearOut",SHOT_LEFT,SHOT_AWAY,AIM_LEFT,"parkIdleAt","matchParkSeconds"};
     private static final String[] SECONDARY_FIRST={"launcher","matchFlowerShakes","matchFlowerCleanup",
-        "collectionEntryLeft","matchTravelPower","matchFirstFeed","matchSecondFeed","parkMargin","clearOut","startDelay",
-        SHOT_LEFT,SHOT_AWAY,AIM_LEFT};
+        "collectionEntryLeft","matchTravelPower","matchFirstFeed","matchSecondFeed","parkActiveAt","clearOut","startDelay",
+        SHOT_LEFT,SHOT_AWAY,AIM_LEFT,"parkIdleAt","matchParkSeconds"};
     private static final String[] MAKE_ROOM_FIRST={"launcher","firstFeed","parkMargin","startDelay"};
     private static final String[] SHOT_FIRST={START_GAP,"launcher","firstFeed","firstWindow","feedAgitator",
         "feedPausePct","startDelay"};
@@ -125,6 +135,7 @@ public final class PollenHiveRoute {
         for(String k:first) addKey(o,k);
         List<String> unused=new ArrayList<>(Arrays.asList(match?MATCH_UNUSED:PRACTICE_UNUSED));
         if(match&&makeRoom) unused.clear();
+        if(!match) unused.addAll(Arrays.asList("parkActiveAt","parkIdleAt"));
         // The other collection mode's cycle counts do nothing in this mode.
         if(match&&!makeRoom)
             unused.addAll(secondary?Arrays.asList("matchGardenPasses"):Arrays.asList("matchFlowerShakes","matchFlowerCleanup"));
@@ -138,6 +149,7 @@ public final class PollenHiveRoute {
         // Keep the old settings keys readable for saved profiles, but intake power is fixed in auto.
         o.removeIf(i -> Arrays.asList("collectPower", "feedIntake", "matchFeedIntake", "collection.intake")
                 .contains(values.rows[i].key));
+        if(makeRoom) o.remove(Integer.valueOf(values.index("parkIdleAt")));
         int[] a=new int[o.size()]; for(int i=0;i<a.length;i++) a[i]=o.get(i); return a;
     }
     private void addKey(List<Integer> o,String key) {
@@ -297,7 +309,7 @@ public final class PollenHiveRoute {
         Node[] out=collectionOutbound();
         Node entry=out[out.length-1];
         double travel=Math.max(clearOutSeconds(),planned(out,shotX(),shotY()));
-        double back=planned(collectionReturn(entry.x,entry.y),entry.x,entry.y);
+        double back=parkApproachSeconds(collectionReturn(entry.x,entry.y),entry.x,entry.y,PollenFacing.COLLECT_HEADING_RAD);
         double firstPickup=secondary?3.5:2.5;
         return travel+firstPickup+back;
     }
@@ -363,23 +375,25 @@ public final class PollenHiveRoute {
     }
     public Node[] park() { return park(v[7]); }
     boolean parkEnabled() { return v[21]!=0; }
-    /** Use the field measurement as a floor. Slower settings may need more drive time. */
+    /** Time from shot spot to settled park, including heading recovery during travel. */
     double collectionParkSeconds() {
-        return Math.max(v[MATCH_PARK_SECONDS], planned(collectionPark(), shotX(), shotY()));
+        return Math.max(v[MATCH_PARK_SECONDS], planned(collectionPark(), shotX(), shotY())+aimTurnSeconds());
     }
-    double parkMargin() { return v[PARK_MARGIN]; }
+    double parkMargin() { return makeRoom?v[PARK_MARGIN]:30-v[PARK_MARGIN]; }
+    double activeParkAt() { return 30-parkMargin(); }
+    double idleParkAt() { return Math.min(activeParkAt(),values.get("parkIdleAt")); }
     /** Secondary with "Beta flower forward-back cycles" = 0: no flower trip at all. After its first
      * volley the robot stays at its shooting position until the park deadline, then parks. */
     boolean flowerDrainOff() { return secondary&&values.get("matchFlowerCleanup")==0; }
     double cornerParkReserve(double x,double y) {
         Node[] park=cornerPark();
-        return planned(park,x,y)+park.length*CORNER_SETTLE_PER_LEG+parkMargin();
+        return planned(park,x,y)+park.length*PARK_SETTLE_PER_LEG+parkMargin();
     }
     double cornerDepartureReserve() {
         Node[] approach=corner();
         Node end=approach[approach.length-1];
         // The base estimate understates braking and settling at the corner waypoints in simulation.
-        return planned(approach)+approach.length*CORNER_SETTLE_PER_LEG+cornerParkReserve(end.x,end.y);
+        return planned(approach)+approach.length*PARK_SETTLE_PER_LEG+cornerParkReserve(end.x,end.y);
     }
     /** Angled: parks from the shot spot, already off the wall, so it skips PARK CLEAR. */
     public Node[] collectionPark() {
@@ -411,7 +425,14 @@ public final class PollenHiveRoute {
     }
     /** Estimated seconds for nodes that start at (x, y) inches from START. */
     public static double planned(Node[] nodes,double startX,double startY) {
-        double x=startX,y=startY,h=0,total=0;
+        return planned(nodes,startX,startY,0);
+    }
+    /** Include time to settle each remaining leg, including a turn already in progress. */
+    static double parkApproachSeconds(Node[] legs,double x,double y,double h) {
+        return planned(legs,x,y,h)+legs.length*PARK_SETTLE_PER_LEG;
+    }
+    private static double planned(Node[] nodes,double startX,double startY,double h) {
+        double x=startX,y=startY,total=0;
         for(Node n:nodes) {
             if(n.seconds>0) total+=n.seconds;
             else if(n.turn) total+=PollenOdometryDrive.turnPlannedSeconds(Math.toDegrees(PollenOdometryDrive.wrap(n.h-h)),n.power);
@@ -433,6 +454,8 @@ public final class PollenHiveRoute {
     void validate(boolean collectionMatch) {
         for(double d:v) if(!Double.isFinite(d)) throw new IllegalArgumentException("Nonfinite setting");
         if(parkMargin()<0||parkMargin()>PollenConfig.MAX_PARK_MARGIN) throw new IllegalArgumentException("Invalid park margin");
+        if(collectionMatch&&!makeRoom&&(values.get("parkIdleAt")<20||values.get("parkIdleAt")>30))
+            throw new IllegalArgumentException("Invalid idle park time");
         if(v[0]<0||v[0]>2||v[1]<0||v[1]>2||v[6]<500||v[6]>2500)
             throw new IllegalArgumentException("Invalid execution/side/velocity");
         for(int i:new int[]{7,8,20}) if(v[i]<.1||v[i]>.8) throw new IllegalArgumentException("Invalid drive power");

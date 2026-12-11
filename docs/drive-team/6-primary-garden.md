@@ -17,17 +17,15 @@ odometry the whole time.
 </div>
 <div markdown="1">
 
-Times are from our practice on Nov 19 (7 runs).
+Recheck the entire route on the rebuilt robot.
 
-| Time | What happens |
+| Phase | What happens |
 | --- | --- |
-| 0 - 1 s | Launcher spins up. This first volley does **not** wait for the camera. |
-| 1 - 4 s | Shoots its 4 pollen at our cell (the one that starts UP). Should tip it. |
-| 4 - 7 s | Backs off the wall, slides toward the garden side. Launcher and agitator run 3 s more to empty the robot. |
-| 7 - 11 s | Garden: slides to the side wall, then drives intake first into the garden wall. |
-| 11 - 15.5 s | Drives back the same way to the start spot and squares up. Launcher spins up. |
-| 15.5 - 22 s | Shoots again **only if** the camera sees our cell UP for over 1 s (our partner tipped the other cell). |
-| 23.5 s | Leaves for the **INNER** slot. Parked by about 28.5 s. |
+| First | Shoots the four preloads from the start. No camera wait. |
+| Outbound | If time allows, turns the intake to the garden and clears leftovers. |
+| Pickup | Runs the roller at the garden and attempts an inward pass. |
+| Return | Turns back. Shoots again only after the cell is confirmed UP. |
+| Park INNER | Stop by **29 s working / 27 s idle**. Budget at least 5.46 s from the shot spot. |
 
 Points if it all works: LEAVE 3 + PARK 5, and 20 for every tip.
 
@@ -37,7 +35,7 @@ Points if it all works: LEAVE 3 + PARK 5, and 20 for every tip.
 ## Before the match
 
 **1. Agree with the partner.** We shoot first. They shoot the other cell after our tip, stay out of
-the garden lane until about 16 s, and park in the **OUTER** slot. Show them the partner sheet.
+the garden lane until we are clear, and park in the **OUTER** slot. Show them the partner sheet.
 
 **2. Put the robot on the field** (same spot as Emergency Odo Shoot + Park).
 
@@ -75,7 +73,7 @@ Without it the Status says `BLOCKED` and the robot does nothing in auto.
 | Status | `READY` |
 | Row 1 Alliance | `RED audience-side cell (tags 34-37)` or `BLUE scoring-side cell (tags 42-45)` |
 | Row 2 Start gap to center seam in | `1` (matches where the robot really is) |
-| BUILD / RUN | `pollen-hive-v59` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v60` / `MATCH / LIVE` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Hive cell behind robot | `Primary preload skips Hive UP` (not `NO CAMERA`) |
 | Camera calibration | tilt and lens numbers (not `NOT CALIBRATED`) |
@@ -94,15 +92,16 @@ only if the coach says.** There is no Execution row: every auto always runs LIVE
 | 1 | Alliance (choose) | Which cell the camera watches. Every INIT. |
 | 2 | Start gap to center seam in (1.00) | Where the robot starts: its edge this far from the center seam (0.25 in steps). The routes shift so the garden, the park corner and the slot stay in the same place on the field. 3.75 = the old centered-on-the-robot start. |
 | 3 | Start delay s (0) | Waits before anything. Park time doesn't move, so it cuts the garden trip and 2nd shot. |
-| 4 | Launcher ticks/s (1180) | Flywheel speed, steps of 20. Shots short: up. Long: down. |
+| 4 | Launcher ticks/s (1060) | Flywheel speed, steps of 20. Shots short: up. Long: down. |
 | 5 | Match travel and park power (1.00) | Driving speed. Lower is gentler but may not finish. |
 | 6, 7 | Beta first / second agitator feed s (3, 3) | Length of each volley. These are the Match values. |
 | 8 | Beta garden total inward passes (1) | 2 = back off and push into the garden again, about 2 s more. |
-| 9 | Park margin s (1.0) | Spare park time. More = safer park, less time for the 2nd shot. |
+| 9 | Park by (working) s (29) | Target stop time from START while collecting, feeding or clearing. |
 | 10 | Clear-out s after volley (3) | Launcher + agitator keep running to empty the robot. 0 = off. |
+| 11 | Park by (idle) s (27) | Earlier target when waiting. Limited to the working target. |
+| 12 | Park drive estimate s (5.46) | Time from shot spot to stopped. Recheck on this robot. |
 
-**Rows 11 to 57: leave alone.** Garden tuning, park and garden-entry points, measured park time
-(5.46 s, don't lower), calibration-only rows, then the camera rows. A bad edit there can block INIT.
+**Leave later rows alone** unless tuning with a programmer. Check the park targets in INIT.
 
 ## If something is wrong
 

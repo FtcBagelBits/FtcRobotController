@@ -5,7 +5,7 @@ For the v8 motion investigation and exact retest order, see [Hive auto diagnosti
 Intermittent tags? Start with the [automatic pipeline benchmark](POLLEN_HIVE_BENCHMARK.md).
 It records raw detections before calibration passes; the current confirmation rule is unchanged.
 
-Build **pollen-hive-v59**. Read [match strategy](POLLEN_MATCH_STRATEGY.md) before testing pickup.
+Build **pollen-hive-v60**. Start fresh with the [rebuild sheet](drive-team/baseline.md). Read [match strategy](POLLEN_MATCH_STRATEGY.md) before testing pickup.
 
 If Beta Secondary Shooter - Angled cannot complete its first aim or settle at the
 shot spot, it keeps the four preloads, skips the flower and waits for its park deadline.
@@ -169,10 +169,9 @@ changing lens height, or changing pipeline geometry/resolution/downscale. Confir
 2. **Primary shot ONLY, LIVE:** small batch, clear shot area, someone on STOP. No drive output.
    Starting feed needs settled odometry and measured launcher speed at or above 96% of target.
    Repeat at the secondary start in secondary shot ONLY, which also requires more than 1 s of confirmed UP.
-3. **Garden + return, LIVE, no balls:** start at normal primary S. It skips shooting, drives the
-   existing CAD route with the collection intake active on pickup and hold, then returns and settles at S.
-4. **Garden + return, LIVE:** collection intake runs on pickup/hold, launcher and agitator stay off.
-   Check actual pickup, retention with a stopped flywheel, clearances and return error.
+3. **Empty lane, LIVE:** use the actual collection auto to verify both 180° turns and parking.
+   Calibration Garden + Return lacks the turret robot's turnarounds. Use it only for legacy path checks.
+4. **One load, empty pickup lane:** count all four exits and check turn clearance before staging pickup.
 5. **Full primary / secondary, LIVE:** integrate after the isolated tests work. First run with
    small batches. Record when PARK starts and whether the robot arrives before the 30 s cutoff.
    The trace records the last phase and pose if the timer interrupts travel.
@@ -275,7 +274,7 @@ or the midline), or promote saved changes into the code. The robot log's START l
 | Launcher | 1060 ticks/s with the weighted flywheel |
 | Travel / turn / pickup drive power | 0.60 / 0.40 / 0.20 |
 | Match travel and park power | 1.00 for the two Match modes and Hero, which ramp and brake at the route targets |
-| Measured park drive from the shooting spot | 5.46 s primary and Hero, 3.47 s secondary. |
+| Park drive estimate s | Angled trial values 4.1 s primary, 2.0 s secondary. Straight 5.46 s primary and Hero, 3.47 s secondary. Recheck direct travel from first PARK through settled stop on this robot. |
 | Collection intake / hold | Full power during pickup. Calibration hold defaults to 0.50 s. |
 | Shooting intake / agitator | 1.00 / 1.00 in the Match autos and Hero. The calibration and Make Room shooting intake defaults to 0.50. |
 | Pause feed below launcher % | 0 (off), all hive modes. During a volley the agitator holds while the launcher is below this % of its target and restarts at 96 %, so each ball leaves near full speed. The volley clock keeps running. For accuracy A/B tests in Calibration Primary Shot Only (try 92). |
@@ -286,7 +285,8 @@ or the midline), or promote saved changes into the code. The robot log's START l
 | Execution / Side | LIVE / choose RED or BLUE each Match and Beta Test INIT |
 | Park | on; three CAD-derived waypoints (existing departure corridor and parking spot) |
 | Make room corner forward / left | 2.54 / -128.41 cm: 1 in off the scoring-end and side walls (CAD); reached via Park1 forward to clear the flower |
-| Park margin s | 1.0 s by default. D-pad left/right changes it by 0.5 s. The controller reserves estimated travel plus this margin and can interrupt shooting or collection for parking. |
+| Park by (working) s / Park by (idle) s | Collection autos target a finished park at 29 / 27 seconds from START. D-pad in 0.5 s steps from 20 to 30. The earlier of the two applies at idle. Read effective times on INIT. |
+| Park margin s | Make Room keeps its 1.0 s margin. Collection autos convert an older saved margin to a working target of 30 minus the margin. |
 
 The Calibration Garden + Return route is about **6.48 s** by the existing drive estimate. The Match modes and Hero use the wall-contact collection routines, separate entry waypoints, and their own collection settings in INIT. [Collection practice](POLLEN_COLLECTION_PRACTICE.md)
 
@@ -298,7 +298,7 @@ The Calibration Garden + Return route is about **6.48 s** by the existing drive 
 - Since v33, after each volley in the Match autos and Hero, the **clear-out** keeps the agitator and launcher running 3 s together while the robot leaves (**Clear-out s after volley**). Travel may overlap clear-out. If the robot arrives early, it waits with the drainer up and intake off. Balls it fires while the robot moves may not score; the point is an empty robot before collecting. Both stop on the same tick, so no ball is pushed into a stopped launcher. The park deadline cancels the clear-out. Before v33 the launcher and agitator were commanded off on the departure tick.
 - Collection does not wait for flywheel spin-down. The Match autos and Hero keep the launcher off during collection (after the clear-out) and bring it up to speed as soon as they start the return. The intake and agitator stay off during return transit and alignment.
 - On return the angled autos aim at the calculated shot heading. Settling normally takes 0.3 seconds. A settled collection turnaround can finish up to one inch from its planned center. Old readiness is discarded while traveling and during the correction. Fresh observations reconfirm UP. Our cell stays locked.
-- The primary collection autos wait for a fresh UP latch after settling back at the shooting pose; Secondary Shooter + Flower does not (v40). The park deadline interrupts the active phase and zeroes shooting outputs. The angled modes also reserve an aim turn. From the shot spot they leave at about **22.94 s primary** and **25.16 s secondary** by default. With lower travel power or edited park waypoints, the controller reserves the longer of the measured park time and the drive estimate for that route. When farther away, departure also budgets the clearance and return route before parking. The **30-second** cutoff stops whatever phase is active.
+- Primary waits for fresh UP on return. Secondary skips that recheck. The [park plan](POLLEN_MATCH_STRATEGY.md) can interrupt either. Subtract the direct park estimate (or longer planned travel with heading recovery) plus remaining approach legs and settling. Check `park_plan` and `park_reserve_s` at departure. The 30 s cutoff stops the collection auto in any phase.
 - An unavailable or uncalibrated camera prevents only the hive-gated volleys.
 - A 0.25-second control-loop gap, invalid odometry, lost Pinpoint READY status, stuck drive/turn or route failure latches a stop. There is no guarantee of finishing parking if the robot runs slower than the estimates; the deadline still wins.
 
