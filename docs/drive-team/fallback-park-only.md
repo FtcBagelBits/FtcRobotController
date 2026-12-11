@@ -1,15 +1,15 @@
 # Park only (no shooting)
 
-**Emergency Odo Park** doesn't shoot. It waits for the start delay, then drives straight **backward**
-(launcher end first, like every auto) and stops. We use it for testing, or if the launcher is broken and we only want the LEAVE points.
+**Emergency Odo Park** doesn't shoot. It waits for the start delay, then drives straight **forward**
+(turret end first, like every auto) and stops. We use it for testing, or if the launcher is broken and we only want the LEAVE points.
 
 **Emergency Timed Park** does the same job by time. It is for **emergencies only**: use it when
 the odometry sensor isn't working.
 
 | Mode | How it drives | Default |
 | --- | --- | --- |
-| **Emergency Odo Park** (group *3 Emergency*) | Measures the distance with odometry | 55 cm (about 22 in) backward, power 0.60 |
-| **Emergency Timed Park** (group *3 Emergency*) | Drives for a set time | 2.0 s backward at power 0.20 (about 55 cm) |
+| **Emergency Odo Park** (group *3 Emergency*) | Measures the distance with odometry | 55 cm (about 22 in) forward, power 0.60 |
+| **Emergency Timed Park** (group *3 Emergency*) | Drives for a set time | 2.0 s forward at power 0.20 (about 55 cm) |
 
 ## Buttons during INIT
 
@@ -25,8 +25,8 @@ Park margin defaults to 1.0 s. It limits the latest selectable start delay.
 
 ## Placement
 
-These drive **straight backward** from wherever the robot is: the launcher end goes first. Point
-the robot's back where you want it to go, so that straight behind it is clear and ends partly in the loading zone if you want PARK points too. Ask a programmer
+These drive **straight forward** from wherever the robot is: the turret end goes first. Point
+the robot's front where you want it to go, so that straight ahead of it is clear and ends partly in the loading zone if you want PARK points too. Ask a programmer
 how far to set the distance for that start. Don't drive the straight diagonal from the middle of
 the audience wall: it hits the hive frame.
 

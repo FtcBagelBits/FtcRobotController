@@ -5,7 +5,7 @@ import java.util.Locale;
 /**
  * Circle in TeleOp (v55): aim at the hive AND shoot, with the flywheel speed set by distance.
  *
- *   1. Circle pressed: the flywheel starts at once toward the base speed (1140 ticks/s, the speed
+ *   1. Circle pressed: the flywheel starts at once toward the base speed (the autos' speed, 1060 ticks/s since v58; 1140 was the speed
  *      that scored from the Beta angled spots). PollenHiveAim turns the robot to the hive.
  *   2. As soon as the distance is known, the flywheel target goes to speedFor(distance). When the
  *      turn finishes, the distance is measured again (camera if it sees our cell, else odometry)

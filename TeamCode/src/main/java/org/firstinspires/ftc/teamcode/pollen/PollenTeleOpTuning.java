@@ -220,7 +220,7 @@ public final class PollenTeleOpTuning {
     public double agitatorPower() { return agitator; }
     /** Multiplies all four wheel powers after the normal mecanum normalization. */
     public double driveScale() { return drive; }
-    /** "Up to speed" means 96% of the target: about 1114 ticks/s for the TeleOp default 1160. */
+    /** "Up to speed" means 96% of the target: about 1018 ticks/s for the TeleOp default 1060 (v58). */
     public double launcherReadyVelocity() { return launcher * PollenConfig.LAUNCHER_READY_FRACTION; }
 
     /** Feeding rule 1: the launcher's encoder says it is up to speed (PollenFeedRule). */

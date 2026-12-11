@@ -54,7 +54,7 @@ public abstract class PollenHiveOpMode extends OpMode {
     private IsHiveReadyForShot hive;
     private PollenHiveAuto auto;
     private PollenHiveAuto.Output last;
-    private String fault, logged = "";
+    private String fault, logged = "", turretStatus = "";
     private int row;
     private boolean up, down, left, right, lb, rb, square, triangle, circle;
     /** Alliance last written to alliance.properties by this OpMode (0 = not yet). */
@@ -83,6 +83,8 @@ public abstract class PollenHiveOpMode extends OpMode {
 
     @Override public final void init() {
         PollenDrainerHold.holdUp(hardwareMap);
+        // v58: the turret (camera on top) stays pointed out of the robot's front, which faces the hive.
+        turretStatus = PollenTurretHold.holdForward(hardwareMap);
         settings = new PollenHiveRoute(secondary(), makeRoom(), fast(), angled());
         cameraSettings = new PollenHiveSettings.Values(PollenHiveSettings.CAMERA, false);
         loadMessage = "Auto: " + PollenHiveStore.load(fileName(), settings.values)
@@ -164,7 +166,8 @@ public abstract class PollenHiveOpMode extends OpMode {
         telemetry.addData("SETTINGS", changed == 0 ? "all defaults" : "*** " + changed + " CHANGED FROM DEFAULT: "
                 + join(settings.values.changedSummary(), cameraSettings.changedSummary()) + " ***");
         if (unsaved > 0) telemetry.addData("UNSAVED", unsaved + " edit(s): Square saves, Circle = route defaults");
-        telemetry.addData("Hive cell behind robot", hiveView(mount));
+        telemetry.addData("Hive cell camera sees", hiveView(mount));
+        telemetry.addData("Turret", turretStatus);
         telemetry.addData("Camera calibration", mount.problem().isEmpty() ? String.format(Locale.US,
                 "tilt %.1f deg, lens %.2f in", mount.tiltUpDeg, mount.lensHeightIn) : "NOT CALIBRATED - hive-gated feed disabled");
         if (makeRoom()) {
@@ -280,6 +283,7 @@ public abstract class PollenHiveOpMode extends OpMode {
         // Every camera value in effect (the line above has only the rows that differ from the defaults).
         StringBuilder cameraValues=new StringBuilder();
         for(int i=0;i<cameraSettings.v.length;i++) cameraValues.append(i==0?"":", ").append(cameraSettings.rows[i].key).append('=').append(cameraSettings.v[i]);
+        record("TURRET "+turretStatus+" facing="+PollenFacing.logName()+" collect_heading_deg="+Math.toDegrees(PollenFacing.COLLECT_HEADING_RAD));
         record("CAMERA_VALUES "+cameraValues+" camera_open="+(camera==null?"false ("+cameraProblem+")":"true"));
         record("HUB installed="+PollenHiveStore.installed()+" trace="+(trace==null?"NONE ("+reportError+")":trace.fileName)+" storage=["+storageLine+"]");
         DcMotor[] mapped=motors();

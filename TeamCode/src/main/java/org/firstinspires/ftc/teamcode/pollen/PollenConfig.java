@@ -6,7 +6,7 @@ public final class PollenConfig {
 
     /** Shown in INIT by every Pollen and Odo autonomous mode and by PollenBot TeleOp, and written to
      * the robot log at START. Change it whenever the Pollen code changes. */
-    public static final String BUILD = "pollen-hive-v57";
+    public static final String BUILD = "pollen-hive-v58";
     /** Where Circle (TeleOp) and Beta Primary Shooter - Angled Left aim: this many inches LEFT of
      * the middle of our hive cell (negative = right). The robot shoots a little left and a miss
      * left of center costs more (drive team, 2026-11-19), so the default aims 2 in right. */
@@ -16,17 +16,21 @@ public final class PollenConfig {
 
     /** Autonomous launcher speed in encoder ticks per second: the default in every hive and Odo
      * auto (the INIT menus can change it). The encoder counts 28 ticks per turn, so
-     * 1140 ticks/s = 1140 / 28 x 60 = 2443 RPM. v49: 1140 (was 1180), drive team 2026-11-21. */
-    public static final int LAUNCHER_TARGET_VELOCITY = 1140;
+     * 1060 ticks/s = 1060 / 28 x 60 = 2271 RPM. v49: 1140 (was 1180), drive team 2026-11-21.
+     * v58: 1060, drive team 2026-12-11: the turret's flywheel got significant added weight for
+     * consistency. NOT yet measured on the field with the turret. */
+    public static final int LAUNCHER_TARGET_VELOCITY = 1060;
     /** TeleOp launcher speed: the default in PollenBot TeleOp and Calibration Launcher. v50 kept
-     * 1180 when the autos moved to 1140; v51: 1160 (2486 RPM), drive team 2026-11-21. */
-    public static final int TELEOP_LAUNCHER_TARGET_VELOCITY = 1160;
+     * 1180 when the autos moved to 1140; v51: 1160 (2486 RPM), drive team 2026-11-21.
+     * v58: 1060, the same as the autos (weighted turret flywheel, drive team 2026-12-11). */
+    public static final int TELEOP_LAUNCHER_TARGET_VELOCITY = 1060;
     /*
      * CIRCLE SHOT (v55, TeleOp): Circle aims, then shoots at a flywheel speed set by distance:
      *     speed = base + ticks-per-inch x (camera distance - base distance), between 900 and 1600:
      * faster when farther than the base distance, slower when closer.
      * All four are TeleOp INIT rows; these are the defaults. ONLY THE BASE POINT IS MEASURED:
-     *  - Base 1140 ticks/s scored from both Beta angled spots (drive team, meet 2).
+     *  - Base = the autos' speed. 1140 ticks/s scored from both Beta angled spots (drive team,
+     *    meet 2) with the old launcher; v58 1060 for the weighted turret flywheel (not yet measured).
      *  - Base distance 40 in: the Beta spots (8 in off the wall, 10.5 in to the side) are 39.0 in
      *    from the launcher to the aim point by field geometry, and the 2026-11-19 Calibration Hive
      *    Aim runs show the Limelight reading 0.5-1 in more than geometry at that range (4 tags).
@@ -40,8 +44,22 @@ public final class PollenConfig {
             CIRCLE_TICKS_PER_IN = 8, CIRCLE_FEED_SECONDS = 3.0;
     /** The launcher (and the Limelight over it) is about this far from the robot's center toward the
      * launcher end. ESTIMATE, not measured (18 in robot, launcher near its back edge); used only to
-     * turn odometry into a camera-like distance when the camera cannot see the hive. */
+     * turn odometry into a camera-like distance when the camera cannot see the hive.
+     * v58: the turret (Limelight on top) is the launcher now; where it sits front-to-back has not been
+     * measured either, so this estimate is kept. Measure the turret's pivot from the robot's center. */
     public static final double LAUNCHER_FORWARD_OF_CENTER_IN = 7;
+    /*
+     * TURRET (v58). A servo named "turret" (Control Hub servo port 1) turns the turret; it does not yet
+     * turn reliably all the way, so every match mode HOLDS it at one forward position and Circle turns
+     * the whole robot (PollenTurretHold). TURRET_FORWARD_POSITION is a GUESS: 0.50 is the middle of
+     * the servo's travel with the WIDE pulse range (500-2500 us, as Calibration Turret uses by
+     * default). Find the real number with Calibration Turret (Servo, WIDE), then change it here.
+     */
+    public static final String TURRET_NAME = "turret";
+    public static final double TURRET_FORWARD_POSITION = 0.50;
+    /** Servo pulse range, microseconds: WIDE, the same as Calibration Turret's default. */
+    public static final double TURRET_PWM_LOW_US = 500, TURRET_PWM_HIGH_US = 2500;
+
     /** The longest the launcher runs alone before feeding starts, in auto, TeleOp and
      * LauncherTest (team-measured). Feeding starts sooner if the launcher is already up to
      * speed: see PollenFeedRule. */
@@ -49,7 +67,7 @@ public final class PollenConfig {
     /** Agitator power while feeding the launcher, in auto and TeleOp. It replaced a windmill
      * servo that ran at full power while shooting; half power can stall the hopper. */
     public static final double AGITATOR_FEED_POWER = 1.0;
-    /** The launcher counts as "up to speed" at this fraction of its target (about 1094 of the
+    /** The launcher counts as "up to speed" at this fraction of its target (about 1018 of the 1060 target in v58; 1094 of the
      * 1140 target; originally 1200 of 1250, the StarterBot check). Feeding starts at that speed
      * or after the spin-up time, whichever comes first, so a bad encoder reading can never stop
      * the feed. The rule itself is in PollenFeedRule. */

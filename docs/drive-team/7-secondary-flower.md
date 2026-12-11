@@ -44,13 +44,13 @@ lane, and park in the **INNER** slot. Show them the partner sheet.
 <div class="side" markdown="1">
 <div markdown="1">
 
-![Placement: front flat on the wall, back (launcher) to the hive, equal 1 in gaps to the flower and the center seam](img/supporting-shooter-placement.svg)
+![Placement: back flat on the wall, front (turret) to the hive, equal 1 in gaps to the flower and the center seam](img/supporting-shooter-placement.svg)
 
 </div>
 <div markdown="1">
 
 - **Red:** at the **scoring-end** wall. **Blue:** at the **audience** wall.
-- **Front** (intake) **flat on the wall**. The **back** (launcher and camera) **faces the hive**.
+- **Back flat on the wall**. The **front** (turret with the camera, and the intake) **faces the hive**.
 - **Between the flower and the center seam, same gap both sides: about 1 in (2.6 cm).**
   Use a spacer gauge, then take it off the field.
 - Exactly **4 pollen** loaded. **Not touching the flower.** Not in the loading zone.

@@ -49,9 +49,10 @@ public final class PollenOdometryTest {
             if (cannotTurnInPlace && turn != 0 && forward == 0 && strafe == 0) { vf = vl = w = 0; return; }
             double c = Math.cos(h), s = Math.sin(h);
             double nx = x + (c * vf - s * vl) * dt, ny = y + (s * vf + c * vl) * dt;
-            if (nx < 0 && (frontToWall ? forward > 0 : forward < 0)) {
-                // Pushed into the wall: it stops the robot and turns it flat against itself.
-                double off = frontToWall ? PollenOdometryDrive.wrap(h - Math.PI) : h;
+            if (nx < 0 && c * forward < 0) {
+                // Pushed into the wall (either end of the robot, v58): it stops the robot and turns
+                // it flat against itself.
+                double off = PollenOdometryDrive.wrap(h - (c < 0 ? Math.PI : 0));
                 double turnBy = Math.min(Math.abs(off), wallAlignRadPerSecPerPower * Math.abs(forward) * dt);
                 h -= Math.signum(off) * turnBy;
                 nx = 0;
@@ -624,7 +625,12 @@ public final class PollenOdometryTest {
      * if facing the hive); PollenFacing turns the pose and the drive powers around. On the field
      * the robot must drive the very same path, backward. */
     static void backToHive() {
-        check(PollenFacing.START_BACK_TO_HIVE, "this build starts every auto with the robot's back to the hive");
+        // v58 (turret, shoots out of the front): every auto starts with the robot's FRONT to the hive.
+        check(!PollenFacing.START_BACK_TO_HIVE, "this build starts every auto with the robot's front (turret) to the hive");
+        check(PollenFacing.collectHeading(false) == 0 && PollenFacing.collectHeading(true) == Math.PI,
+                "the robot turns around to collect exactly when the intake is on the shooting end (faces the hive at the start)");
+        check(PollenFacing.COLLECT_HEADING_RAD == Math.PI && PollenFacing.turnsToCollect(),
+                "v58: intake on the turret end, so the hive autos turn around to collect");
 
         // The two conversions on their own.
         double[] r = PollenFacing.routePose(3, 2, 0.1, true);
@@ -641,7 +647,8 @@ public final class PollenOdometryTest {
         for (int i = 0; i < 4; i++) check(back[i] == mixed[i], "wheels: forward and strafe reversed, turn kept, wheel " + i);
         check(java.util.Arrays.equals(PollenFacing.wheelPowers(out, false), PollenSequence.wheelPowers(out)),
                 "front-facing: wheels unchanged");
-        check(java.util.Arrays.equals(PollenFacing.wheelPowers(out), back), "the build's setting is used by default");
+        check(java.util.Arrays.equals(PollenFacing.wheelPowers(out), PollenFacing.wheelPowers(out, PollenFacing.START_BACK_TO_HIVE)),
+                "the build's setting is used by default");
         PollenSequence still = PollenSequence.park(new PollenSequence.Step[] {
                 PollenSequence.Step.drive("WAIT", 1, 0, 0, 0)}, 27, 0);
         still.start(0);

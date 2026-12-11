@@ -14,15 +14,15 @@ spot off the wall and to the left (toward the garden), turned to aim at our cell
 </div>
 <div markdown="1">
 
-One practice run (Nov 19), with the robot centered on the hive; not yet run from the 1 in start.
+Times are estimates for the turret robot (v58, simulated); not yet run on the robot.
 
 | Time | What happens |
 | --- | --- |
 | 0 - 1.2 s | One straight leg to the spot: 8 in off the wall, 10.5 in left. Launcher spins up on the way. |
 | 1.2 - 2 s | Turns in place to the **calculated** aim, about 18.5 deg right (it points the launcher, which is left of the robot's center). |
 | 2 - 5 s | Shoots its 4 pollen. Does not wait for the camera. |
-| 5 - 11 s | Straight to the garden, picks up, like the match Primary. |
-| 11 - 14 s | Back to the same spot; turns to the same aim. |
+| 5 - 13 s | **Turns around** at the spot (intake to the wall, about 2 s), straight to the garden, picks up, like the match Primary. |
+| 13 - 18 s | Backs out, **turns around** again (turret to the hive), back to the same spot; turns to the same aim. |
 | then | Shoots again **only if** the camera sees our cell UP. |
 | 23.5 s | Leaves for the **INNER** slot from the spot. |
 
@@ -44,13 +44,13 @@ the garden lane. Our robot also uses the space 8 in off the wall in front of the
 <div class="side" markdown="1">
 <div markdown="1">
 
-![Placement: front flat on the wall, back (launcher) to the hive, robot edge 1 in from the center seam so the launcher is on the hive center](img/shoot-and-park-placement.svg)
+![Placement: back flat on the wall, front (turret) to the hive, robot edge 1 in from the center seam so the launcher is on the hive center](img/shoot-and-park-placement.svg)
 
 </div>
 <div markdown="1">
 
 - **Red:** at the **audience** wall. **Blue:** at the **scoring-end** wall.
-- **Front** (intake) **flat on the wall**, **back** (launcher and camera) **to the hive**.
+- **Back flat on the wall**, **front** (turret with the camera, and the intake) **to the hive**.
 - **1 in (2.5 cm) from the center seam** (spacer gauge, then take it off the field): the launcher
   is on the hive's center. INIT row 2 says 1.00. The aim is calculated from this spot, so
   placement matters more than in the match Primary.

@@ -40,10 +40,10 @@ In screen order. The first three are the ones to check (and maybe change); leave
 
 | Row | Default | What it changes |
 | --- | --- | --- |
-| Launcher ticks/s | 1160 | How fast the launcher spins for **R1** (changes by 20). Circle has its own rows. |
+| Launcher ticks/s | 1060 | How fast the launcher spins for **R1** (changes by 20). Circle has its own rows. |
 | Drive power | 100% | Lower it for slower, more careful driving. **Check it is 100%.** |
 | Circle aim target in left of center | -2.0 (2 in right) | Where Circle aims, in 0.5 in steps. Negative = right. Change if Circle-aimed shots land to one side. |
-| Circle feed s / base ticks/s | 3.0 / 1140 | Feed time (**0 = Circle only aims**) and speed at the base distance. All Circle shots long or short: change base. |
+| Circle feed s / base ticks/s | 3.0 / 1060 | Feed time (**0 = Circle only aims**) and speed at the base distance. All Circle shots long or short: change base. |
 | Circle ticks/s per in farther / base distance in | 8 / 40 | Speed added per inch farther than 40 in (taken off per inch closer). **A guess:** far shots short = raise, long = lower. |
 | Light green from / to in | 38 / 52 | Light bar green range. Set from the shot chart. |
 | Spin-up, agitator, launcher tests | 3.0 s, 1.00, off | Leave alone (see sheet 10). |

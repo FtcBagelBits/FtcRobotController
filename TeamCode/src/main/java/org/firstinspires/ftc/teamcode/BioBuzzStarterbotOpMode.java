@@ -46,6 +46,7 @@ import org.firstinspires.ftc.teamcode.pollen.PollenAgitatorBackOff;
 import org.firstinspires.ftc.teamcode.pollen.PollenAlliance;
 import org.firstinspires.ftc.teamcode.pollen.PollenCircleShot;
 import org.firstinspires.ftc.teamcode.pollen.PollenHiveAnchor;
+import org.firstinspires.ftc.teamcode.pollen.PollenTurretHold;
 import org.firstinspires.ftc.teamcode.pollen.PollenConfig;
 import org.firstinspires.ftc.teamcode.pollen.PollenHiveAim;
 import org.firstinspires.ftc.teamcode.pollen.PollenHiveCamera;
@@ -237,6 +238,8 @@ public class BioBuzzStarterbotOpMode extends OpMode {
     private final PollenTeleOpRecorder.Sample sample = new PollenTeleOpRecorder.Sample();
     private final ElapsedTime runTimer = new ElapsedTime();
     private String storageLine = "", storageWarning = "", recordingProblem = "";
+    /** v58: what PollenTurretHold did at START. */
+    private String turretStatus = "not held yet";
     private double batteryVolts = Double.NaN, batteryReadAt = Double.NEGATIVE_INFINITY;
 
     /*
@@ -374,6 +377,7 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                 gamepad1.triangle);
         remembered = tuning.snapshot();
         telemetry.addData("Build", PollenConfig.BUILD);
+        telemetry.addData("Turret", String.format(java.util.Locale.US, "held FORWARD at %.3f from START; Circle turns the robot", PollenConfig.TURRET_FORWARD_POSITION));
         // Same order as the menu: rows to check or maybe change first, never-changed rows last.
         telemetry.addData(marker(PollenTeleOpTuning.Row.LAUNCHER) + "Launcher ticks/s", "%.0f (default %d)",
                 tuning.launcherVelocity(), LAUNCHER_TARGET_VELOCITY);
@@ -446,6 +450,8 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         circleShot = tuning.circleShot();
         backOff = tuning.backOff();
         pidf = tuning.launcherPidf();
+        // v58: the turret stays pointed out of the front; Circle turns the whole robot.
+        turretStatus = PollenTurretHold.holdForward(hardwareMap);
         startRecording();
         sendPidf(runTimer.seconds());
         // Apply the selected up position only after START.
@@ -627,7 +633,7 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                     + " spinup=" + tuning.spinupSeconds() + " agitator=" + tuning.agitatorPower()
                     + " drive=" + tuning.driveScale() + " settings=" + (tuning.isDefault() ? "DEFAULTS" : "CHANGED")
                     + " reverse=" + LAUNCHER_REVERSE_VELOCITY + " feedBoost=" + INTAKE_FEED_BOOST
-                    + " facing=" + PollenFacing.logName() + " pinpoint=" + (odometry == null ? "none" : sample.odometry.replace(' ', '_'))
+                    + " facing=" + PollenFacing.logName() + " turret=" + PollenTurretHold.logValue(turretStatus) + " pinpoint=" + (odometry == null ? "none" : sample.odometry.replace(' ', '_'))
                     + " battery=" + batteryVolts + " storage=[" + storageLine + "]"
                     + " camera=" + (camera == null ? "none" : "open") + " aim_tolerance_deg=" + PollenHiveAim.TOLERANCE_DEG
                     + " aim_target_left_in=" + tuning.aimTargetLeftIn()

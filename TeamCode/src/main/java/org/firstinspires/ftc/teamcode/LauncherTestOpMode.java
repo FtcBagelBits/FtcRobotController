@@ -40,6 +40,7 @@ import org.firstinspires.ftc.teamcode.pollen.PollenConfig;
 import org.firstinspires.ftc.teamcode.pollen.PollenLauncherPidf;
 import org.firstinspires.ftc.teamcode.pollen.PollenLauncherWatch;
 import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpTuning;
+import org.firstinspires.ftc.teamcode.pollen.PollenTurretHold;
 
 /*
  * LauncherTest runs PollenBot's launcher, intake and agitator on their own, with the wheels off,
@@ -75,7 +76,7 @@ public class LauncherTestOpMode extends OpMode {
      * The same numbers as PollenBot TeleOp, from the same place (pollen/PollenConfig.java).
      * Speeds are in encoder ticks per second: 28 ticks per turn, so 1180 ticks/s is 2529 RPM.
      */
-    public final int LAUNCHER_TARGET_VELOCITY = PollenConfig.TELEOP_LAUNCHER_TARGET_VELOCITY; // 1160
+    public final int LAUNCHER_TARGET_VELOCITY = PollenConfig.TELEOP_LAUNCHER_TARGET_VELOCITY; // 1060 (v58)
     public final double LAUNCHER_SPINUP_SECONDS = PollenConfig.LAUNCHER_SPINUP_SECONDS; // 3 s
     public final int LAUNCHER_REVERSE_VELOCITY = PollenConfig.LAUNCHER_REVERSE_VELOCITY; // 140 = 300 RPM
     public final double INTAKE_FEED_BOOST = PollenConfig.INTAKE_FEED_BOOST; // 0.5
@@ -197,9 +198,10 @@ public class LauncherTestOpMode extends OpMode {
         backOff = tuning.backOff();
         readBattery();
         sendPidf();
-        RobotLog.ii("PollenLauncher", "START build=%s launcher=%.0f spinup=%.1f agitator=%.2f backoff_s=%.2f %s battery_v=%.2f",
+        String turret = PollenTurretHold.holdForward(hardwareMap); // v58: shoot straight out of the front
+        RobotLog.ii("PollenLauncher", "START build=%s launcher=%.0f spinup=%.1f agitator=%.2f backoff_s=%.2f %s battery_v=%.2f turret=%s",
                 PollenConfig.BUILD, tuning.launcherVelocity(), tuning.spinupSeconds(), tuning.agitatorPower(),
-                tuning.backOffSeconds(), pidf.describe(), batteryVolts);
+                tuning.backOffSeconds(), pidf.describe(), batteryVolts, PollenTurretHold.logValue(turret));
     }
 
     /* Battery once a second (each reading is a message to the hub): lowest of the hubs. */

@@ -119,7 +119,7 @@ public final class PollenHiveAuto {
             double nearSpot=mustShoot()&&(phase==Phase.SETTLE||phase==Phase.ALIGN_SHOT||phase==Phase.SECOND
                     ||phase==Phase.PARK_WAIT)?MUST_SHOOT_ALIGN_IN:1.5;
             PollenHiveRoute.Node[] approach=distanceFromShot<=nearSpot?null
-                    :phase==Phase.RETURN&&motion!=null?motion.remaining():config.collectionReturn(x,y);
+                    :phase==Phase.RETURN&&motion!=null?motion.remaining():config.collectionReturn(x,y,h);
             if(approach!=null&&approach.length==0) approach=null;
             // Angled: the park starts by turning back from the aim heading.
             parkReserve=collectionParkReserve;
@@ -235,7 +235,7 @@ public final class PollenHiveAuto {
                         if(config.v[0]!=1) { o.intake=c.intake; o.drainerDown=c.drainerDown; }
                         break;
                     }
-                    returnToShot(now,config.collectionReturn(x,y),c.done?"Collection complete":c.fault);
+                    returnToShot(now,config.collectionReturn(x,y,h),c.done?"Collection complete":c.fault);
                     if(!config.angled||!config.secondary||c.fault!=null) break;
                     // Angled secondary starts the return on the same tick as scoop up and spin-up.
                 }
@@ -265,7 +265,8 @@ public final class PollenHiveAuto {
                 }
                 if(m.done) {
                     if(phase==Phase.OUTBOUND) {
-                        collection=new PollenCollectionSequence(collectionKind,config.collectionSettings(),x,y,0);
+                        // v58: collect at the turned heading (intake toward the end wall), PollenFacing.
+                        collection=new PollenCollectionSequence(collectionKind,config.collectionSettings(),x,y,PollenFacing.COLLECT_HEADING_RAD);
                         enter(collectionKind==PollenCollectionSequence.Kind.FLOWER?Phase.FLOWER:Phase.GARDEN,now);
                     } else if(phase==Phase.GARDEN||phase==Phase.RETURN||phase==Phase.TO_SHOT) {
                         enter(Phase.SETTLE,now); hive.reset(); settledAt=Double.NaN;

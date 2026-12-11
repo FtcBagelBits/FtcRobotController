@@ -43,8 +43,13 @@ them alone unless asked. `TeamCode/.../teamcode/readme.md` is the student-facing
 Every Pollen and Odo mode shows a build id on the INIT screen (`PollenConfig.BUILD`, currently
 `pollen-hive-v34` on this branch). **Bump it whenever behavior changes**, so the drive team can confirm which code is installed.
 
-**Which way the robot faces (since `pollen-odo-v11`).** The launcher shoots out of the robot's back,
-so every autonomous starts with the robot's front against the end wall and its back to the hive.
+**Which way the robot faces.** Since `pollen-hive-v58` (Dec 11 2026) the robot shoots out of its
+FRONT: a turret held at a fixed forward position (`PollenTurretHold`), with the Limelight on top of it
+and the intake on the same end. Every autonomous starts with the robot's back against the end wall and
+its front to the hive (`PollenFacing.START_BACK_TO_HIVE = false`). From `pollen-odo-v11` to v57 the
+launcher shot out of the back and the robot started front to the wall (`true`). Because the intake now
+faces the hive at the start, the hive autos turn around in place before collecting and again after
+(`PollenFacing.COLLECT_HEADING_RAD`, `PollenHiveRoute.withTurn`); see [turret baseline](POLLEN_TURRET_BASELINE.md).
 Routes, leg angles, menus, budgets, the field-route checker and the robot log stay in **route
 directions** (as if the robot faced the hive: x forward toward the hive, y left). `pollen/PollenFacing`
 is the only code that knows the robot is turned around: each autonomous OpMode passes the Pinpoint
@@ -88,7 +93,7 @@ These must match the active configuration on the Control Hub. A typo compiles fi
 | `limelight` | Limelight 3A camera | Used by the hive modes; configured in `PollenHiveCamera` and the benchmark |
 | `odometry` | goBILDA Pinpoint, on I2C | Name set in `pedroPathing/Constants`. The forward-rolling pod goes in the **X** port |
 | `pollenDrainer` | Drainer servo, Control Hub **servo port 0** | PollenBot, flower collection and the secondary autos; other autos hold it up |
-| `turret` | Turret (Motor, Continuous Rotation Servo or Servo); now a Servo on Control Hub **servo port 1** | Only `Calibration Turret` uses it so far; no match mode maps it |
+| `turret` | Turret (Motor, Continuous Rotation Servo or Servo); now a Servo on Control Hub **servo port 1** | v58: every match mode, PollenBot and Calibration Launcher hold it at `PollenConfig.TURRET_FORWARD_POSITION` (0.50, WIDE range, a guess) through `PollenTurretHold`; optional. Only `Calibration Turret` moves it |
 
 Ports are set in the hub's robot configuration (Driver Hub, Configure Robot), not in code: the code
 finds each device by name. Configuration `BOB` on 2026-12-10 had the ports above.

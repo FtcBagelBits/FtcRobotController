@@ -44,13 +44,13 @@ the garden lane until about 16 s, and park in the **OUTER** slot. Show them the 
 <div class="side" markdown="1">
 <div markdown="1">
 
-![Placement: front flat on the wall, back (launcher) to the hive, robot edge 1 in from the center seam so the launcher is on the hive center](img/shoot-and-park-placement.svg)
+![Placement: back flat on the wall, front (turret) to the hive, robot edge 1 in from the center seam so the launcher is on the hive center](img/shoot-and-park-placement.svg)
 
 </div>
 <div markdown="1">
 
 - **Red:** at the **audience** wall. **Blue:** at the **scoring-end** wall.
-- **Front** (intake) **flat on the wall**. The **back** (launcher and camera) **faces the hive**.
+- **Back flat on the wall**. The **front** (turret with the camera, and the intake) **faces the hive**.
 - **1 in (2.5 cm) from the center seam** (spacer gauge, then take it off the field). That puts the launcher on the hive's center. INIT row 2 says 1.00; the routes follow that row.
 - Exactly **4 pollen** loaded. Not touching a flower. Not in the loading zone.
 - **Fresh battery.** Practice runs dropped to about 10 V during shooting.
@@ -75,7 +75,7 @@ Without it the Status says `BLOCKED` and the robot does nothing in auto.
 | Status | `READY` |
 | Row 1 Alliance | `RED audience-side cell (tags 34-37)` or `BLUE scoring-side cell (tags 42-45)` |
 | Row 2 Start gap to center seam in | `1` (matches where the robot really is) |
-| BUILD / RUN | `pollen-hive-v57` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v58` / `MATCH / LIVE` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Hive cell behind robot | `Primary preload skips Hive UP` (not `NO CAMERA`) |
 | Camera calibration | tilt and lens numbers (not `NOT CALIBRATED`) |

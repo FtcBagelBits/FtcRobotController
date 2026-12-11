@@ -209,23 +209,83 @@ public final class PollenHiveRoute {
     double aimTurnSeconds() {
         return angled?PollenOdometryDrive.turnPlannedSeconds(Math.toDegrees(shotHeading()),v[8]):0;
     }
-    /** Back clear of the end wall, then line up with the correct collection entry. */
+    /** Back clear of the end wall, then line up with the correct collection entry.
+     * v58: when the intake faces the hive at the start (PollenFacing.turnsToCollect), the robot also
+     * turns around in place, intake toward the end wall, at the first point of this trip where the
+     * turning footprint clears the walls, the center seam and the field obstacles (TURN INTAKE TO
+     * WALL); the legs after the turn keep the turned heading. */
     public Node[] collectionOutbound() {
         double clear=v[COLLECTION_ENTRY_FORWARD], left=v[COLLECTION_ENTRY_LEFT]+hiveLeftCm();
         double power=v[MATCH_TRAVEL_POWER];
         // Angled: already off the wall at the shot spot; one straight leg to the garden entry.
-        if(angled) return new Node[]{transit(secondary?"ALIGN WITH FLOWER":"ALIGN WITH GARDEN",clear,left,power)};
-        return new Node[]{transit("CLEAR END WALL",clear,0,power),
+        Node[] legs=angled?new Node[]{transit(secondary?"ALIGN WITH FLOWER":"ALIGN WITH GARDEN",clear,left,power)}
+                :new Node[]{transit("CLEAR END WALL",clear,0,power),
                 transit(secondary?"ALIGN WITH FLOWER":"ALIGN WITH GARDEN",clear,left,power)};
+        if(!PollenFacing.turnsToCollect()) return legs;
+        return withTurn(legs,shotX(),shotY(),shotHeading(),0,PollenFacing.COLLECT_HEADING_RAD,"TURN INTAKE TO WALL",0);
     }
-    /** Back clear on the current lane before crossing to the original shooting pose. */
-    public Node[] collectionReturn(double x,double y) {
+    /** Back clear on the current lane before crossing to the original shooting pose. The robot is
+     * at (x, y) inches with its collection heading. */
+    public Node[] collectionReturn(double x,double y) { return collectionReturn(x,y,PollenFacing.COLLECT_HEADING_RAD); }
+    /** Same, from a robot whose route heading is h (radians). v58: a robot turned around to collect
+     * backs clear of the collection site still turned, then turns back (TURN SHOOTER TO HIVE) at the
+     * first later point where the turning footprint fits. */
+    public Node[] collectionReturn(double x,double y,double h) {
         double clear=Math.max(x*2.54,v[COLLECTION_ENTRY_FORWARD]);
         double power=v[MATCH_TRAVEL_POWER];
-        if(angled) return new Node[]{transit("CLEAR COLLECTION SITE",clear,y*2.54,power),
-                transit("RETURN SHOOT POSITION",shotX()*2.54,shotY()*2.54,power)};
-        return new Node[]{transit("CLEAR COLLECTION SITE",clear,y*2.54,power),
+        Node[] legs=angled?new Node[]{transit("CLEAR COLLECTION SITE",clear,y*2.54,power),
+                transit("RETURN SHOOT POSITION",shotX()*2.54,shotY()*2.54,power)}
+                :new Node[]{transit("CLEAR COLLECTION SITE",clear,y*2.54,power),
                 transit("RETURN ACROSS",clear,0,power),transit("RETURN SHOOT POSITION",0,0,power)};
+        boolean turned=PollenFacing.turnsToCollect()
+                &&Math.abs(PollenOdometryDrive.wrap(h-PollenFacing.COLLECT_HEADING_RAD))<Math.PI/2;
+        if(!turned) return legs;
+        return withTurn(legs,x,y,h,PollenFacing.COLLECT_HEADING_RAD,0,"TURN SHOOTER TO HIVE",1);
+    }
+    /** v58 turnaround: legs before the turn keep heading fromH, the turn happens in place, the legs
+     * after it use toH. The turn goes at the first point along the legs (every inch, from the start of
+     * leg firstLeg; the start of leg 0 is (x0, y0)) where a full turn's footprint fits. A leg that is
+     * cut there ends at that point and goes on after the turn. If no point fits, the turn is at the
+     * end, and validateCollection reports it on the outbound trip so INIT shows the problem.
+     * A turn at (x0, y0) itself first settles exactly there (TO TURN SPOT, heading h0): a robot that
+     * shot from up to 3 in off the spot would otherwise fail the turn's 1 in position check. */
+    private Node[] withTurn(Node[] legs,double x0,double y0,double h0,double fromH,double toH,String name,int firstLeg) {
+        List<Node> out=new ArrayList<>();
+        double px=x0,py=y0;
+        boolean turned=false;
+        for(int i=0;i<legs.length;i++) {
+            Node n=legs[i];
+            if(!turned&&i>=firstLeg) {
+                double length=Math.hypot(n.x-px,n.y-py);
+                int steps=Math.max(1,(int)Math.ceil(length));
+                for(int j=0;j<=steps&&!turned;j++) {
+                    double t=(double)j/steps, tx=px+(n.x-px)*t, ty=py+(n.y-py)*t;
+                    if(!turnFits(tx,ty)) continue;
+                    if(j>0) out.add(new Node(n.name,tx,ty,Math.toDegrees(fromH),n.power,false,n.collect,0,n.swing));
+                    else if(i==0) out.add(new Node("TO TURN SPOT",tx,ty,Math.toDegrees(h0),n.power,false,false,0));
+                    out.add(new Node(name,tx,ty,Math.toDegrees(toH),turnAroundPower(),true,false,0));
+                    turned=true;
+                    if(j==steps) { px=n.x; py=n.y; n=null; }
+                }
+            }
+            if(n!=null) out.add(heading(n,turned?toH:fromH));
+            if(n!=null||!turned) { px=legs[i].x; py=legs[i].y; }
+        }
+        if(!turned) out.add(new Node(name,px,py,Math.toDegrees(toH),turnAroundPower(),true,false,0));
+        return out.toArray(new Node[0]);
+    }
+    /** v58: the collection turnarounds cost about two 180 degree turns per trip, so they turn at least
+     * this hard (the Turn power row, if higher). A GUESS: watch the first turnarounds. */
+    static final double TURN_AROUND_MIN_POWER=.6;
+    double turnAroundPower() { return Math.max(v[8],TURN_AROUND_MIN_POWER); }
+    private static Node heading(Node n,double h) {
+        return new Node(n.name,n.x,n.y,Math.toDegrees(h),n.power,n.turn,n.collect,n.seconds,n.swing);
+    }
+    /** A full turn in place at (x, y) inches from START keeps the footprint off every wall, the seam
+     * and the field obstacles (the same checker as the routes). */
+    boolean turnFits(double x,double y) {
+        try { for(int d=0;d<=180;d+=3) checkFootprint(x,y,Math.toRadians(d),"TURN AROUND"); return true; }
+        catch(IllegalArgumentException ex) { return false; }
     }
     double collectionEstimate() {
         // Approximate process time from v28 field traces with the requested cycle counts.
@@ -285,6 +345,9 @@ public final class PollenHiveRoute {
             checkPark(collectionPark(),shotX(),shotY());
         }
         checkPark(collectionOutbound(),shotX(),shotY());
+        // v58: the turnaround before collecting must fit where it was put.
+        for(Node n:collectionOutbound()) if(n.turn&&!turnFits(n.x,n.y))
+            throw new IllegalArgumentException(n.name+": no room to turn around on the way to collection; change the collection entry rows");
     }
     public Node[] park() { return park(v[7]); }
     boolean parkEnabled() { return v[21]!=0; }

@@ -8,11 +8,15 @@ package org.firstinspires.ftc.teamcode.pollen;
  * wall. These "route directions" are what the INIT menus, leg angles, leg end points, the time
  * budget, the field-route checker and the robot log use.
  *
- * Since pollen-odo-v11 the launcher (topspin) shoots out of the robot's BACK, so the robot starts
- * the other way round: FRONT flat against the end wall, BACK to the hive. Then the robot's own
- * forward is the route's backward, and its own left is the route's right. Clockwise is still
- * clockwise (turning the robot around does not change which way it spins), so turns and headings
- * stay the same. The robot drives the very same path on the field; it just drives it backward.
+ * pollen-odo-v11 to pollen-hive-v57: the topspin launcher shot out of the robot's BACK, so the
+ * robot started FRONT flat against the end wall, BACK to the hive (START_BACK_TO_HIVE = true).
+ * pollen-hive-v58 (Dec 11 2026): the robot has a TURRET held at a fixed forward position
+ * (PollenTurretHold), shooting out of the robot's FRONT, with the Limelight on top of the turret and
+ * the intake also on the front. The robot starts BACK flat against the end wall, FRONT to the hive,
+ * so route directions and the robot's own directions are the same again.
+ * With START_BACK_TO_HIVE = true the robot's own forward is the route's backward and its own left is
+ * the route's right. Clockwise is still clockwise (turning the robot around does not change which
+ * way it spins), so turns and headings stay the same either way.
  *
  * Every autonomous OpMode uses this in exactly two places:
  *   1. READ: the odometry pose goes through routePose() before the sequence sees it.
@@ -25,7 +29,26 @@ public final class PollenFacing {
 
     /** true: the robot starts with its front against the end wall and its back (the launcher) to
      * the hive. false: the old robot, back against the wall and front (launcher) to the hive. */
-    public static final boolean START_BACK_TO_HIVE = true;
+    public static final boolean START_BACK_TO_HIVE = false;
+
+    /** true: the intake is on the same end as the shot, so at the start it faces the hive (v58: the
+     * turret robot). Collection drives intake-first toward the end wall, so the hive autos turn the
+     * robot around for it (COLLECT_HEADING_RAD). false: the intake is on the other end. */
+    public static final boolean INTAKE_ON_SHOOTING_END = true;
+
+    /** Route heading (radians) the robot collects at: the intake points toward the end wall. 0 when
+     * the intake faces the wall from the start (v11-v57), PI when it faces the hive (v58). Every
+     * collection plan is written intake-forward (PollenCollectionSequence), so only this changes. */
+    public static final double COLLECT_HEADING_RAD = collectHeading(INTAKE_ON_SHOOTING_END);
+
+    /** Every auto starts with its shooting end toward the hive, so the intake faces the end wall
+     * exactly when it is on the other end; otherwise the robot must turn around to collect. */
+    public static double collectHeading(boolean intakeOnShootingEnd) {
+        return intakeOnShootingEnd ? Math.PI : 0;
+    }
+
+    /** The robot must turn around before collecting and after (v58). */
+    public static boolean turnsToCollect() { return COLLECT_HEADING_RAD != 0; }
 
     /** Odometry pose (inches, radians, from the last zero, in the robot's OWN directions: x
      * forward, y left, heading counterclockwise) to route directions {x, y, heading}. */
@@ -62,7 +85,7 @@ public final class PollenFacing {
     /** For the INIT screens and the robot log. */
     public static String placement() {
         return START_BACK_TO_HIVE ? "FRONT flat against the end wall, BACK (launcher) to the hive"
-                : "BACK flat against the end wall, FRONT (launcher) to the hive";
+                : "BACK flat against the end wall, FRONT (turret, intake) to the hive";
     }
 
     /** What wall squaring does, in the robot's own directions. */
@@ -72,7 +95,7 @@ public final class PollenFacing {
 
     /** Which way the robot itself moves when a route goes "forward" (toward the hive). */
     public static String routeForward() {
-        return START_BACK_TO_HIVE ? "BACKWARD (launcher end first)" : "forward";
+        return START_BACK_TO_HIVE ? "BACKWARD (launcher end first)" : "FORWARD (turret end first)";
     }
 
     /** For the robot log's START line. */

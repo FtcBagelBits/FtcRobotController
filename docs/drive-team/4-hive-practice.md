@@ -1,7 +1,7 @@
 # Hive match setup and practice
 
 **Build pollen-hive-v56 - experimental.** Print front/back. Full steps: `docs/POLLEN_HIVE_TESTING.md`.
-Keep existing match autos available. Rear camera/launcher face hive; **front intake faces end wall**.
+Keep existing match autos available. Turret (camera on top) and intake face the hive; **back flat on the end wall**.
 
 <img src="img/hive-height.svg" style="width:4.3in">
 

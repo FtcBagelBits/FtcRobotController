@@ -31,7 +31,7 @@ Save the exports: pipeline numbers alone do not identify the settings.
 ## Screening run: two confirmations, about 2 minutes
 
 INIT D-pad up/down selects, left/right edits. Set **First 0 / Last 4 / Passes 1 / Seconds 10**,
-correct near cell and scenario. INIT shows the trials and time. Rear camera faces hive from the
+correct near cell and scenario. INIT shows the trials and time. Camera (on the turret) faces hive from the
 actual shooting position. Then repeat the best one or two with **First = Last, Passes 2 / Seconds 20**.
 
 | Near cell | First ID |

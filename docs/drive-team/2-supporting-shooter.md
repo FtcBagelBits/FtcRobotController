@@ -20,7 +20,7 @@ It measures where it is as it drives (odometry).
 | 0 - 12 s | Waits. Just before 12 s it drives gently **forward** into the wall to line itself up. This is normal. |
 | 12 - 15 s | Launcher spins up. |
 | 15 - 22.5 s | Shoots the pollen. |
-| about 22.5 - 26 s | Drives **backward** (launcher end first): (1) away from the wall, clear of the flower, (2) right to the **OUTER** parking slot. Then it stops. |
+| about 22.5 - 26 s | Drives **forward** (turret end first): (1) away from the wall, clear of the flower, (2) right to the **OUTER** parking slot. Then it stops. |
 
 Points if it works: **LEAVE 3 + PARK 5**. Our partner parks in the **INNER** slot.
 
@@ -39,7 +39,7 @@ INNER slot. We start shooting at **15 s**. Show them the pit sheet.
 <div class="side" markdown="1">
 <div markdown="1">
 
-![Placement: front flat on the wall, back (launcher) to the hive, equal 1 in gaps to the flower and the center seam](img/supporting-shooter-placement.svg)
+![Placement: back flat on the wall, front (turret) to the hive, equal 1 in gaps to the flower and the center seam](img/supporting-shooter-placement.svg)
 
 </div>
 <div markdown="1">

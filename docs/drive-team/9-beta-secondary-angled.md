@@ -22,8 +22,8 @@ a spot off the wall and to the right (toward the flower side), turned to aim at 
 | 0 - about 2 s | Straight off the wall 8 in (clear of the flower), then 10.5 in right to the spot. Launcher spins up. |
 | next | Turns in place to the **calculated** aim, about 4.6 deg left (it points the launcher, which is left of the robot's center). |
 | our cell UP for over 1 s | Shoots its 4 pollen (3 s). The camera only decides **when**, not where. |
-| next | Straight to the flower, drains it like the match Secondary. |
-| then | Back to the same spot, same aim. Shoots again **right away**: our cell needs 8 balls to tip, so it is still UP. |
+| next | **Turns around** (intake to the wall, about 2 s), straight to the flower, drains it like the match Secondary. |
+| then | Backs off the flower, **turns around** again (turret to the hive), back to the same spot, same aim. Shoots again **right away**: our cell needs 8 balls to tip, so it is still UP. |
 | 25.5 s | Leaves for the **OUTER** slot straight from the spot. |
 
 **Aiming is by odometry, not the camera:** the angle comes from where the robot started, the spot and
@@ -43,13 +43,13 @@ then park INNER. Our robot also uses the space 8 in off the wall in front of the
 <div class="side" markdown="1">
 <div markdown="1">
 
-![Placement: front flat on the wall, back (launcher) to the hive, equal 1 in gaps to the flower and the center seam](img/supporting-shooter-placement.svg)
+![Placement: back flat on the wall, front (turret) to the hive, equal 1 in gaps to the flower and the center seam](img/supporting-shooter-placement.svg)
 
 </div>
 <div markdown="1">
 
 - **Red:** at the **scoring-end** wall. **Blue:** at the **audience** wall.
-- **Front** (intake) **flat on the wall**, **back** (launcher and camera) **to the hive**.
+- **Back flat on the wall**, **front** (turret with the camera, and the intake) **to the hive**.
 - **Equal 1 in gaps** to the flower and the center seam (spacer gauge, then take it away). The
   aim angle is calculated from this spot.
 - Exactly **4 pollen**. **Drainer up**, servo plugged in. **Fresh battery.**

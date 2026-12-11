@@ -29,7 +29,7 @@ D-pad Up / Down still nudge the drainer, so press Right and Left squarely.
 1. Load 4 balls. Drive to a spot, wait for the **Light** (the controller's light bar), tap **Circle**.
    Hold still while it feeds. Then mark the shot.
 2. Shoot from about **35, 40, 45, 50, 55, 60 and 70 in** (the Circle shot line shows the distance).
-   At least 3 volleys at each. Some R1 volleys too: they show what the fixed 1160 does.
+   At least 3 volleys at each. Some R1 volleys too: they show what the fixed 1060 does.
 3. If a shot goes long or short, say so out loud for the video.
 
 | Light | Means |

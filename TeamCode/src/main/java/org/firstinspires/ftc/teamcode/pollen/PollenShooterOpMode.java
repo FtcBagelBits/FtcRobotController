@@ -71,9 +71,11 @@ public abstract class PollenShooterOpMode extends OpMode {
     private PollenSequence sequence;
     private String blocked, fallback;
     private boolean shooterAvailable;
+    private String turretStatus = "";
 
     @Override public final void init() {
         PollenDrainerHold.holdUp(hardwareMap); // autos never lower the drainer
+        turretStatus = PollenTurretHold.holdForward(hardwareMap); // v58: turret fixed forward
         blocked = fallback = null;
         sequence = null;
         shooterAvailable = true;
@@ -199,6 +201,7 @@ public abstract class PollenShooterOpMode extends OpMode {
         telemetry.addData("Start pose", supportingShooter() ? "End wall, FLUSH + SQUARE, centered between flower and midline"
                 : "End wall, flush + square, aligned with initially UP cell");
         telemetry.addData("Facing", PollenFacing.placement());
+        telemetry.addData("Turret", turretStatus);
         for (PollenShootTuning.Field f : tuning.rows()) {
             telemetry.addData((f == tuning.selected() ? "> " : "  ") + tuning.label(f), "%.2f", tuning.value(f));
         }
@@ -273,6 +276,7 @@ public abstract class PollenShooterOpMode extends OpMode {
         openRunFile();
         log.start(tuning.settingsLine(), "shooter=" + (shooterAvailable ? "ok" : "MISSING")
                 + (odometry() ? " pinpoint=" + pinpointStatus : "") + " facing=" + PollenFacing.logName()
+                + " turret=" + PollenTurretHold.logValue(turretStatus)
                 + " installed=" + PollenHiveStore.installed() + " file=" + (runFile == null ? "NONE (" + runFileProblem + ")" : runFile.fileName)
                 + " storage=[" + storageLine + "]",
                 this::batteryVolts);

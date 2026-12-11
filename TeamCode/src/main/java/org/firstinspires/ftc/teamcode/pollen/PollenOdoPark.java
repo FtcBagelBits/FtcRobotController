@@ -25,6 +25,7 @@ public final class PollenOdoPark extends OpMode {
 
     @Override public void init() {
         PollenDrainerHold.holdUp(hardwareMap); // autos never lower the drainer
+        PollenTurretHold.holdForward(hardwareMap); // v58: turret fixed forward
         blocked = null;
         tuning = null;
         sequence = null;
