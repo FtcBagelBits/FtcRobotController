@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.pollen;
 
 /** Nonblocking measured moves/turns. Strict arrival by default. */
 public final class PollenHiveMotion {
+    // A turn has no translation command. Use the same radius for completion and drift faults.
+    static final double TURN_DRIFT_IN = 1.0;
     private static final double NORMAL_MOVE_TIMEOUT_S = 12;
     private static final double CONTACT_PROGRESS_IN = .15;
     private static final double MAX_TRANSLATION_HEADING_ERROR = Math.toRadians(12);
@@ -73,9 +75,10 @@ public final class PollenHiveMotion {
             o.collect=n.collect; return o;
         }
         boolean settled=dt>0&&Math.hypot(vx,vy)<=1.5&&Math.abs(omega)<=Math.toRadians(10);
-        if(!wallDrive&&distance<=.5&&Math.abs(error)<=Math.toRadians(2)&&settled) return advance(o);
+        double tolerance=n.turn?TURN_DRIFT_IN:PollenOdometryDrive.POSITION_TOLERANCE_IN;
+        if(!wallDrive&&distance<=tolerance&&Math.abs(error)<=Math.toRadians(2)&&settled) return advance(o);
         if(n.turn) {
-            if(distance>1) return fail("Turn drifted out of position");
+            if(distance>TURN_DRIFT_IN) return fail("Turn drifted out of position");
             double timeout=PollenOdometryDrive.turnTimeoutSeconds(180,n.power);
             if(elapsed>timeout) return fail(n.name+" turn timeout");
             if(Math.abs(error)>Math.toRadians(2)) {

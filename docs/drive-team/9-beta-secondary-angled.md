@@ -15,20 +15,20 @@ a spot off the wall and to the right (toward the flower side), turned to aim at 
 </div>
 <div markdown="1">
 
-**Not yet run on the robot.** Times are estimates.
+Estimated v59 timing. Verify on the field.
 
 | Time | What happens |
 | --- | --- |
 | 0 - about 2 s | Straight off the wall 8 in (clear of the flower), then 10.5 in right to the spot. Launcher spins up. |
 | next | Turns in place to the **calculated** aim, about 4.6 deg left (it points the launcher, which is left of the robot's center). |
 | our cell UP for over 1 s | Shoots its 4 pollen (3 s). The camera only decides **when**, not where. |
-| next | **Turns around** (intake to the wall, about 2 s), straight to the flower, drains it like the match Secondary. |
-| then | Backs off the flower, **turns around** again (turret to the hive), back to the same spot, same aim. Shoots again **right away**: our cell needs 8 balls to tip, so it is still UP. |
-| 25.5 s | Leaves for the **OUTER** slot straight from the spot. |
+| next | If time allows, turns toward the flower and clears the preloads before pickup. A very late tip skips the trip. |
+| then | Returns and shoots again if time allows. Otherwise parks with pollen for TeleOp. **Four balls maximum.** |
+| 25.2 s | Parks **OUTER**. Leaves earlier from the flower. |
 
 **Aiming is by odometry, not the camera:** the angle comes from where the robot started, the spot and
 the aim target rows. The camera is used only to wait for our cell UP before the first volley.
-**If the partner never tips:** it never shoots in auto, waits at the spot, and parks at 25.5 s.
+**If the partner never tips:** it never shoots in auto, waits at the spot, and parks at 25.2 s.
 
 </div>
 </div>
@@ -65,12 +65,12 @@ then park INNER. Our robot also uses the space 8 in off the wall in front of the
 
 | Line | Should say |
 | --- | --- |
-| Status | `READY` |
+| Status | `READY`. Check that the turret points forward. If you see `CHECK TURRET`, tell the coach before START. |
 | Row 1 Alliance | `RED scoring-side cell (tags 30-33)` or `BLUE audience-side cell (tags 38-41)` |
-| BUILD / RUN | `pollen-hive-v56` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v59` / `MATCH / LIVE` |
 | Plan | `SECONDARY ANGLED: drive to 8.0 in away / -10.5 in left, turn 4.6 deg, ...` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
-| Hive cell behind robot | Our cell's name and **DOWN** (it starts down). Not `NO CAMERA`. |
+| Hive cell camera sees | Our cell's name and **DOWN** (it starts down). Not `NO CAMERA`. |
 | Odometry | `READY` |
 
 **7. Press START** when the match starts. Moving to the spot right away is correct.
@@ -84,7 +84,7 @@ saved file, separate from the match Secondary). No Execution row: it always runs
 | Row | Setting (default) | What it does |
 | --- | --- | --- |
 | 1 | Alliance (choose) | Which cell the camera watches. Every INIT. |
-| 2 | Launcher ticks/s (1180) | Flywheel speed, steps of 20. |
+| 2 | Launcher ticks/s (1060) | Flywheel speed, steps of 20. |
 | 3, 4 | Beta flower left-right / forward-back cycles (2, 1) | More gets more pollen out; about 1.4 / 1 s each. **Forward-back 0 = flower drain off:** after its shot the robot stays at its shooting spot until park time, then parks. |
 | 5 | Match collection entry left cm (-34.06) | Lines the drainer up with the flower. Only with a programmer, after a miss. |
 | 6 | Match travel and park power (1.00) | Driving speed. |

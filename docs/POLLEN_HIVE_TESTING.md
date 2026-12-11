@@ -5,7 +5,7 @@ For the v8 motion investigation and exact retest order, see [Hive auto diagnosti
 Intermittent tags? Start with the [automatic pipeline benchmark](POLLEN_HIVE_BENCHMARK.md).
 It records raw detections before calibration passes; the current confirmation rule is unchanged.
 
-Build **pollen-hive-v46**.
+Build **pollen-hive-v59**. Read [match strategy](POLLEN_MATCH_STRATEGY.md) before testing pickup.
 
 If Beta Secondary Shooter - Angled cannot complete its first aim or settle at the
 shot spot, it keeps the four preloads, skips the flower and waits for its park deadline.
@@ -272,14 +272,14 @@ or the midline), or promote saved changes into the code. The robot log's START l
 | Start delay | 0 s; secondary waits for an actual UP, not a guessed partner delay |
 | Match first / second agitator feed | 3 / 3 s from feed start in the two Match modes and Hero. Calibrations and Make Room use their existing feed rows. |
 | First-shot window | 5 s in Calibration Primary Shot Only. The Match primary and Hero waits for a ready launcher and settled pose. |
-| Launcher | 1180 ticks/s; PIDF unchanged |
+| Launcher | 1060 ticks/s with the weighted flywheel |
 | Travel / turn / pickup drive power | 0.60 / 0.40 / 0.20 |
 | Match travel and park power | 1.00 for the two Match modes and Hero, which ramp and brake at the route targets |
 | Measured park drive from the shooting spot | 5.46 s primary and Hero, 3.47 s secondary. |
-| Collection intake / hold | 0.50 power / 0.50 s |
+| Collection intake / hold | Full power during pickup. Calibration hold defaults to 0.50 s. |
 | Shooting intake / agitator | 1.00 / 1.00 in the Match autos and Hero. The calibration and Make Room shooting intake defaults to 0.50. |
 | Pause feed below launcher % | 0 (off), all hive modes. During a volley the agitator holds while the launcher is below this % of its target and restarts at 96 %, so each ball leaves near full speed. The volley clock keeps running. For accuracy A/B tests in Calibration Primary Shot Only (try 92). |
-| Clear-out s after volley | 3 s, Match autos and Hero only. After a volley finishes, the agitator and launcher keep running together this long while the robot drives on (or waits to park), so leftover balls leave before collecting. One time for both, so the agitator never feeds a stopped launcher. Not a feed: no pose, speed or UP check, intake and wheels untouched. The park deadline cancels it. 0 turns it off. Range 0-6 s. |
+| Clear-out s after volley | 3 s, Match autos and Hero only. After a volley finishes, the agitator and launcher keep running together this long while the robot drives on (or waits to park), so leftover balls leave before collecting. One time for both, so the agitator never feeds a stopped launcher. The roller stays off until clear-out ends. The park deadline cancels it. 0 turns it off. Range 0-6 s. |
 | Clearance forward / first turn left / garden turn left | 15.24 / 43.836 / 108.822 cm |
 | Pickup left / forward | 121.522 / 2.54 cm |
 | Transit / pickup heading | fixed 0 / 0 degrees; final shooting heading always returns to zero |
@@ -293,12 +293,12 @@ The Calibration Garden + Return route is about **6.48 s** by the existing drive 
 ## Timing and autonomous behavior
 
 - Primary preloads skip the Hive UP check. The primary return shot and the secondary's first volley require more than 1 s of continuous confirmed UP to latch permission. Before the latch, losing UP restarts the timer. After the latch, the camera continues reporting through the volley.
-- The launcher must reach measured speed before feed starts. Once started, feeding continues through camera changes and speed dips for the configured duration.
+- Primary can also start its first volley after the spin-up timeout. Once started, feeding continues through camera changes and speed dips for the configured duration.
 - In the latest field traces, the last clear velocity dip came 2.11 s into the primary preload and 1.68 s into the return volley. The 3 s settings shorten the feed window while leaving margin for those events. Count all balls on the next field run because velocity alone cannot confirm the last ball cleared.
-- Since v33, after each volley in the Match autos and Hero, the **clear-out** keeps the agitator and launcher running 3 s together while the robot leaves (**Clear-out s after volley**). It adds no time: it overlaps the outbound drive, or the wait before parking after the return volley. Balls it fires while the robot moves may not score; the point is an empty robot before collecting. Both stop on the same tick, so no ball is pushed into a stopped launcher. The park deadline cancels the clear-out. Before v33 the launcher and agitator were commanded off on the departure tick.
+- Since v33, after each volley in the Match autos and Hero, the **clear-out** keeps the agitator and launcher running 3 s together while the robot leaves (**Clear-out s after volley**). Travel may overlap clear-out. If the robot arrives early, it waits with the drainer up and intake off. Balls it fires while the robot moves may not score; the point is an empty robot before collecting. Both stop on the same tick, so no ball is pushed into a stopped launcher. The park deadline cancels the clear-out. Before v33 the launcher and agitator were commanded off on the departure tick.
 - Collection does not wait for flywheel spin-down. The Match autos and Hero keep the launcher off during collection (after the clear-out) and bring it up to speed as soon as they start the return. The intake and agitator stay off during return transit and alignment.
-- After return, position must be within 0.5 inch of START, heading within 2 degrees, and speed/turn rate settled for 0.3 seconds. At the shooting position, the Match autos and Hero turn toward 0 degrees if the heading error exceeds 2 degrees. Old readiness is discarded while traveling and during the correction. Fresh observations reconfirm UP. Our cell stays locked.
-- The primary collection autos wait for a fresh UP latch after settling back at the shooting pose; Secondary Shooter + Flower does not (v40). The park deadline interrupts the active phase and zeroes shooting outputs. From the shooting position, the default deadlines are **23.54 s primary** and **25.53 s secondary**. With lower travel power or edited park waypoints, the controller reserves the longer of the measured park time and the drive estimate for that route. When farther away, departure also budgets the clearance and return route before parking. The **30-second** cutoff stops whatever phase is active.
+- On return the angled autos aim at the calculated shot heading. Settling normally takes 0.3 seconds. A settled collection turnaround can finish up to one inch from its planned center. Old readiness is discarded while traveling and during the correction. Fresh observations reconfirm UP. Our cell stays locked.
+- The primary collection autos wait for a fresh UP latch after settling back at the shooting pose; Secondary Shooter + Flower does not (v40). The park deadline interrupts the active phase and zeroes shooting outputs. The angled modes also reserve an aim turn. From the shot spot they leave at about **22.94 s primary** and **25.16 s secondary** by default. With lower travel power or edited park waypoints, the controller reserves the longer of the measured park time and the drive estimate for that route. When farther away, departure also budgets the clearance and return route before parking. The **30-second** cutoff stops whatever phase is active.
 - An unavailable or uncalibrated camera prevents only the hive-gated volleys.
 - A 0.25-second control-loop gap, invalid odometry, lost Pinpoint READY status, stuck drive/turn or route failure latches a stop. There is no guarantee of finishing parking if the robot runs slower than the estimates; the deadline still wins.
 

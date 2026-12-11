@@ -5,6 +5,7 @@ Read [Start here](POLLEN_START_HERE.md) first.
 
 | Document | Audience and purpose |
 | --- | --- |
+| [Pollen match strategy](POLLEN_MATCH_STRATEGY.md) | Clear preloads before pickup, avoid a fifth ball, and collect for TeleOp when the second volley will not fit. |
 | [Desktop tools](DESKTOP_TOOLS.md) | Claude/Codex setup, ADB recovery, tests, build/install and diagnostics. |
 | [Shared research notes](research/README.md) | Agents and mentors: research, options and decisions that are not yet rules or tested behavior. First note: [agent and robot loop](research/agent-robot-loop.md). |
 | [Run history](RUN_HISTORY.md) | Agents with downloaded sessions: what to keep in Git from each run (index, timelines, slim traces, human notes) and how to build it. |

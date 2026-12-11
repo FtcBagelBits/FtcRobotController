@@ -5,6 +5,8 @@ After autonomous it is already selected for you: just press INIT, then START.
 
 ![Controller during the match](img/teleop-controller.svg)
 
+**At handoff, assume up to four balls are aboard. If unsure, shoot before using the intake or drainer.**
+
 ## Driving and shooting
 
 | Control | What it does |
@@ -34,9 +36,7 @@ balls out of the intake. Let go of L1, then hold R1 to shoot again.
 
 ## The INIT menu (before START)
 
-You can change these settings before START. Usually leave them alone.
-
-In screen order. The first three are the ones to check (and maybe change); leave the rest alone.
+Check the first three rows. Leave the others alone unless the coach asks.
 
 | Row | Default | What it changes |
 | --- | --- | --- |
@@ -49,12 +49,9 @@ In screen order. The first three are the ones to check (and maybe change); leave
 | Spin-up, agitator, launcher tests | 3.0 s, 1.00, off | Leave alone (see sheet 10). |
 | Drainer up / down / step | 0.45 / 0.02 / 0.01 | Raised position, lowered position, and distance per D-pad tap. Leave alone. |
 
-- **D-pad UP/DOWN:** pick a row (marked `>`). **D-pad LEFT/RIGHT:** change it. Tap and let go.
-- **Triangle:** all back to the defaults. The screen says `Settings: DEFAULTS` or `CHANGED - check before START`.
-- Settings stay until the robot app restarts, so **check the INIT screen before every match**.
-- The screen should show **Build `pollen-hive-v56`**.
-- **Keep the robot still during INIT.** The robot records every TeleOp run for the programmers.
-  If the screen shows `STORAGE WARNING`, tell a mentor after the match; the robot still drives.
+- **D-pad** up/down selects a row. Left/right changes it. **Triangle** restores defaults.
+- Check **pollen-hive-v59** and settings each INIT. Changes last until the app restarts.
+- Keep still during INIT. Report any `STORAGE WARNING` after the match. You can still drive.
 
 ## What the screen tells you during the match
 
@@ -68,5 +65,4 @@ In screen order. The first three are the ones to check (and maybe change); leave
 | `REVERSING launcher (L1) - no feed` | Unjamming |
 | `Circle shot: spinning up` / `FEEDING (Circle shot)` | Circle is shooting. The **Circle shot** line shows distance, `camera`/`odometry` and speed: tell a programmer which went long or short. |
 
-`(measured ~0: check launcher encoder cable)` next to the launcher speed means the launcher's
-encoder cable is loose. Shots will be weak or uneven: tell a programmer after the match.
+If launcher speed stays near zero while shooting, ask a programmer to check the encoder cable.

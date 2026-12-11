@@ -14,22 +14,20 @@ spot off the wall and to the left (toward the garden), turned to aim at our cell
 </div>
 <div markdown="1">
 
-Times are estimates for the turret robot (v58, simulated); not yet run on the robot.
+Estimated v59 timing. Verify on the field.
 
 | Time | What happens |
 | --- | --- |
 | 0 - 1.2 s | One straight leg to the spot: 8 in off the wall, 10.5 in left. Launcher spins up on the way. |
 | 1.2 - 2 s | Turns in place to the **calculated** aim, about 18.5 deg right (it points the launcher, which is left of the robot's center). |
 | 2 - 5 s | Shoots its 4 pollen. Does not wait for the camera. |
-| 5 - 13 s | **Turns around** at the spot (intake to the wall, about 2 s), straight to the garden, picks up, like the match Primary. |
+| 5 - 13 s | Clears leftovers while turning. The intake waits until clear-out ends, then collects at the garden. |
 | 13 - 18 s | Backs out, **turns around** again (turret to the hive), back to the same spot; turns to the same aim. |
 | then | Shoots again **only if** the camera sees our cell UP. |
-| 23.5 s | Leaves for the **INNER** slot from the spot. |
+| About 22.9 s | Leaves for the **INNER** slot from the spot. |
 
-**Aiming is by odometry, not the camera:** the angle comes from where the robot started, the spot and
-the aim target rows. The camera only stops the second volley when our cell is not UP.
-On Nov 19 the camera never saw our cell from the spot, so the second volley never fired. Check the
-camera from the spot before counting on it.
+**Odometry aims the robot.** The camera checks for UP on the return. If time runs short,
+park with the load for TeleOp. **Four balls maximum.** Shoot before collecting again.
 
 </div>
 </div>
@@ -67,10 +65,10 @@ the garden lane. Our robot also uses the space 8 in off the wall in front of the
 
 | Line | Should say |
 | --- | --- |
-| Status | `READY` |
+| Status | `READY`. Check that the turret points forward. If you see `CHECK TURRET`, tell the coach before START. |
 | Row 1 Alliance | `RED audience-side cell (tags 34-37)` or `BLUE scoring-side cell (tags 42-45)` |
 | Row 2 Start gap to center seam in | `1` (matches where the robot really is) |
-| BUILD / RUN | `pollen-hive-v56` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v59` / `MATCH / LIVE` |
 | Plan | `PRIMARY ANGLED: drive to 8.0 in away / 10.5 in left, turn -18.5 deg, ...` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Odometry | `READY` |
@@ -88,7 +86,7 @@ saved file, separate from the match Primary). No Execution row: it always runs L
 | 1 | Alliance (choose) | Which cell the camera watches. Every INIT. |
 | 2 | **Start gap to center seam in** (1.00) | Where the robot starts: its edge this far from the center seam. The aim and the garden and park points use it. |
 | 3 | Start delay s (0) | Waits before anything. |
-| 4 | Launcher ticks/s (1180) | Flywheel speed, steps of 20. |
+| 4 | Launcher ticks/s (1060) | Flywheel speed, steps of 20. |
 | 5 | Match travel and park power (1.00) | Driving speed. |
 | 6, 7 | Beta first / second agitator feed s (3, 3) | Length of each volley. |
 | 8 | Beta garden total inward passes (1) | 2 = push into the garden again, about 2 s more. |

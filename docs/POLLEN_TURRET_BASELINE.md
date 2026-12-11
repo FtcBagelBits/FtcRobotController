@@ -29,9 +29,15 @@ Odo, timed and park-only autos drive the same field paths as before, now turret 
 | Turnarounds at power 0.6 take about 2 s each and fit where they are placed | `PollenHiveRoute.TURN_AROUND_MIN_POWER`, `withTurn` | Robot log phases `TURN INTAKE TO WALL` / `TURN SHOOTER TO HIVE`; faults `turn timeout`, `Turn drifted out of position` |
 | Pinpoint pod directions and offsets unchanged (offsets are still Lox's 156 / -81 mm) | `pedroPathing/Constants` | Calibration Odometry ([baseline test](ODOMETRY_BASELINE_TEST.md)) after the rebuild |
 
+## What changed in v59
+
+See [match strategy](POLLEN_MATCH_STRATEGY.md). Both turns now budget one inch for
+drift. The timing check preserves partial pickups for TeleOp. The v58 simulation
+results below describe the original baseline. Field validation is still needed.
+
 ## Quick run plan
 
-1. Install, then on INIT of **Primary Shooter - Angled Left** check: Build `pollen-hive-v58`, **Turret**
+1. Install, then on INIT of **Primary Shooter - Angled Left** check for build `pollen-hive-v59`, **Turret**
    `held FORWARD at 0.500`, Status `READY`, and **Hive cell camera sees** shows our cell. The turret
    should snap forward at INIT: keep hands clear.
 2. Place it back flat on the wall, turret to the hive, 1 in from the seam. Run it once. STOP.

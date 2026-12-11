@@ -245,8 +245,8 @@ public final class PollenHiveRoute {
     /** v58 turnaround: legs before the turn keep heading fromH, the turn happens in place, the legs
      * after it use toH. The turn goes at the first point along the legs (every inch, from the start of
      * leg firstLeg; the start of leg 0 is (x0, y0)) where a full turn's footprint fits. A leg that is
-     * cut there ends at that point and goes on after the turn. If no point fits, the turn is at the
-     * end, and validateCollection reports it on the outbound trip so INIT shows the problem.
+     * cut there ends at that point and goes on after the turn. Refuse an impossible turn at INIT
+     * or stop on a live route fault. Never append an unchecked turn at the end of a leg.
      * A turn at (x0, y0) itself first settles exactly there (TO TURN SPOT, heading h0): a robot that
      * shot from up to 3 in off the spot would otherwise fail the turn's 1 in position check. */
     private Node[] withTurn(Node[] legs,double x0,double y0,double h0,double fromH,double toH,String name,int firstLeg) {
@@ -271,7 +271,7 @@ public final class PollenHiveRoute {
             if(n!=null) out.add(heading(n,turned?toH:fromH));
             if(n!=null||!turned) { px=legs[i].x; py=legs[i].y; }
         }
-        if(!turned) out.add(new Node(name,px,py,Math.toDegrees(toH),turnAroundPower(),true,false,0));
+        if(!turned) throw new IllegalArgumentException(name+": no room to turn with drift allowance");
         return out.toArray(new Node[0]);
     }
     /** v58: the collection turnarounds cost about two 180 degree turns per trip, so they turn at least
@@ -284,8 +284,22 @@ public final class PollenHiveRoute {
     /** A full turn in place at (x, y) inches from START keeps the footprint off every wall, the seam
      * and the field obstacles (the same checker as the routes). */
     boolean turnFits(double x,double y) {
-        try { for(int d=0;d<=180;d+=3) checkFootprint(x,y,Math.toRadians(d),"TURN AROUND"); return true; }
+        // The corners of an 18 in square sweep a circle. Allow the entire permitted drift too.
+        double radius=PollenFieldGeometry.ROBOT_HALF_INCHES*Math.sqrt(2)+PollenHiveMotion.TURN_DRIFT_IN;
+        try { checkRouteExtent(x,y,radius,"TURN AROUND"); return true; }
         catch(IllegalArgumentException ex) { return false; }
+    }
+    /** Budget to reach the first pickup and get back to the park route. Even a partial
+     * collection helps TeleOp. No charge for a complete drain, aim or second volley.
+     * Allow time to reach the first flower shake or garden pass. These are simulation
+     * estimates to check against the first field traces with the new robot. */
+    double pickupTripSeconds() {
+        Node[] out=collectionOutbound();
+        Node entry=out[out.length-1];
+        double travel=Math.max(clearOutSeconds(),planned(out,shotX(),shotY()));
+        double back=planned(collectionReturn(entry.x,entry.y),entry.x,entry.y);
+        double firstPickup=secondary?3.5:2.5;
+        return travel+firstPickup+back;
     }
     double collectionEstimate() {
         // Approximate process time from v28 field traces with the requested cycle counts.
@@ -345,9 +359,7 @@ public final class PollenHiveRoute {
             checkPark(collectionPark(),shotX(),shotY());
         }
         checkPark(collectionOutbound(),shotX(),shotY());
-        // v58: the turnaround before collecting must fit where it was put.
-        for(Node n:collectionOutbound()) if(n.turn&&!turnFits(n.x,n.y))
-            throw new IllegalArgumentException(n.name+": no room to turn around on the way to collection; change the collection entry rows");
+        collectionEstimate(); // validate the nominal return turn too
     }
     public Node[] park() { return park(v[7]); }
     boolean parkEnabled() { return v[21]!=0; }
@@ -461,20 +473,20 @@ public final class PollenHiveRoute {
             int steps=Math.max(1,(int)Math.ceil(Math.hypot(n.x-x,n.y-y)/.1));
             for(int j=0;j<=steps;j++) {
                 double t=(double)j/steps, f=x+(n.x-x)*t, l=y+(n.y-y)*t;
-                double fieldX=secondary?PollenFieldGeometry.SUPPORT_START_X_INCHES+l:startXInches()-l;
-                double fieldZ=secondary?PollenFieldGeometry.supportStartZInches()+f:PollenFieldGeometry.END_WALL_INCHES-9-f;
-                checkFieldFootprint(fieldX,fieldZ,0,n.name);
+                checkFootprint(f,l,0,n.name);
             }
             x=n.x; y=n.y;
         }
     }
     private void checkFootprint(double f,double l,double h,String label) {
+        checkRouteExtent(f,l,9*(Math.abs(Math.cos(h))+Math.abs(Math.sin(h))),label);
+    }
+    private void checkRouteExtent(double f,double l,double extent,String label) {
         double x=secondary?PollenFieldGeometry.SUPPORT_START_X_INCHES+l:startXInches()-l;
         double z=secondary?PollenFieldGeometry.supportStartZInches()+f:PollenFieldGeometry.END_WALL_INCHES-9-f;
-        checkFieldFootprint(x,z,h,label);
+        checkExtent(x,z,extent,label);
     }
-    private static void checkFieldFootprint(double x,double z,double h,String label) {
-        double extent=9*(Math.abs(Math.cos(h))+Math.abs(Math.sin(h)));
+    private static void checkExtent(double x,double z,double extent,String label) {
         if(x-extent< -70.585-1e-7 || x+extent>1e-7 || z+extent>70.585+1e-7 || z-extent< -70.585)
             throw new IllegalArgumentException(label+": footprint crosses wall/midline");
         // Conservative axis-aligned bounding box of the rotated robot against saved CAD envelopes.

@@ -29,12 +29,14 @@ public final class PollenHiveAuto {
     private final Run run;
     private final IsHiveReadyForShot hive;
     private final PollenCollectionSequence.Kind collectionKind;
-    private final double collectionEstimate, collectionParkReserve;
+    private final double collectionEstimate, collectionParkReserve, pickupTripSeconds;
     private final int cutoffSeconds;
     /** Shooting pose: the start, or the angled mode's spot and aim heading (inches, radians). */
     private final double shotX,shotY,shotH;
     /** The first volley is over (or skipped); before that, angled SETTLE leads to FIRST. */
     private boolean firstShotDone;
+    // An encoder reading and feed command cannot count balls, but zero of either is a warning.
+    private boolean preloadFeedSeen;
     private Phase phase=Phase.DELAY;
     private PollenHiveMotion motion;
     private PollenCollectionSequence collection;
@@ -56,6 +58,7 @@ public final class PollenHiveAuto {
         this.config=config; this.hive=hive; this.run=run;
         collectionKind=run==Run.MATCH&&!config.makeRoom?config.collectionKind():null;
         config.validateForStart(collectionKind!=null);
+        pickupTripSeconds=collectionKind==null?0:config.pickupTripSeconds();
         collectionEstimate=collectionKind==null?0:config.collectionEstimate();
         collectionParkReserve=collectionKind==null?0:config.collectionParkSeconds()+config.parkMargin()+config.aimTurnSeconds();
         cutoffSeconds=collectionKind==null?27:30;
@@ -192,6 +195,9 @@ public final class PollenHiveAuto {
                     if(collectionKind!=null&&feedSeconds>0) startClearOut(now);
                     if(phase==Phase.FIRST&&collectionKind!=null&&feedSeconds>0) {
                         if(config.flowerDrainOff()) waitForBetaPark(now,"First feed duration complete; flower drain off (forward-back cycles 0)");
+                        else if(!preloadFeedSeen) waitForBetaPark(now,"No preload feed with launcher turning; keep intake off");
+                        else if(config.parkEnabled()&&remaining<collectionParkReserve+pickupTripSeconds)
+                            waitForBetaPark(now,"Too late for pickup and park; clear preloads here");
                         else outbound(now,"First feed duration complete");
                     }
                     else if(collectionKind!=null) waitForBetaPark(now,"Shot complete");
@@ -217,6 +223,7 @@ public final class PollenHiveAuto {
                     if(pause<=0||readySpeed) feedPaused=false;
                     else if(velocity<config.v[6]*pause) feedPaused=true;
                     o.agitator=feedPaused?0:config.v[12]; wasFeeding=true;
+                    if(phase==Phase.FIRST&&o.agitator>0&&velocity>0) preloadFeedSeen=true;
                     if(feedPaused) decision+=" feed_paused=true";
                 }
                 if(o.feed) reason=checksHive?"Feeding: hive UP latched"
@@ -265,6 +272,8 @@ public final class PollenHiveAuto {
                 }
                 if(m.done) {
                     if(phase==Phase.OUTBOUND) {
+                        // Long clear-out or short route: wait here with the drainer up. No coast delay.
+                        if(now<clearOutUntil) { motionPhase="WAIT FOR CLEAR-OUT"; break; }
                         // v58: collect at the turned heading (intake toward the end wall), PollenFacing.
                         collection=new PollenCollectionSequence(collectionKind,config.collectionSettings(),x,y,PollenFacing.COLLECT_HEADING_RAD);
                         enter(collectionKind==PollenCollectionSequence.Kind.FLOWER?Phase.FLOWER:Phase.GARDEN,now);
@@ -339,7 +348,11 @@ public final class PollenHiveAuto {
             o.launcher=config.v[6];
         if(phase!=Phase.DONE) {
             applyClearOut(o,now);
-            if(config.v[0]!=1)
+            // Four preloads or a full TeleOp load may be aboard. Avoid picking up a fifth on
+            // a drive, turn or park. Preserve stationary feed assist and the collection command.
+            if(collectionKind!=null) {
+                if(o.feed&&o.agitator>0&&velocity>0) o.intake=1;
+            } else if(config.v[0]!=1)
                 o.intake=PollenConfig.autoIntakePower(o.forward,o.strafe,o.turn,
                         o.feed||now<clearOutUntil||o.intake!=0);
         }
@@ -352,7 +365,7 @@ public final class PollenHiveAuto {
     /** Clear-out: after a match volley, the agitator keeps delivering and the launcher keeps
      * shooting for the same set seconds, so the robot is empty before it collects again. Both stop
      * on the same tick, so the agitator never pushes a ball into a stopped launcher. Only the
-     * agitator and launcher are set here. The common intake rule treats clear-out as shooting. */
+     * agitator and launcher are set here. Clear-out does not run the pickup roller. */
     private void startClearOut(double now) {
         if(config.v[0]==1) return;
         clearOutUntil=now+config.clearOutSeconds();
@@ -378,10 +391,8 @@ public final class PollenHiveAuto {
         motion=new PollenHiveMotion(config.garden()); enter(Phase.GARDEN,now);
     }
     private void skipAngledPreload(double now,String why) {
-        // Secondary can skip the return camera check only after a confirmed first volley.
-        // Its four preloads are still onboard, so skip the flower and keep the scheduled park.
-        if(config.secondary) waitForBetaPark(now,why);
-        else outbound(now,why);
+        // The preloads are still aboard. Neither role should go collect.
+        waitForBetaPark(now,why);
     }
     private void outbound(double now,String why) {
         firstShotDone=true;

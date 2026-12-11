@@ -135,7 +135,8 @@ public abstract class PollenHiveOpMode extends OpMode {
         try { if (localizer != null) localizer.update(); } catch (Exception ex) { fault = ex.toString(); }
         try { if (camera != null && camera.pipeline() != (int) cameraSettings.get("pipeline")) camera.setPipeline((int) cameraSettings.get("pipeline")); }
         catch (Exception ex) { cameraProblem = ex.toString(); }
-        String validation = "READY";
+        String validation = matchCollection() && angled() && !turretStatus.startsWith("held")
+                ? "CHECK TURRET before START: " + turretStatus : "READY";
         try { validateForStart(); } catch (Exception ex) { validation = "BLOCKED: " + ex.getMessage(); }
         IsHiveReadyForShot.Mount mount = IsHiveReadyForShot.Mount.from(cameraSettings);
         int changed = settings.values.changedCount() + cameraSettings.changedCount();

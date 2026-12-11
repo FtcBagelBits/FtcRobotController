@@ -73,13 +73,12 @@ Calibration Odometry and Calibration Pedro Pathing are unaffected.
 | Beta Primary Shooter - Fast | Primary garden route, own settings file `primary-fast`, closer garden entry, 2.5 s feeds, one return nudge (`PollenHiveRoute.fast`) |
 | Beta Secondary Shooter - Out of the Way | Shoot, wait in the scoring-end/side-wall corner (phases ROOM, WAIT), then park with the configured margin |
 
-These use `PollenHiveAuto`. A volley starts from a settled shooting pose once measured launcher
-speed is ready. Both return shots and the secondary preload require confirmed Hive UP for more
-than one second. The main beta autos default to three seconds of continuous feed through subsequent
-camera changes and speed dips, subject to the parking deadline and 30-second cutoff. The beta primary collects from the garden
-and the main beta secondary drains the nearby flower before returning to the shooting pose and
-checking UP again. They pre-spin the flywheel on the return, with the intake and agitator off.
-See the hive testing and diagnostics guides for execution modes and current controls.
+The two angled match autos use `PollenHiveAuto`. Primary shoots first and checks for UP
+before the return volley. Secondary checks for UP before its first volley and can shoot on
+return without a second camera wait. A pickup can supply TeleOp even when no return shot
+fits. See [match strategy](POLLEN_MATCH_STRATEGY.md) before changing feed or pickup timing.
+The v59 turret turnarounds reserve one inch for drift. A settled turn within that radius
+can finish. Translation still uses the half-inch arrival tolerance.
 
 ## Hardware configuration names (PollenBot)
 
