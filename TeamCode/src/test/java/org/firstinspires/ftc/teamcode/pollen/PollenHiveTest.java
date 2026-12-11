@@ -15,12 +15,12 @@ public final class PollenHiveTest {
         return new IsHiveReadyForShot.Tag(id,(sideIn-m.sidewaysCorrectionIn)*.0254,d*Math.sin(a)-rise*Math.cos(a),d*Math.cos(a)+rise*Math.sin(a));
     }
     /** Red primary view: our cell 34-37 straight behind, plus one blue tag 25 in to the side. */
-    private static IsHiveReadyForShot.Frame frame(double stamp,boolean up) { return frame(stamp,up?49.7:35.6,M); }
+    static IsHiveReadyForShot.Frame frame(double stamp,boolean up) { return frame(stamp,up?49.7:35.6,M); }
     private static IsHiveReadyForShot.Frame frame(double stamp,double h,IsHiveReadyForShot.Mount m) {
         return new IsHiveReadyForShot.Frame(stamp,tag(34,h,-6.9,40,m),tag(35,h,-2.3,40,m),tag(36,h,2.3,40,m),
             tag(37,h,6.9,40,m),tag(42,49.7,25,40,m));
     }
-    private static IsHiveReadyForShot hive() { return new IsHiveReadyForShot(M); }
+    static IsHiveReadyForShot hive() { return new IsHiveReadyForShot(M); }
     private static void classifier() {
         check(IsHiveReadyForShot.clusterOf(30)==30&&IsHiveReadyForShot.clusterOf(37)==34&&IsHiveReadyForShot.clusterOf(45)==42
             &&IsHiveReadyForShot.clusterOf(29)<0&&IsHiveReadyForShot.clusterOf(46)<0,"Tag IDs map to cells");

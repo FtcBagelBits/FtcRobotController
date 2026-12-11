@@ -1,6 +1,6 @@
 # Emergency Primary Shooter + Garden
 
-**Emergency only since v55.** The match auto when we shoot first is now **Primary Shooter - Angled Left**.
+**Emergency only.** The match auto when we shoot first is now **Primary Shooter - Angled Left**.
 Use this straight wall shot only if the coach says so. Driver Hub: Autonomous list, group **3 Emergency**.
 
 The robot shoots its 4 pollen, drives to the garden corner to pick up more, comes back to the same
@@ -75,7 +75,7 @@ Without it the Status says `BLOCKED` and the robot does nothing in auto.
 | Status | `READY` |
 | Row 1 Alliance | `RED audience-side cell (tags 34-37)` or `BLUE scoring-side cell (tags 42-45)` |
 | Row 2 Start gap to center seam in | `1` (matches where the robot really is) |
-| BUILD / RUN | `pollen-hive-v58` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v59` / `MATCH / LIVE` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Hive cell behind robot | `Primary preload skips Hive UP` (not `NO CAMERA`) |
 | Camera calibration | tilt and lens numbers (not `NOT CALIBRATED`) |

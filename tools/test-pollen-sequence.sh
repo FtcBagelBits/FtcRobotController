@@ -21,7 +21,7 @@ javac --release 8 -d "$test_build_dir" "$src/PollenSequence.java" "$src/PollenFe
   "$tests/PollenLoopTimingTest.java" \
   "$tests/PollenPresetExport.java" \
   "$tests/PollenOdometryTest.java" \
-  "$tests/PollenHiveTest.java" "$tests/PollenHiveDiagnosticsTest.java" \
+  "$tests/PollenHiveTest.java" "$tests/PollenRoutePlan.java" "$tests/PollenHiveDiagnosticsTest.java" \
   "$tests/PollenHiveBenchmarkTest.java" \
   "$tests/PollenRecordingTest.java" "$tests/PollenHiveAimTest.java" "$tests/PollenCircleShotTest.java" "$tests/PollenShotTest.java"
 java -cp "$test_build_dir" $pkg.PollenSequenceTest
@@ -39,6 +39,15 @@ java -cp "$test_build_dir" $pkg.PollenRecordingTest
 java -cp "$test_build_dir" $pkg.PollenHiveAimTest
 java -cp "$test_build_dir" $pkg.PollenCircleShotTest
 java -cp "$test_build_dir" $pkg.PollenShotTest
+# Route planner (bash tools/ftc.sh routes): must run for every mode with the default rows.
+java -cp "$test_build_dir" $pkg.PollenRoutePlan > "$test_build_dir/route-plan.txt"
+grep -q "=== secondary-angled" "$test_build_dir/route-plan.txt"
+# Robot-code helpers that touch SDK hardware, against small SDK stand-ins (TeamCode/src/test/standins).
+standins="$repo_dir/TeamCode/src/test/standins"
+mkdir -p "$test_build_dir/standins"
+javac --release 8 -nowarn -d "$test_build_dir/standins" -sourcepath "$standins/sdk:$standins/tests:$repo_dir/TeamCode/src/main/java" \
+  "$standins/tests/org/firstinspires/ftc/teamcode/pollen/PollenTurretHoldTest.java" 2>&1 | { grep -v '^Note:' || true; }
+java -cp "$test_build_dir/standins" $pkg.PollenTurretHoldTest
 # Check the routes the Java presets actually drive against the CAD field model.
 java -cp "$test_build_dir" $pkg.PollenPresetExport > "$test_build_dir/presets.json"
 python3 "$repo_dir/tools/check-pollen-field-routes.py" --presets "$test_build_dir/presets.json"

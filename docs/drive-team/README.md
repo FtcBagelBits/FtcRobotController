@@ -11,7 +11,7 @@ TeleOp front and back); the PDFs are in [print/](print/). Build `pollen-hive-v59
 | --- | --- | --- |
 | 1 Match | Primary Shooter - Angled Left, Secondary Shooter - Angled | PollenBot |
 | 2 Beta Test | Beta Primary Shooter - Hero, Beta Primary Shooter - Fast, Beta Secondary Shooter - Out of the Way | |
-| 3 Emergency | Emergency Primary Shooter + Garden, Emergency Secondary Shooter + Flower (the straight wall shots, match modes until v54), Emergency Odo Shoot + Park, Emergency Odo Supporting Shooter, Emergency Odo Park, and the three Emergency Timed modes | |
+| 3 Emergency | Emergency Primary Shooter + Garden, Emergency Secondary Shooter + Flower (the straight wall shots), Emergency Odo Shoot + Park, Emergency Odo Supporting Shooter, Emergency Odo Park, and the three Emergency Timed modes | |
 | 4 Calibration | Primary or secondary shot only, angled primary, garden pickup, garden + return, flower drain | Hive camera, hive pipeline benchmark, launcher, drainer servo, odometry, Pedro Pathing |
 | 5 Legacy | | Legacy Lox Drive and Legacy Lox Mecanum use the Lox hardware configuration. |
 

@@ -23,6 +23,8 @@ only for web/cloud sessions that cannot reach this laptop, or when the user asks
   user's Mac, robot, installed APK, or uncommitted local changes. Say where checks ran.
 - Read [Desktop tools](docs/DESKTOP_TOOLS.md) before connection, build, installation,
   patch or download work. Use its scripts instead of reconstructing aliases or reset recipes.
+- [Team constraints](docs/TEAM_CONSTRAINTS.md): game rules, one controller, INIT rules, aiming
+  rules, current goals and held-back ideas. Read it before designing a feature.
 - [Code reference](docs/POLLEN_CODE_REFERENCE.md) preserves hardware names, facing
   transforms, legacy modes, feed rules and odometry/Pedro context. Read relevant sections
   before editing robot code. [Docs index](docs/README.md) points to operator instructions.
@@ -44,6 +46,7 @@ From the repository root (the scripts also resolve their own root):
 | Check setup and checkout | `bash tools/ftc.sh doctor` |
 | Reconnect to the intended hub | `bash tools/ftc.sh connect` |
 | Computer tests | `bash tools/ftc.sh test` |
+| Hive auto plan: collection trip, turnarounds, budgets, simulated run | `bash tools/ftc.sh routes [MODE] [TIP_S]` |
 | Android unit tests and APK | `bash tools/ftc.sh gradle :TeamCode:testDebugUnitTest :TeamCode:assembleDebug` |
 | Build only | `bash tools/ftc.sh build` |
 | Build and install | `bash tools/ftc.sh deploy` |

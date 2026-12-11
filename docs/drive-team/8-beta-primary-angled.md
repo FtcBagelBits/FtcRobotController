@@ -1,6 +1,6 @@
 # Primary Shooter - Angled Left
 
-**Our match auto when WE shoot first** (since v55; it was the Beta mode we ran in meet 2). Driver Hub:
+**Our match auto when WE shoot first** (the Beta mode we ran in meet 2). Driver Hub:
 Autonomous list, group **1 Match**. Same start, garden trip and park slot as Emergency Primary Shooter + Garden. The difference: both volleys are shot from a
 spot off the wall and to the left (toward the garden), turned to aim at our cell.
 
@@ -14,7 +14,7 @@ spot off the wall and to the left (toward the garden), turned to aim at our cell
 </div>
 <div markdown="1">
 
-Estimated v59 timing. Verify on the field.
+Estimated timing. Verify on the field.
 
 | Time | What happens |
 | --- | --- |

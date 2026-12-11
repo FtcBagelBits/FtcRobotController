@@ -19,7 +19,7 @@ After autonomous it is already selected for you: just press INIT, then START.
 | **Left trigger** | Intake out (spits pollen back out) |
 | **R1, hold** | Shoot. The launcher spins up, then feeds by itself and keeps feeding until you let go. |
 | **L1, hold** | **Unjam, drainer up first** (Square raises it): runs the launcher slowly backwards to push a stuck ball out. While you hold L1 nothing feeds, even if R1 is held too. |
-| **Circle, tap** | **Aim AND shoot (new in v55, not field-tested: practice first).** Spins up, turns to our nearest hive cell, sets the launcher speed for the distance, feeds 3 s. Buzz = aiming, blip = aimed, short buzz = feeding, three blips = cannot aim. No camera view: aims by odometry. **R1, L1 or the right stick stop it.** Circle again starts over. Hold still while it feeds. |
+| **Circle, tap** | **Aim AND shoot (not field-tested: practice first).** Spins up, turns to our nearest hive cell, sets the launcher speed for the distance, feeds 3 s. Buzz = aiming, blip = aimed, short buzz = feeding, three blips = cannot aim. No camera view: aims by odometry. **R1, L1 or the right stick stop it.** Circle again starts over. Hold still while it feeds. |
 | **Square, tap** | **Drainer up** and intake back to the triggers. Cross still toggles up/down. |
 | **Triangle** | Does nothing during the match. |
 

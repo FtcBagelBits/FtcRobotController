@@ -47,7 +47,8 @@ can also call `bash /absolute/path/to/FtcRobotController/tools/ftc.sh ...` from 
 | --- | --- | --- |
 | Inspect setup | `bash tools/ftc.sh doctor` | Checkout/branch/status, Java, SDK discovery, ADB path/version, device list; nonzero for missing prerequisites |
 | Reconnect | `bash tools/ftc.sh connect` | Check the target, attempt connection, restart ADB once if necessary, retry and verify |
-| Computer tests | `bash tools/ftc.sh test` | Existing Java/Python suite plus desktop-tool regression tests; no robot |
+| Computer tests | `bash tools/ftc.sh test` | Existing Java/Python suite plus desktop-tool regression tests, and SDK-touching helpers against the stand-ins in `TeamCode/src/test/standins`; no robot |
+| Hive auto plan | `bash tools/ftc.sh routes [MODE] [TIP_S]` | For each hive auto (or one MODE: `primary-angled`, `secondary-angled`, `primary`, `secondary`, `primary-fast`): the collection trip out and back with where the turnarounds land, the time budgets, and a simulated run with our cell UP from TIP_S seconds. Default INIT rows; a model, not the robot |
 | Android unit tests and build | `bash tools/ftc.sh gradle :TeamCode:testDebugUnitTest :TeamCode:assembleDebug` | Gradle uses an explicit full JDK; no robot |
 | Build | `bash tools/ftc.sh build` | Fresh debug APK; no install |
 | Deploy | `bash tools/ftc.sh deploy` | Build, then connect and install only on the selected hub |

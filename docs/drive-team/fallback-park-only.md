@@ -30,4 +30,4 @@ the robot's front where you want it to go, so that straight ahead of it is clear
 how far to set the distance for that start. Don't drive the straight diagonal from the middle of
 the audience wall: it hits the hive frame.
 
-Check for **Build `pollen-hive-v56`** and `READY - waiting for START` before START.
+Check for **Build `pollen-hive-v59`** and `READY - waiting for START` before START.

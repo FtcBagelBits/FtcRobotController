@@ -1,6 +1,6 @@
 # Emergency Secondary Shooter + Flower
 
-**Emergency only since v55.** The match auto when our partner shoots first is now **Secondary Shooter -
+**Emergency only.** The match auto when our partner shoots first is now **Secondary Shooter -
 Angled**. Use this straight wall shot only if the coach says so. Driver Hub: Autonomous list, group **3 Emergency**.
 
 The robot waits until the camera sees our cell UP (the partner's tip does that), shoots its 4 pollen,
@@ -74,7 +74,7 @@ lane, and park in the **INNER** slot. Show them the partner sheet.
 | --- | --- |
 | Status | `READY` |
 | Row 1 Alliance | `RED scoring-side cell (tags 30-33)` or `BLUE audience-side cell (tags 38-41)` |
-| BUILD / RUN | `pollen-hive-v56` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v59` / `MATCH / LIVE` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Hive cell behind robot | Our cell's name and **DOWN** (it starts down). Not `NO CAMERA`, and not UNKNOWN for long. |
 | Camera calibration | tilt and lens numbers (not `NOT CALIBRATED`) |

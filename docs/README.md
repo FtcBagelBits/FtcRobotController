@@ -10,6 +10,7 @@ Read [Start here](POLLEN_START_HERE.md) first.
 | [Shared research notes](research/README.md) | Agents and mentors: research, options and decisions that are not yet rules or tested behavior. First note: [agent and robot loop](research/agent-robot-loop.md). |
 | [Run history](RUN_HISTORY.md) | Agents with downloaded sessions: what to keep in Git from each run (index, timelines, slim traces, human notes) and how to build it. |
 | [Recordings and Control Hub storage](POLLEN_LOGGING.md) | Mentors and programmers: what every mode records, folder budgets, how to check free space, download-then-prune, and turning a move rehearsed in TeleOp into draft autonomous waypoints. |
+| [Team constraints](TEAM_CONSTRAINTS.md) | Everyone changing robot code: game rules we design around, one controller, INIT and aiming rules, current goals, held-back ideas. |
 | [Pollen code reference](POLLEN_CODE_REFERENCE.md) | Hardware names, facing transforms and established robot architecture. |
 | [Turret baseline (v58)](POLLEN_TURRET_BASELINE.md) | Programmers: the turret robot's blind baseline, every assumption in it, and what to check in the first runs. |
 | [Automatic hive pipeline benchmark](POLLEN_HIVE_BENCHMARK.md) | Camera-only profile sweep, raw logs, four physical labels, download and analysis. |

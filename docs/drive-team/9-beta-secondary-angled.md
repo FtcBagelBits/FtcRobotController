@@ -1,6 +1,6 @@
 # Secondary Shooter - Angled
 
-**Our match auto when our PARTNER shoots first** (since v55; it was the Beta mode we ran in meet 2).
+**Our match auto when our PARTNER shoots first** (the Beta mode we ran in meet 2).
 Driver Hub: Autonomous list, group **1 Match**. Same start, flower trip and park slot as Emergency
 Secondary Shooter + Flower. The difference: both volleys are shot from
 a spot off the wall and to the right (toward the flower side), turned to aim at our cell.
@@ -15,7 +15,7 @@ a spot off the wall and to the right (toward the flower side), turned to aim at 
 </div>
 <div markdown="1">
 
-Estimated v59 timing. Verify on the field.
+Estimated timing. Verify on the field.
 
 | Time | What happens |
 | --- | --- |
