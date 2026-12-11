@@ -87,7 +87,11 @@ These must match the active configuration on the Control Hub. A typo compiles fi
 | `intake`, `agitator` | Feed motors | |
 | `limelight` | Limelight 3A camera | Used by the hive modes; configured in `PollenHiveCamera` and the benchmark |
 | `odometry` | goBILDA Pinpoint, on I2C | Name set in `pedroPathing/Constants`. The forward-rolling pod goes in the **X** port |
-| `turret` | Turret (Motor, Continuous Rotation Servo or Servo) | Only `Calibration Turret` uses it so far; no match mode maps it |
+| `pollenDrainer` | Drainer servo, Control Hub **servo port 0** | PollenBot, flower collection and the secondary autos; other autos hold it up |
+| `turret` | Turret (Motor, Continuous Rotation Servo or Servo); now a Servo on Control Hub **servo port 1** | Only `Calibration Turret` uses it so far; no match mode maps it |
+
+Ports are set in the hub's robot configuration (Driver Hub, Configure Robot), not in code: the code
+finds each device by name. Configuration `BOB` on 2026-12-10 had the ports above.
 
 Older robots also use `flywheel`, `coreHex`, `servo`, `leftDrive`, `rightDrive`, `leftIntakeServo`,
 `rightIntakeServo` and `Webcam 1`.
