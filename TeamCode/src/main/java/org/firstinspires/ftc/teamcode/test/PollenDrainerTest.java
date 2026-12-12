@@ -3,8 +3,11 @@ package org.firstinspires.ftc.teamcode.test;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.pollen.PollenConfig;
+import org.firstinspires.ftc.teamcode.pollen.PollenServoCurrent;
+import org.firstinspires.ftc.teamcode.pollen.PollenServoWatch;
 import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpTuning;
 
 /*
@@ -37,6 +40,11 @@ public class PollenDrainerTest extends OpMode {
     private PollenTeleOpTuning tuning;
 
     private Servo armServo;
+    // v64: the hub's servo current is the only sign that a servo is connected and working.
+    private PollenServoCurrent servoCurrent;
+    private final PollenServoWatch watch = new PollenServoWatch();
+    private String readback = ""; // v66: asked from the hub twice a second
+    private double readbackAt = Double.NEGATIVE_INFINITY;
 
     // Tracks where we told the servo to go
     private double armPosition;
@@ -52,6 +60,7 @@ public class PollenDrainerTest extends OpMode {
     public void init() {
         // Connect to the servo using its configuration name
         armServo = hardwareMap.get(Servo.class, SERVO_NAME);
+        servoCurrent = new PollenServoCurrent(hardwareMap);
 
         // If "up" goes the wrong way on your robot, uncomment this line:
         // armServo.setDirection(Servo.Direction.REVERSE);
@@ -122,10 +131,23 @@ public class PollenDrainerTest extends OpMode {
 
         // Send the servo to the chosen position
         armServo.setPosition(armPosition);
+        double now = getRuntime();
+        if (watch.command(now, armPosition)) RobotLog.ii("PollenDrainer", "TEST command %.3f", armPosition);
+        if (watch.wantsReading(now)) watch.reading(now, servoCurrent.milliamps());
+        String result = watch.result(now);
+        if (now - readbackAt >= .5 || result != null) {
+            readbackAt = now;
+            readback = servoCurrent.readback(armServo.getPortNumber());
+        }
+        // Standard servo range: position 0 to 1 is 600 to 2400 us.
+        String expected = String.format(java.util.Locale.US, "%.0f us", 600 + 1800 * armPosition);
+        if (result != null) RobotLog.ii("PollenDrainer", "TEST servo current %s | hub: %s (expected %s)", result, readback, expected);
 
         // Show what's happening on the Driver Station
         telemetry.addData("Toggle state", drainerDown ? "DOWN" : "UP");
         telemetry.addData("Commanded position", "%.2f", armServo.getPosition());
+        telemetry.addData("Servo current", watch.screen());
+        telemetry.addData("Hub says", "%s (expected %s)", readback, expected);
         telemetry.addLine("D-pad up/down to step, A to toggle");
     }
 }

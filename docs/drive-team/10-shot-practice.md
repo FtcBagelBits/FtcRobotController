@@ -7,7 +7,7 @@ flywheel speed of every shot.
 ## Before you start
 
 - Full battery. Run an autonomous first (otherwise Circle may aim at any hive cell).
-- Pick **PollenBot**, INIT, check the Build line says `pollen-hive-v60`, START.
+- Pick **PollenBot**, INIT, check the Build line says `pollen-hive-v62`, START.
 - A second student watching the hive and calling out the count makes marking easier.
 
 ## Marking a shot (D-pad Right / Left)

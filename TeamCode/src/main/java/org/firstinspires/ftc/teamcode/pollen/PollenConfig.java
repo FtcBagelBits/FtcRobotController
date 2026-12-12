@@ -6,7 +6,7 @@ public final class PollenConfig {
 
     /** Shown in INIT by every Pollen and Odo autonomous mode and by PollenBot TeleOp, and written to
      * the robot log at START. Change it whenever the Pollen code changes. */
-    public static final String BUILD = "pollen-hive-v60";
+    public static final String BUILD = "pollen-hive-v68";
     /** Where Circle (TeleOp) and Beta Primary Shooter - Angled Left aim: this many inches LEFT of
      * the middle of our hive cell (negative = right). The robot shoots a little left and a miss
      * left of center costs more (drive team, 2026-11-19), so the default aims 2 in right. */
@@ -48,17 +48,7 @@ public final class PollenConfig {
      * v58: the turret (Limelight on top) is the launcher now; where it sits front-to-back has not been
      * measured either, so this estimate is kept. Measure the turret's pivot from the robot's center. */
     public static final double LAUNCHER_FORWARD_OF_CENTER_IN = 7;
-    /*
-     * TURRET (v58). A servo named "turret" (Control Hub servo port 1) turns the turret; it does not yet
-     * turn reliably all the way, so every match mode HOLDS it at one forward position and Circle turns
-     * the whole robot (PollenTurretHold). TURRET_FORWARD_POSITION is a GUESS: 0.50 is the middle of
-     * the servo's travel with the WIDE pulse range (500-2500 us, as Calibration Turret uses by
-     * default). Find the real number with Calibration Turret (Servo, WIDE), then change it here.
-     */
-    public static final String TURRET_NAME = "turret";
-    public static final double TURRET_FORWARD_POSITION = 0.50;
-    /** Servo pulse range, microseconds: WIDE, the same as Calibration Turret's default. */
-    public static final double TURRET_PWM_LOW_US = 500, TURRET_PWM_HIGH_US = 2500;
+    // TURRET (v65): zip-tied facing the robot's front. No code moves it. Circle turns the whole robot.
 
     /** The longest the launcher runs alone before feeding starts, in auto, TeleOp and
      * LauncherTest (team-measured). Feeding starts sooner if the launcher is already up to
@@ -67,6 +57,9 @@ public final class PollenConfig {
     /** Agitator power while feeding the launcher, in auto and TeleOp. It replaced a windmill
      * servo that ran at full power while shooting; half power can stall the hopper. */
     public static final double AGITATOR_FEED_POWER = 1.0;
+    /** v67: TeleOp agitator power at full right trigger while NOT feeding (it was 0.5). At 0.5 it pushed
+     * balls past the flywheel during intake. INIT row in PollenBot; 0 = the agitator stays off. */
+    public static final double AGITATOR_INTAKE_POWER = .25, AGITATOR_INTAKE_MAX = .5;
     /** The launcher counts as "up to speed" at this fraction of its target (about 1018 of the 1060 target in v58; 1094 of the
      * 1140 target; originally 1200 of 1250, the StarterBot check). Feeding starts at that speed
      * or after the spin-up time, whichever comes first, so a bad encoder reading can never stop

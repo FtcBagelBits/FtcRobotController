@@ -67,7 +67,7 @@ then park INNER. Our robot also uses the space 8 in off the wall in front of the
 | --- | --- |
 | Status | `READY`. Check that the turret points forward. If you see `CHECK TURRET`, tell the coach before START. |
 | Row 1 Alliance | `RED scoring-side cell (tags 30-33)` or `BLUE audience-side cell (tags 38-41)` |
-| BUILD / RUN | `pollen-hive-v60` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v62` / `MATCH / LIVE` |
 | Plan | `SECONDARY ANGLED: drive to 8.0 in away / -10.5 in left, turn 4.6 deg, ...` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Hive cell camera sees | Our cell's name and **DOWN** (it starts down). Not `NO CAMERA`. |

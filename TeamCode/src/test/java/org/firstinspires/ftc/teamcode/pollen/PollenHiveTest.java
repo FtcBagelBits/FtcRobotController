@@ -795,7 +795,8 @@ public final class PollenHiveTest {
 
         a=new PollenHiveAuto(c,hive()); a.start(0);
         o=a.tick(.02,frame(1,true),0,0,0,1180,false);
-        check(o.finished&&o.launcher==0&&o.intake==0,"Pinpoint not READY latches a stop");
+        check(!o.finished&&o.launcher==0&&o.intake==0&&o.forward==0&&o.strafe==0&&o.turn==0,"Pinpoint not READY holds still (v62)");
+        check(a.tick(.04,frame(2,true),0,0,0,1180,true).reason.startsWith("No position")==false,"and the auto goes on when it returns");
         double[] actual=PollenFacing.wheelPowers(.3,.1,.2);
         // v58: front (turret) to the hive, so the conversion passes the powers straight through.
         double[] expected=PollenFacing.START_BACK_TO_HIVE?PollenSequence.wheelPowers(-.3,-.1,.2):PollenSequence.wheelPowers(.3,.1,.2);
@@ -1441,7 +1442,8 @@ public final class PollenHiveTest {
             m.tick(.04,8+offset,10,Math.PI);
             m.tick(.06,8+offset,10,Math.PI);
             PollenHiveMotion.Output o=m.tick(.08,8+offset,10,Math.PI);
-            check(offset<=1?o.done&&o.fault==null:o.fault!=null&&!o.done,"Turn drift "+offset);
+            // v62: past the allowance it drives back (robot faces 180 deg: too far from the wall = drive forward).
+            check(o.fault==null&&(offset<=1?o.done:!o.done&&o.forward>0&&o.turn==0),"Turn drift "+offset);
         }
     }
 

@@ -10,8 +10,8 @@ package org.firstinspires.ftc.teamcode.pollen;
  *
  * pollen-odo-v11 to pollen-hive-v57: the topspin launcher shot out of the robot's BACK, so the
  * robot started FRONT flat against the end wall, BACK to the hive (START_BACK_TO_HIVE = true).
- * pollen-hive-v58 (Dec 11 2026): the robot has a TURRET held at a fixed forward position
- * (PollenTurretHold), shooting out of the robot's FRONT, with the Limelight on top of the turret and
+ * pollen-hive-v58 (Dec 11 2026): the robot has a TURRET fixed facing forward
+ * (zip-tied since v65; no code moves it), shooting out of the robot's FRONT, with the Limelight on top of the turret and
  * the intake also on the front. The robot starts BACK flat against the end wall, FRONT to the hive,
  * so route directions and the robot's own directions are the same again.
  * With START_BACK_TO_HIVE = true the robot's own forward is the route's backward and its own left is

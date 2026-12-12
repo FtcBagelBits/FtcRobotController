@@ -27,6 +27,7 @@ package org.firstinspires.ftc.teamcode.pollen;
 import com.pedropathing.math.Pose;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -71,11 +72,11 @@ public abstract class PollenShooterOpMode extends OpMode {
     private PollenSequence sequence;
     private String blocked, fallback;
     private boolean shooterAvailable;
-    private String turretStatus = "";
+    private Servo drainer;
 
     @Override public final void init() {
-        PollenDrainerHold.holdUp(hardwareMap); // autos never lower the drainer
-        turretStatus = PollenTurretHold.holdForward(hardwareMap); // v58: turret fixed forward
+        PollenDrainerHold.holdUp(hardwareMap);
+        drainer = hardwareMap.tryGet(Servo.class, PollenDrainerHold.SERVO_NAME);
         blocked = fallback = null;
         sequence = null;
         shooterAvailable = true;
@@ -201,7 +202,6 @@ public abstract class PollenShooterOpMode extends OpMode {
         telemetry.addData("Start pose", supportingShooter() ? "End wall, FLUSH + SQUARE, centered between flower and midline"
                 : "End wall, flush + square, aligned with initially UP cell");
         telemetry.addData("Facing", PollenFacing.placement());
-        telemetry.addData("Turret", turretStatus);
         for (PollenShootTuning.Field f : tuning.rows()) {
             telemetry.addData((f == tuning.selected() ? "> " : "  ") + tuning.label(f), "%.2f", tuning.value(f));
         }
@@ -276,7 +276,6 @@ public abstract class PollenShooterOpMode extends OpMode {
         openRunFile();
         log.start(tuning.settingsLine(), "shooter=" + (shooterAvailable ? "ok" : "MISSING")
                 + (odometry() ? " pinpoint=" + pinpointStatus : "") + " facing=" + PollenFacing.logName()
-                + " turret=" + PollenTurretHold.logValue(turretStatus)
                 + " installed=" + PollenHiveStore.installed() + " file=" + (runFile == null ? "NONE (" + runFileProblem + ")" : runFile.fileName)
                 + " storage=[" + storageLine + "]",
                 this::batteryVolts);
@@ -327,6 +326,7 @@ public abstract class PollenShooterOpMode extends OpMode {
             if (out.zeroOdometry && localizer != null) localizer.setPose(Pose.zero());
             if (shooterAvailable) {
                 launcher.setVelocity(out.launcherVelocity);
+                if (drainer != null) drainer.setPosition(PollenTeleOpTuning.autoDrainer(out.launcherVelocity > 0)); // v63
                 agitator.setPower(agitatorPower);
             }
             if (intake != null) intake.setPower(intakePower);

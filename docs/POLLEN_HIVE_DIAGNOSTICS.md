@@ -21,7 +21,7 @@ auto stopped before requesting flywheel speed. The SDK rejects position jumps ov
 The START write to zero exceeded that threshold. Hive autos now reset position and recalibrate
 the IMU during INIT while stationary. The SDK takes one new baseline reading for the intentional
 reset, then resumes its usual read checks and verifies the origin. START reads the existing
-pose. A Pinpoint fault still stops the auto.
+pose. Since v62 a Pinpoint fault pauses a match auto until readings return; practice modes still stop.
 
 # v9 garden route: keep the starting heading
 

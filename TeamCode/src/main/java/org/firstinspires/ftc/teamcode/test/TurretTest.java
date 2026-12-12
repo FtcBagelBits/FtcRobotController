@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.test;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -47,6 +48,7 @@ import org.firstinspires.ftc.teamcode.pollen.PollenConfig;
  * STALL_SECONDS (it hit something), power is cut until every turret control is let go.
  * This only works once the encoder has counted (no encoder cable = no stall check).
  */
+@Disabled // v65: the turret is zip-tied. Do not enable this while it is: it would strain the servo.
 @TeleOp(name = "Calibration Turret", group = "4 Calibration")
 public class TurretTest extends OpMode {
 

@@ -50,6 +50,8 @@ public final class PollenTeleOpRecorder {
         /** Motor currents in amps (NaN = not read). Read a few times a second, for jam detection
          * (intake, agitator) and launcher tuning: the TeleOp says how often. */
         public double intakeAmps = Double.NaN, agitatorAmps = Double.NaN, launcherAmps = Double.NaN;
+        /** v64: position sent to the drainer servo, and the Control Hub's total servo current. */
+        public double drainerCommand = Double.NaN, servoMilliamps = Double.NaN;
     }
 
     /** What a button press just did, so the OpMode can buzz the gamepad. */
@@ -73,7 +75,7 @@ public final class PollenTeleOpRecorder {
                     "wheel_fl", "wheel_fr", "wheel_bl", "wheel_br", "intake_cmd", "agitator_cmd",
                     "launcher_target_tps", "launcher_measured_tps", "launching", "feeding", "reversing",
                     "odom_status", "x_in", "y_in", "heading_deg", "raw_x_in", "raw_y_in", "raw_heading_rad",
-                    "battery_v", "slowest_loop_ms", "intake_amps", "agitator_amps", "launcher_amps");
+                    "battery_v", "slowest_loop_ms", "intake_amps", "agitator_amps", "launcher_amps", "drainer_cmd", "servo_ma");
             row(0, wallMillis, "START", settings, s, true);
         } catch (RuntimeException ignored) { }
     }
@@ -168,7 +170,7 @@ public final class PollenTeleOpRecorder {
                 s.wheels[0], s.wheels[1], s.wheels[2], s.wheels[3], s.intake, s.agitator,
                 s.launcherTarget, s.launcherMeasured, s.launching, s.feeding, s.reversing,
                 s.odometry, s.x, s.y, s.headingDegrees, s.rawX, s.rawY, s.rawHeading,
-                s.batteryVolts, slowestLoop * 1000, s.intakeAmps, s.agitatorAmps, s.launcherAmps);
+                s.batteryVolts, slowestLoop * 1000, s.intakeAmps, s.agitatorAmps, s.launcherAmps, s.drainerCommand, s.servoMilliamps);
         slowestLoop = 0;
     }
 }

@@ -77,8 +77,9 @@ The two angled match autos use `PollenHiveAuto`. Primary shoots first and checks
 before the return volley. Secondary checks for UP before its first volley and can shoot on
 return without a second camera wait. A pickup can supply TeleOp even when no return shot
 fits. See [match strategy](POLLEN_MATCH_STRATEGY.md) before changing feed or pickup timing.
-The v59 turret turnarounds reserve one inch for drift. A settled turn within that radius
-can finish. Translation still uses the half-inch arrival tolerance.
+The turret turnarounds reserve one inch for drift. Since v62 a turn corrects its position while
+it rotates; past one inch it drives back before turning on, instead of ending the auto. A settled
+turn within that radius can finish. `PollenHiveAuto.motionFailed` holds the retry-then-park rule. Translation still uses the half-inch arrival tolerance.
 
 ## Hardware configuration names (PollenBot)
 

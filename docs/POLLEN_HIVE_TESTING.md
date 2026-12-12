@@ -5,7 +5,7 @@ For the v8 motion investigation and exact retest order, see [Hive auto diagnosti
 Intermittent tags? Start with the [automatic pipeline benchmark](POLLEN_HIVE_BENCHMARK.md).
 It records raw detections before calibration passes; the current confirmation rule is unchanged.
 
-Build **pollen-hive-v60**. Start fresh with the [rebuild sheet](drive-team/baseline.md). Read [match strategy](POLLEN_MATCH_STRATEGY.md) before testing pickup.
+Build **pollen-hive-v62**. Start fresh with the [rebuild sheet](drive-team/baseline.md). Read [match strategy](POLLEN_MATCH_STRATEGY.md) before testing pickup.
 
 If Beta Secondary Shooter - Angled cannot complete its first aim or settle at the
 shot spot, it keeps the four preloads, skips the flower and waits for its park deadline.
@@ -297,10 +297,11 @@ The Calibration Garden + Return route is about **6.48 s** by the existing drive 
 - In the latest field traces, the last clear velocity dip came 2.11 s into the primary preload and 1.68 s into the return volley. The 3 s settings shorten the feed window while leaving margin for those events. Count all balls on the next field run because velocity alone cannot confirm the last ball cleared.
 - Since v33, after each volley in the Match autos and Hero, the **clear-out** keeps the agitator and launcher running 3 s together while the robot leaves (**Clear-out s after volley**). Travel may overlap clear-out. If the robot arrives early, it waits with the drainer up and intake off. Balls it fires while the robot moves may not score; the point is an empty robot before collecting. Both stop on the same tick, so no ball is pushed into a stopped launcher. The park deadline cancels the clear-out. Before v33 the launcher and agitator were commanded off on the departure tick.
 - Collection does not wait for flywheel spin-down. The Match autos and Hero keep the launcher off during collection (after the clear-out) and bring it up to speed as soon as they start the return. The intake and agitator stay off during return transit and alignment.
-- On return the angled autos aim at the calculated shot heading. Settling normally takes 0.3 seconds. A settled collection turnaround can finish up to one inch from its planned center. Old readiness is discarded while traveling and during the correction. Fresh observations reconfirm UP. Our cell stays locked.
+- On return the angled autos aim at the calculated shot heading. Settling normally takes 0.3 seconds. A turnaround holds its spot with small drive corrections (v62) and can finish up to one inch from its planned center. Old readiness is discarded while traveling and during the correction. Fresh observations reconfirm UP. Our cell stays locked.
 - Primary waits for fresh UP on return. Secondary skips that recheck. The [park plan](POLLEN_MATCH_STRATEGY.md) can interrupt either. Subtract the direct park estimate (or longer planned travel with heading recovery) plus remaining approach legs and settling. Check `park_plan` and `park_reserve_s` at departure. The 30 s cutoff stops the collection auto in any phase.
 - An unavailable or uncalibrated camera prevents only the hive-gated volleys.
-- A 0.25-second control-loop gap, invalid odometry, lost Pinpoint READY status, stuck drive/turn or route failure latches a stop. There is no guarantee of finishing parking if the robot runs slower than the estimates; the deadline still wins.
+- **Match collection autos (v62) do not quit while they can still drive.** A loop gap resumes the same leg. With no Pinpoint position the robot stands still and goes on when it returns. A failed leg is tried once more, then the robot parks; a failed park leg waits 0.5 s and retries at up to 0.6 power until the 30 s cutoff. A moved robot is zeroed again in INIT after 1 s still, and START is always the route's zero. With no alliance chosen the camera picks our cell. Look for `WARNING` lines in the report. They still cannot run without the drive motors, launcher, intake, agitator or Pinpoint connected at INIT.
+- Practice modes and Beta Out of the Way keep the strict rule: a 0.25-second control-loop gap, invalid odometry, lost Pinpoint READY status, stuck drive/turn or route failure latches a stop. There is no guarantee of finishing parking if the robot runs slower than the estimates; the deadline still wins.
 
 ## Code and verification
 

@@ -44,7 +44,8 @@ Check the current manual and team updates at [ftc.game](https://ftc.game) before
   promoted to code defaults (`tools/hive-promote-defaults.py`).
 - Match autos always run LIVE. The hive menu's Execution row is never saved and every INIT resets
   it to LIVE, so a forgotten DRY test cannot make a match auto sit still.
-- **Current hive match setup requires a fresh alliance choice.** D-pad left RED, right BLUE. Read back the tag range. Camera autodetection with a manual override is a design goal. TeleOp Circle reads the last saved alliance and can use any cell if none is saved.
+- **A match auto never just sits or quits** (2026-12-11, after three v60 autos stopped without parking). Recover, or park; stand still only without a position.
+- **Every hive match INIT asks for a fresh alliance choice.** If START comes without one, the camera picks our cell (v62) and TeleOp Circle keeps the last saved alliance. D-pad left RED, right BLUE. Read back the tag range. Camera autodetection with a manual override is a design goal. TeleOp Circle reads the last saved alliance and can use any cell if none is saved.
 
 ## Aiming
 

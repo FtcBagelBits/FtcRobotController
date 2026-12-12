@@ -181,6 +181,9 @@ public final class PollenCollectionSequence {
         motion = route(stage);
     }
 
+    /** The control loop missed this many seconds: carry on with the same step. */
+    void skip(double seconds) { previous = Double.NaN; motion.skip(seconds); }
+
     /** Time is monotonic seconds. A fault, STOP or DONE latches zero drive/intake and drainer up. */
     public Output tick(double now, double x, double y, double h, boolean odometryReady) {
         if (stage == Stage.DONE || stage == Stage.FAULT) return status();

@@ -205,6 +205,17 @@ public final class PollenHiveSettings {
         }
     }
 
+    /** The weighted turret flywheel arrived with this build, and its launcher speed with it. */
+    static final int WEIGHTED_FLYWHEEL_BUILD = 58;
+    /** v62: a launcher speed saved for the OLD flywheel (1140 from v48 was still overriding 1060 on
+     * 2026-12-11) is not used. header is the file's first line, which names the build that saved it.
+     * Returns a note for the INIT screen, or "". Saving again with Square keeps any new value. */
+    static String dropOldLauncherSpeed(Properties p, String header) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("build pollen-hive-v(\\d+)").matcher(header == null ? "" : header);
+        if (!p.containsKey("launcher") || !m.find() || Integer.parseInt(m.group(1)) >= WEIGHTED_FLYWHEEL_BUILD) return "";
+        return "launcher speed " + p.remove("launcher") + " saved by v" + m.group(1) + " is for the old flywheel: NOT USED";
+    }
+
     public static boolean same(double a, double b) { return Double.isNaN(a) ? Double.isNaN(b) : Math.abs(a - b) < 1e-9; }
 
     public static String format(String key, double x) {

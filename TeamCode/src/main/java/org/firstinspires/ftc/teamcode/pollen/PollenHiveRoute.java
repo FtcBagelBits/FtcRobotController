@@ -156,12 +156,15 @@ public final class PollenHiveRoute {
         for(int i=0;i<values.rows.length;i++) if(values.rows[i].key.equals(key)&&!o.contains(i)) { o.add(i); return; }
     }
     // Calibration uses the saved side row. Each match starts with a fresh driver choice.
-    private static final int USE_PROFILE = -1;
+    private static final int USE_PROFILE = -1, DETECT = -2;
     private int matchAlliance = USE_PROFILE;
     public void beginMatchSetup() { matchAlliance = 0; }
     public void selectMatchAlliance(boolean blue) { matchAlliance = blue ? 2 : 1; }
     public boolean needsMatchAlliance() { return matchAlliance == 0; }
-    public int side() { return matchAlliance == USE_PROFILE ? (int)v[1] : matchAlliance; }
+    /** v62: START was pressed with no alliance chosen. Sitting still scores nothing, so let the
+     * camera pick our cell, as calibration's Side AUTO does. INIT still asks for the choice. */
+    public void detectMatchAlliance() { matchAlliance = DETECT; }
+    public int side() { return matchAlliance == USE_PROFILE ? (int)v[1] : matchAlliance == DETECT ? 0 : matchAlliance; }
     public static final class Node {
         public final String name;
         public final double x,y,h,power,seconds;
@@ -290,6 +293,25 @@ public final class PollenHiveRoute {
      * this hard (the Turn power row, if higher). A GUESS: watch the first turnarounds. */
     static final double TURN_AROUND_MIN_POWER=.6;
     double turnAroundPower() { return Math.max(v[8],TURN_AROUND_MIN_POWER); }
+    /** Legs that all face the hive, for a robot now facing h (radians): turn at the first point along
+     * them with room (TURN TO PARK). With no room anywhere, keep facing h and drive them anyway:
+     * a crooked park beats none. */
+    Node[] turnFirst(Node[] legs,double x,double y,double h) {
+        if(legs.length==0) return legs;
+        try { return withTurn(legs,x,y,h,h,0,"TURN TO PARK",0); }
+        catch(IllegalArgumentException noRoom) { return atHeading(legs,h); }
+    }
+    static Node[] atHeading(Node[] legs,double h) {
+        List<Node> out=new ArrayList<>();
+        for(Node n:legs) if(!n.turn) out.add(heading(n,h));
+        return out.toArray(new Node[0]);
+    }
+    static Node[] limitPower(Node[] legs,double power) {
+        Node[] out=new Node[legs.length];
+        for(int i=0;i<legs.length;i++) { Node n=legs[i];
+            out[i]=new Node(n.name,n.x,n.y,Math.toDegrees(n.h),Math.min(n.power,power),n.turn,n.collect,n.seconds,n.swing); }
+        return out;
+    }
     private static Node heading(Node n,double h) {
         return new Node(n.name,n.x,n.y,Math.toDegrees(h),n.power,n.turn,n.collect,n.seconds,n.swing);
     }

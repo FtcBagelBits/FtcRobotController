@@ -86,6 +86,9 @@ public final class PollenTeleOpTuningTest {
 
         // PollenBot exposes the drainer rows; LauncherTest retains its four-row menu above.
         PollenTeleOpTuning drainer = new PollenTeleOpTuning(1250, 3, 1, null, true);
+        near(drainer.agitatorFromTrigger(1), .25, "full trigger: slow agitator during intake");
+        near(drainer.agitatorFromTrigger(.5), .125, "half trigger: half of that");
+        near(drainer.agitatorFromTrigger(-1), -1, "outward keeps full power to clear a jam");
         near(drainer.drainerUpPosition(), .45, "default drainer up");
         near(drainer.drainerDownPosition(), .02, "default drainer down");
         near(drainer.drainerStep(), .01, "default drainer step");
@@ -128,7 +131,7 @@ public final class PollenTeleOpTuningTest {
         check(drainer.selected() == PollenTeleOpTuning.Row.AIM_LEFT, "v39: Circle aim target is the third row");
         check(java.util.Arrays.equals(drainer.rows(), new PollenTeleOpTuning.Row[]{LAUNCHER, DRIVE,
                 PollenTeleOpTuning.Row.AIM_LEFT, CIRCLE_FEED, CIRCLE_BASE, CIRCLE_SLOPE, CIRCLE_DISTANCE,
-                LIGHT_NEAR, LIGHT_FAR, SPINUP, AGITATOR, BACKOFF, LAUNCHER_P, LAUNCHER_F, F_COMP,
+                LIGHT_NEAR, LIGHT_FAR, SPINUP, AGITATOR, INTAKE_AGITATOR, BACKOFF, LAUNCHER_P, LAUNCHER_F, F_COMP,
                 DRAINER_UP, DRAINER_DOWN, DRAINER_STEP}),
                 "PollenBot rows to check first, Circle and light rows after the aim, launcher experiments, never-changed rows last");
         near(drainer.aimTargetLeftIn(), -2, "aim target defaults to 2 in right");

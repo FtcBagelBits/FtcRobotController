@@ -58,11 +58,12 @@ the garden lane until we are clear, and park in the **OUTER** slot. Show them th
 
 **3. On the Driver Hub**, pick **Emergency Primary Shooter + Garden** (group 3 Emergency).
 
-**4. Press INIT. Then hands off.** The robot sets its position zero at INIT. If it gets bumped
-afterwards, START is refused (`Pinpoint is away from the INIT zero`): press STOP, then INIT again.
+**4. Press INIT. Then hands off.** The robot zeroes its
+position at INIT. If it gets moved afterwards, set it back in place and hold it still for a second: it
+zeroes itself again. START also takes wherever the robot sits as its start, so **place it exactly**.
 
 **5. Pick the alliance, every INIT.** Row 1: D-pad **LEFT = RED**, **RIGHT = BLUE**.
-Without it the Status says `BLOCKED` and the robot does nothing in auto.
+Without it the robot still runs and the camera picks our cell, but TeleOp Circle keeps the **old** alliance.
 
 <div class="page-break"></div>
 
@@ -73,7 +74,7 @@ Without it the Status says `BLOCKED` and the robot does nothing in auto.
 | Status | `READY` |
 | Row 1 Alliance | `RED audience-side cell (tags 34-37)` or `BLUE scoring-side cell (tags 42-45)` |
 | Row 2 Start gap to center seam in | `1` (matches where the robot really is) |
-| BUILD / RUN | `pollen-hive-v60` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v62` / `MATCH / LIVE` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Hive cell behind robot | `Primary preload skips Hive UP` (not `NO CAMERA`) |
 | Camera calibration | tilt and lens numbers (not `NOT CALIBRATED`) |
@@ -107,12 +108,12 @@ only if the coach says.** There is no Execution row: every auto always runs LIVE
 
 | You see | Do this |
 | --- | --- |
-| `BLOCKED: Choose alliance...` | Row 1: D-pad left (red) or right (blue). |
-| `Pinpoint is away from the INIT zero` | Robot moved after INIT. STOP, INIT, hands off. |
+| `CHOOSE ALLIANCE...` | Row 1: D-pad left (red) or right (blue). |
+| `MOVED since INIT` | Put the robot back in place, hold it still 1 s: `zeroed again`. |
 | Odometry not `READY` | STOP, INIT, robot still. Still bad: **Emergency Timed Shoot + Park**. |
 | `NO CAMERA` / `NOT CALIBRATED` | Still shoots the preload and parks; no 2nd volley. Check the Limelight USB (Hub blue port). |
 | `CHANGED` the coach didn't ask for | Circle. Ask a programmer before Square. |
-| Other `BLOCKED` | Programmer. Fallback: **Emergency Odo Shoot + Park** (same placement). |
+| `FIX THIS...` or a hardware error | Programmer. Fallback: **Emergency Odo Shoot + Park** (same placement). |
 
 **After the match:** check the video; tell a programmer the match number and anything odd. `STORAGE WARNING`
 on screen: tell a mentor (the robot still runs).

@@ -49,7 +49,7 @@ Check the first three rows. Leave the others alone unless the coach asks.
 | Drainer up / down / step | 0.45 / 0.02 / 0.01 | Raised position, lowered position, and distance per D-pad tap. Leave alone. |
 
 - **D-pad** up/down selects a row. Left/right changes it. **Triangle** restores defaults.
-- Check **pollen-hive-v60** and settings each INIT. Changes last until the app restarts.
+- Check **pollen-hive-v62** and settings each INIT. Changes last until the app restarts.
 - Keep still during INIT. Report any `STORAGE WARNING` after the match. You can still drive.
 
 ## What the screen tells you during the match

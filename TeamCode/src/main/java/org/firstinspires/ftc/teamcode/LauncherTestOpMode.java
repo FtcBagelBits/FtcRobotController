@@ -29,6 +29,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.RobotLog;
@@ -37,10 +38,12 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 import org.firstinspires.ftc.teamcode.pollen.PollenAgitatorBackOff;
 import org.firstinspires.ftc.teamcode.pollen.PollenConfig;
+import org.firstinspires.ftc.teamcode.pollen.PollenDrainerHold;
+import org.firstinspires.ftc.teamcode.pollen.PollenFlywheelBrake;
+import org.firstinspires.ftc.teamcode.pollen.PollenHiveHardware;
 import org.firstinspires.ftc.teamcode.pollen.PollenLauncherPidf;
 import org.firstinspires.ftc.teamcode.pollen.PollenLauncherWatch;
 import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpTuning;
-import org.firstinspires.ftc.teamcode.pollen.PollenTurretHold;
 
 /*
  * LauncherTest runs PollenBot's launcher, intake and agitator on their own, with the wheels off,
@@ -71,6 +74,8 @@ public class LauncherTestOpMode extends OpMode {
     private DcMotorEx launcher = null;
     private DcMotor intake = null;
     private DcMotor agitator = null;
+    private Servo drainer = null;
+    private final PollenFlywheelBrake flywheelBrake = new PollenFlywheelBrake(); // v68, as in the TeleOp
 
     /*
      * The same numbers as PollenBot TeleOp, from the same place (pollen/PollenConfig.java).
@@ -120,6 +125,7 @@ public class LauncherTestOpMode extends OpMode {
         agitator = hardwareMap.get(DcMotor.class, "agitator");
         intake = hardwareMap.get(DcMotor.class, "intake");
         launcher = hardwareMap.get(DcMotorEx.class, "pollenLauncher");
+        drainer = hardwareMap.tryGet(Servo.class, PollenDrainerHold.SERVO_NAME);
 
         agitator.setDirection(DcMotor.Direction.REVERSE);
         launcher.setDirection(DcMotor.Direction.REVERSE);
@@ -198,10 +204,9 @@ public class LauncherTestOpMode extends OpMode {
         backOff = tuning.backOff();
         readBattery();
         sendPidf();
-        String turret = PollenTurretHold.holdForward(hardwareMap); // v58: shoot straight out of the front
-        RobotLog.ii("PollenLauncher", "START build=%s launcher=%.0f spinup=%.1f agitator=%.2f backoff_s=%.2f %s battery_v=%.2f turret=%s",
+        RobotLog.ii("PollenLauncher", "START build=%s launcher=%.0f spinup=%.1f agitator=%.2f backoff_s=%.2f %s battery_v=%.2f",
                 PollenConfig.BUILD, tuning.launcherVelocity(), tuning.spinupSeconds(), tuning.agitatorPower(),
-                tuning.backOffSeconds(), pidf.describe(), batteryVolts, PollenTurretHold.logValue(turret));
+                tuning.backOffSeconds(), pidf.describe(), batteryVolts);
     }
 
     /* Battery once a second (each reading is a message to the hub): lowest of the hubs. */
@@ -321,7 +326,11 @@ public class LauncherTestOpMode extends OpMode {
             launcherTargetNow = 0;
         }
         if (!launching) backOff.cancel();
-        launcher.setVelocity(launcherTargetNow);
+        PollenHiveHardware.driveLauncher(launcher, launcherTargetNow,
+                flywheelBrake.power(runTimer.seconds(), launcherTargetNow, launcherMeasuredVelocity));
+        String braked = flywheelBrake.note();
+        if (braked != null) RobotLog.ii("PollenLauncher", "%s", braked);
+        if (drainer != null) drainer.setPosition(PollenTeleOpTuning.autoDrainer(launcherTargetNow > 0)); // v63
 
         /*
          * When do we start feeding balls into the launcher? Whichever happens FIRST:

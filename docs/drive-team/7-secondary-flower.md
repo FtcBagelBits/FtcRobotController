@@ -58,8 +58,9 @@ lane, and park in the **INNER** slot. Show them the partner sheet.
 
 **3. On the Driver Hub**, pick **Emergency Secondary Shooter + Flower** (group 3 Emergency).
 
-**4. Press INIT. Then hands off.** If the robot gets bumped after INIT, START is refused
-(`Pinpoint is away from the INIT zero`): press STOP, then INIT again.
+**4. Press INIT. Then hands off.** The robot zeroes its
+position at INIT. If it gets moved afterwards, set it back in place and hold it still for a second: it
+zeroes itself again. START also takes wherever the robot sits as its start, so **place it exactly**.
 
 **5. Pick the alliance, every INIT.** Row 1: D-pad **LEFT = RED**, **RIGHT = BLUE**.
 
@@ -71,7 +72,7 @@ lane, and park in the **INNER** slot. Show them the partner sheet.
 | --- | --- |
 | Status | `READY` |
 | Row 1 Alliance | `RED scoring-side cell (tags 30-33)` or `BLUE audience-side cell (tags 38-41)` |
-| BUILD / RUN | `pollen-hive-v60` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v62` / `MATCH / LIVE` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
 | Hive cell behind robot | Our cell's name and **DOWN** (it starts down). Not `NO CAMERA`, and not UNKNOWN for long. |
 | Camera calibration | tilt and lens numbers (not `NOT CALIBRATED`) |
@@ -105,9 +106,9 @@ only if the coach says.** There is no Execution row: every auto always runs LIVE
 
 | You see | Do this |
 | --- | --- |
-| `BLOCKED: Choose alliance...` | Row 1: D-pad left (red) or right (blue). |
-| `...requires servo pollenDrainer` | Drainer servo unplugged or not configured. Fix, or **Emergency Odo Supporting Shooter**. |
-| `Pinpoint is away from the INIT zero` | Robot moved after INIT. STOP, INIT, hands off. |
+| `CHOOSE ALLIANCE...` | Row 1: D-pad left (red) or right (blue). |
+| `...requires servo pollenDrainer` | Drainer servo unplugged or not configured. It will shoot and park without the flower trip. Fix, or **Emergency Odo Supporting Shooter**. |
+| `MOVED since INIT` | Put the robot back in place, hold it still 1 s: `zeroed again`. |
 | Odometry not `READY` | STOP, INIT, robot still. Still bad: **Emergency Timed Supporting Shooter**. |
 | `NO CAMERA` / `NOT CALIBRATED`, or hive line stuck on `UNKNOWN` | **It will not shoot.** Check the Limelight USB (Hub blue port). Can't fix: **Emergency Odo Supporting Shooter** (shoots on a timer). |
 | `CHANGED` the coach didn't ask for | Circle. Ask a programmer before Square. |

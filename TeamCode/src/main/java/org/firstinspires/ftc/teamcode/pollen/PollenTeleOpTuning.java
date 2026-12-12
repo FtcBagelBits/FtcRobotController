@@ -6,14 +6,14 @@ package org.firstinspires.ftc.teamcode.pollen;
  * (PollenLauncherPidf), and optional drainer settings. Pure Java, no hardware calls. Defaults come
  * from the TeleOp's own constants and PollenConfig. */
 public final class PollenTeleOpTuning {
-    public enum Row { LAUNCHER, SPINUP, AGITATOR, DRIVE, DRAINER_UP, DRAINER_DOWN, DRAINER_STEP, AIM_LEFT,
+    public enum Row { LAUNCHER, SPINUP, AGITATOR, DRIVE, DRAINER_UP, DRAINER_DOWN, DRAINER_STEP, AIM_LEFT, INTAKE_AGITATOR,
         CIRCLE_FEED, CIRCLE_BASE, CIRCLE_SLOPE, CIRCLE_DISTANCE, LIGHT_NEAR, LIGHT_FAR,
         BACKOFF, LAUNCHER_P, LAUNCHER_F, F_COMP }
     /** PollenBot menu order (match 2): the rows a driver checks or might change first, then the rows
      * nobody changes at an event. The INIT screen lists them in this order too (rows()). */
     private static final Row[] POLLENBOT_MENU = { Row.LAUNCHER, Row.DRIVE, Row.AIM_LEFT,
             Row.CIRCLE_FEED, Row.CIRCLE_BASE, Row.CIRCLE_SLOPE, Row.CIRCLE_DISTANCE, Row.LIGHT_NEAR, Row.LIGHT_FAR,
-            Row.SPINUP, Row.AGITATOR, Row.BACKOFF, Row.LAUNCHER_P, Row.LAUNCHER_F, Row.F_COMP,
+            Row.SPINUP, Row.AGITATOR, Row.INTAKE_AGITATOR, Row.BACKOFF, Row.LAUNCHER_P, Row.LAUNCHER_F, Row.F_COMP,
             Row.DRAINER_UP, Row.DRAINER_DOWN, Row.DRAINER_STEP };
     /** Calibration Launcher: everything that changes a volley, so P, F and back-off can be A/B tested. */
     private static final Row[] LAUNCHER_MENU = { Row.LAUNCHER, Row.SPINUP, Row.AGITATOR, Row.BACKOFF,
@@ -42,12 +42,13 @@ public final class PollenTeleOpTuning {
     public static final class Snapshot {
         private final double launcher, spinup, agitator, drive, drainerUp, drainerDown, drainerStep, aimLeft;
         private final double circleFeed, circleBase, circleSlope, circleDistance;
-        private final double lightNear, lightFar, backOff, p, f;
+        private final double lightNear, lightFar, backOff, p, f, intakeAgitator;
         private final boolean fComp;
         private Snapshot(double launcher, double spinup, double agitator, double drive,
                 double drainerUp, double drainerDown, double drainerStep, double aimLeft,
                 double circleFeed, double circleBase, double circleSlope, double circleDistance,
-                double lightNear, double lightFar, double backOff, double p, double f, boolean fComp) {
+                double lightNear, double lightFar, double backOff, double p, double f, boolean fComp, double intakeAgitator) {
+            this.intakeAgitator = intakeAgitator;
             this.lightNear = lightNear; this.lightFar = lightFar; this.backOff = backOff;
             this.p = p; this.f = f; this.fComp = fComp;
             this.aimLeft = aimLeft;
@@ -67,7 +68,7 @@ public final class PollenTeleOpTuning {
     private double launcher, spinup, agitator, drive;
     private double drainerUp, drainerDown, drainerStep, aimLeft;
     private double circleFeed, circleBase, circleSlope, circleDistance;
-    private double lightNear, lightFar, backOff, p, f;
+    private double lightNear, lightFar, backOff, p, f, intakeAgitator;
     private boolean fComp;
     private final boolean drainerEnabled;
     /** The rows this menu shows, in screen order. */
@@ -110,6 +111,7 @@ public final class PollenTeleOpTuning {
         lightNear = remembered == null ? PollenShotLight.DEFAULT_NEAR_IN : remembered.lightNear;
         lightFar = remembered == null ? PollenShotLight.DEFAULT_FAR_IN : remembered.lightFar;
         backOff = remembered == null ? 0 : remembered.backOff;
+        intakeAgitator = remembered == null ? PollenConfig.AGITATOR_INTAKE_POWER : remembered.intakeAgitator;
         p = remembered == null ? PollenLauncherPidf.P : remembered.p;
         f = remembered == null ? PollenLauncherPidf.F : remembered.f;
         fComp = remembered != null && remembered.fComp;
@@ -136,6 +138,7 @@ public final class PollenTeleOpTuning {
                 circleFeed = PollenConfig.CIRCLE_FEED_SECONDS; circleBase = PollenConfig.CIRCLE_BASE_TPS;
                 circleSlope = PollenConfig.CIRCLE_TICKS_PER_IN; circleDistance = PollenConfig.CIRCLE_BASE_DISTANCE_IN;
                 lightNear = PollenShotLight.DEFAULT_NEAR_IN; lightFar = PollenShotLight.DEFAULT_FAR_IN;
+                intakeAgitator = PollenConfig.AGITATOR_INTAKE_POWER;
                 backOff = 0; p = PollenLauncherPidf.P; f = PollenLauncherPidf.F; fComp = false;
             }
         } else {
@@ -146,6 +149,7 @@ public final class PollenTeleOpTuning {
             if (sign != 0 && selected == Row.LAUNCHER) launcher = step(launcher, sign * LAUNCHER_STEP, MIN_LAUNCHER, MAX_LAUNCHER);
             if (sign != 0 && selected == Row.SPINUP) spinup = step(spinup, sign * SPINUP_STEP, MIN_SPINUP, MAX_SPINUP);
             if (sign != 0 && selected == Row.AGITATOR) agitator = step(agitator, sign * AGITATOR_STEP, MIN_AGITATOR, MAX_AGITATOR);
+            if (sign != 0 && selected == Row.INTAKE_AGITATOR) intakeAgitator = step(intakeAgitator, sign * AGITATOR_STEP, 0, PollenConfig.AGITATOR_INTAKE_MAX);
             if (sign != 0 && selected == Row.DRIVE) drive = step(drive, sign * DRIVE_STEP, MIN_DRIVE, MAX_DRIVE);
             if (sign != 0 && selected == Row.DRAINER_UP) drainerUp = step(drainerUp, sign * DRAINER_POSITION_INCREMENT, 0, 1);
             if (sign != 0 && selected == Row.DRAINER_DOWN) drainerDown = step(drainerDown, sign * DRAINER_POSITION_INCREMENT, 0, 1);
@@ -190,6 +194,19 @@ public final class PollenTeleOpTuning {
     }
 
     public double drainerStep() { return drainerStep; }
+    /** v63: fully up, the drainer blocks the shot. Whenever the launcher spins forward, lower it this
+     * share of the way from up to down. */
+    public static final double DRAINER_SHOOT_FRACTION = .20;
+    /** Where the servo goes: at least the shooting distance down while shooting, else where it was asked to be. */
+    public static double drainerPosition(double wanted, boolean shooting, double up, double down) {
+        if (!shooting) return wanted;
+        double shoot = up + DRAINER_SHOOT_FRACTION * (down - up);
+        return down < up ? Math.min(wanted, shoot) : Math.max(wanted, shoot);
+    }
+    /** The autos' version, with the default up and down positions. */
+    public static double autoDrainer(boolean shooting) {
+        return drainerPosition(DEFAULT_DRAINER_UP, shooting, DEFAULT_DRAINER_UP, DEFAULT_DRAINER_DOWN);
+    }
     /** Circle aims this many inches left of our hive cell's middle (negative = right). */
     public double aimTargetLeftIn() { return aimLeft; }
     public double launcherVelocity() { return launcher; }
@@ -218,6 +235,10 @@ public final class PollenTeleOpTuning {
     public double spinupSeconds() { return spinup; }
     /** Agitator power while feeding (R1 held past the spin-up). */
     public double agitatorPower() { return agitator; }
+    /** Agitator power at full right trigger while not feeding (v67). */
+    public double intakeAgitatorPower() { return intakeAgitator; }
+    /** The agitator while not feeding: slow inward with the trigger, full power outward to clear a jam. */
+    public double agitatorFromTrigger(double trigger) { return trigger > 0 ? trigger * intakeAgitator : trigger; }
     /** Multiplies all four wheel powers after the normal mecanum normalization. */
     public double driveScale() { return drive; }
     /** "Up to speed" means 96% of the target: about 1018 ticks/s for the TeleOp default 1060 (v58). */
@@ -236,7 +257,7 @@ public final class PollenTeleOpTuning {
                 && backOff == 0 && p == PollenLauncherPidf.P && f == PollenLauncherPidf.F && !fComp
                 && (!drainerEnabled || (lightNear == PollenShotLight.DEFAULT_NEAR_IN && lightFar == PollenShotLight.DEFAULT_FAR_IN))
                 && (!drainerEnabled || (drainerUp == DEFAULT_DRAINER_UP && drainerDown == DEFAULT_DRAINER_DOWN
-                && drainerStep == DEFAULT_DRAINER_STEP && aimLeft == PollenConfig.AIM_TARGET_LEFT_IN
+                && drainerStep == DEFAULT_DRAINER_STEP && intakeAgitator == PollenConfig.AGITATOR_INTAKE_POWER && aimLeft == PollenConfig.AIM_TARGET_LEFT_IN
                 && circleFeed == PollenConfig.CIRCLE_FEED_SECONDS && circleBase == PollenConfig.CIRCLE_BASE_TPS
                 && circleSlope == PollenConfig.CIRCLE_TICKS_PER_IN && circleDistance == PollenConfig.CIRCLE_BASE_DISTANCE_IN));
     }
@@ -245,6 +266,6 @@ public final class PollenTeleOpTuning {
     public boolean locked() { return locked; }
     public Snapshot snapshot() {
         return new Snapshot(launcher, spinup, agitator, drive, drainerUp, drainerDown, drainerStep, aimLeft,
-                circleFeed, circleBase, circleSlope, circleDistance, lightNear, lightFar, backOff, p, f, fComp);
+                circleFeed, circleBase, circleSlope, circleDistance, lightNear, lightFar, backOff, p, f, fComp, intakeAgitator);
     }
 }

@@ -73,8 +73,13 @@ public final class PollenHiveStore {
         Properties p = new Properties();
         try (InputStream in = new FileInputStream(f)) { p.load(in); }
         catch (IOException ex) { return "COULD NOT READ " + f + ": " + ex.getMessage(); }
+        String header = "";
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"))) { header = in.readLine(); }
+        catch (IOException ex) { /* no header: keep every saved row */ }
+        String old = PollenHiveSettings.dropOldLauncherSpeed(p, header);
         String skipped = values.load(p);
-        return skipped.isEmpty() ? "saved changes loaded" : "saved changes loaded; IGNORED unknown/invalid: " + skipped;
+        return "saved changes loaded" + (skipped.isEmpty() ? "" : "; IGNORED unknown/invalid: " + skipped)
+                + (old.isEmpty() ? "" : "; " + old);
     }
 
     /** Write only the rows that differ from their defaults (an empty file = all defaults). */
