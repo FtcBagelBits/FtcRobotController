@@ -49,7 +49,6 @@ lane, and park in the **INNER** slot. Show them the partner sheet.
 - **Red:** at the **scoring-end** wall. **Blue:** at the **audience** wall.
 - **Back flat on the wall**. The **front** (turret with the camera, and the intake) **faces the hive**.
 - **Between the flower and the center seam, same gap both sides: about 1 in (2.6 cm).**
-  Use a spacer gauge, then take it off the field.
 - Exactly **4 pollen** loaded. **Not touching the flower.** Not in the loading zone.
 - **Drainer up**, servo plugged in. **Fresh battery.**
 
@@ -72,9 +71,9 @@ zeroes itself again. START also takes wherever the robot sits as its start, so *
 | --- | --- |
 | Status | `READY` |
 | Row 1 Alliance | `RED scoring-side cell (tags 30-33)` or `BLUE audience-side cell (tags 38-41)` |
-| BUILD / RUN | `pollen-hive-v62` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v75` / `MATCH / LIVE` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
-| Hive cell behind robot | Our cell's name and **DOWN** (it starts down). Not `NO CAMERA`, and not UNKNOWN for long. |
+| Hive cell camera sees | Our cell's name and **DOWN** (it starts down). Not `NO CAMERA`, and not UNKNOWN for long. |
 | Camera calibration | tilt and lens numbers (not `NOT CALIBRATED`) |
 | Odometry | `READY` |
 
@@ -90,17 +89,18 @@ only if the coach says.** There is no Execution row: every auto always runs LIVE
 | --- | --- | --- |
 | 1 | Alliance (choose) | Which cell the camera watches. Every INIT. |
 | 2 | Launcher ticks/s (1060) | Flywheel speed, steps of 20. |
-| 3, 4 | Beta flower left-right / forward-back cycles (2, 1) | More gets more pollen out; about 1.4 / 1 s each. **Forward-back 0 = flower drain off:** after its shot the robot stays at the start until park time, then parks. The INIT Plan line says FLOWER DRAIN OFF. |
-| 5 | Match collection entry left cm (-34.06) | Lines the drainer up with the flower. Only with a programmer, after a miss. |
-| 6 | Match travel and park power (1.00) | Driving speed. |
-| 7, 8 | Beta first / second agitator feed s (3, 3) | Length of each volley. These are the Match values. |
-| 9 | Park by (working) s (29) | Target stop time from START while collecting, feeding or clearing. |
-| 10 | Clear-out s after volley (3) | Launcher + agitator keep running to empty the robot. 0 = off. |
-| 11 | Start delay s (0) | Not needed: it already waits for the tip. |
-| 12 | Park by (idle) s (27) | Earlier target when waiting. Limited to the working target. |
-| 13 | Park drive estimate s (3.47) | Time from shot spot to stopped. Recheck on this robot. |
+| 3, 4 | Launcher P / F (150 / 14.5) | Wheel speed control. Leave both at defaults unless testing. |
+| 5, 6 | Beta flower left-right / forward-back cycles (2, 2) | Two lateral and two cleanup cycles. Count actual pickups. **Forward-back 0 = flower drain off:** after its shot the robot stays at the start until park time, then parks. The INIT Plan line says FLOWER DRAIN OFF. |
+| 7 | Match collection entry left cm (-34.06) | Lines the drainer up with the flower. Only with a programmer, after a miss. |
+| 8 | Match travel and park power (1.00) | Driving speed. |
+| 9, 10 | Beta first / second agitator feed s (3, 3) | Length of each volley. These are the Match values. |
+| 11 | Park by (working) s (29) | Target stop time from START while collecting, feeding or clearing. |
+| 12 | Clear-out s after volley (3) | Launcher + agitator keep running to empty the robot. 0 = off. |
+| 13 | Start delay s (0) | Not needed: it already waits for the tip. |
+| 14 | Park by (idle) s (27) | Earlier target when waiting. Limited to the working target. |
+| 15 | Park drive estimate s (3.47) | Time from shot spot to stopped. Recheck on this robot. |
 
-**Leave later rows alone** unless tuning with a programmer. Check the park targets in INIT.
+Entry is 41.58 cm forward. The roller can run for 1 s into the return. Check the turret zip tie.
 
 ## If something is wrong
 

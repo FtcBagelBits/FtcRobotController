@@ -2,7 +2,7 @@
 
 Shared working instructions: [AGENTS.md](../AGENTS.md). Commands and desktop setup:
 [Desktop tools](DESKTOP_TOOLS.md). This reference describes the established Odo/TeleOp code;
-for the hive modes on `pollen-hive-ready`, also read [hive testing](POLLEN_HIVE_TESTING.md),
+for the hive modes on `meet_3_mods`, also read [hive testing](POLLEN_HIVE_TESTING.md),
 [benchmarking](POLLEN_HIVE_BENCHMARK.md) and [diagnostics](POLLEN_HIVE_DIAGNOSTICS.md).
 
 ## What this is
@@ -30,7 +30,7 @@ the *FIRST* Tech Challenge SDK (`FtcRobotController` **12.0**). The build produc
 | **Emergency Odo Supporting Shooter** | Waits 12 s for the partner, shoots, parks in the outer slot | Drive team, supporting fallback |
 | **PollenBot** (TeleOp) | Driving, intake, R1 shoots, L1 reverses the launcher | Drive team |
 | Emergency Odo Park | Drive straight only (no shot), measured with odometry | Testing, or the launcher is broken |
-| Calibration Angled Primary | **Experimental.** Emergency Odo Shoot + Park with an angled shot: two legs to a spot off the wall and to the side, turn the launcher toward the hive, shoot, turn back, park (on hold since v11: the robot now shoots straight from the wall; it still runs, back to the hive like every auto) | Programmers, until it has been tried on a field |
+| Calibration Angled Primary | **Experimental.** Emergency Odo Shoot + Park with an angled shot: two legs to a spot off the wall and to the side, turn the launcher toward the hive, shoot, turn back, park (on hold since v11: the robot now shoots straight from the wall; it still runs, front facing the hive) | Programmers, until it has been tried on a field |
 | Emergency Timed Shoot + Park / Emergency Timed Supporting Shooter / Emergency Timed Park | The same three jobs with timed driving (no odometry) | **Emergency only:** a match where the Pinpoint is not working |
 | Calibration Odometry | Pinpoint wiring and settings test ([docs/ODOMETRY_BASELINE_TEST.md](ODOMETRY_BASELINE_TEST.md)) | Programmers |
 | Calibration Pedro Pathing | Pedro pose on the Panels dashboard, plus a short test path (A also spins Lox's `flywheel` if the robot has one) | Programmers |
@@ -41,11 +41,11 @@ robots' code (DECODE 2025-26). They share some hardware names but nothing else w
 them alone unless asked. `TeamCode/.../teamcode/readme.md` is the student-facing list of what's live.
 
 Every Pollen and Odo mode shows a build id on the INIT screen (`PollenConfig.BUILD`, currently
-`pollen-hive-v34` on this branch). **Bump it whenever behavior changes**, so the drive team can confirm which code is installed.
+`pollen-hive-v75` on this branch). **Bump it whenever behavior changes**, so the drive team can confirm which code is installed.
 
 **Which way the robot faces.** Since `pollen-hive-v58` (Dec 11 2026) the robot shoots out of its
-FRONT: a turret held at a fixed forward position (`PollenTurretHold`), with the Limelight on top of it
-and the intake on the same end. Every autonomous starts with the robot's back against the end wall and
+FRONT: a turret zip-tied forward, with the Limelight on top of it
+and the intake on the same end. Every full hive route starts with the robot's back against the end wall and
 its front to the hive (`PollenFacing.START_BACK_TO_HIVE = false`). From `pollen-odo-v11` to v57 the
 launcher shot out of the back and the robot started front to the wall (`true`). Because the intake now
 faces the hive at the start, the hive autos turn around in place before collecting and again after
@@ -57,7 +57,7 @@ pose through `PollenFacing.routePose` and its output through `PollenFacing.wheel
 way: a new autonomous OpMode must use both, and nothing else should flip signs. TeleOp, Calibration Launcher,
 Calibration Odometry and Calibration Pedro Pathing are unaffected.
 
-## Hive modes on pollen-hive-ready
+## Hive modes on meet_3_mods
 
 | Driver Hub name | Purpose |
 | --- | --- |
@@ -65,15 +65,16 @@ Calibration Odometry and Calibration Pedro Pathing are unaffected.
 | Calibration Hive Pipeline Benchmark | Camera-only pipeline comparison with recorded results |
 | Calibration Primary Shot Only / Calibration Secondary Shot Only | Isolated stationary shooting tests |
 | Calibration Garden + Return | Isolated collection route and return |
-| Primary Shooter + Garden / Secondary Shooter + Flower | Hive-aware autonomous modes; use the testing guide before running |
+| Emergency Primary Shooter + Garden / Emergency Secondary Shooter + Flower | Hive-aware autonomous modes; use the testing guide before running |
 | Beta Primary Shooter - Hero | Primary garden route with independent INIT settings |
-| Beta Primary Shooter - Angled Left | Primary garden route from an angled shot spot, own settings file `primary-angled`, rows `shotLeftIn`/`shotAwayIn`, aim from `PollenFieldGeometry.aimDegrees` (`PollenHiveRoute.angled`) |
+| Secondary Shooter - Angled | Match, `secondary-angled`. Confirm UP after settling, then use the end flower when time allows. |
+| Primary Shooter - Angled Left | Primary garden route from an angled shot spot, own settings file `primary-angled`, rows `shotLeftIn`/`shotAwayIn`, aim from `PollenFieldGeometry.aimDegrees` (`PollenHiveRoute.angled`) |
 | PollenBot Circle shot (v55) | Circle aims (`PollenHiveAim`), sets the launcher by distance and feeds (`PollenCircleShot`); when the camera cannot see our cell it aims and measures by odometry from where the camera last saw it (`PollenHiveAnchor`, AIM rows `source=ANCHOR`). AIM rows `SHOT_START`/`SHOT_SPEED`/`SHOT_FEED`/`SHOT_DONE`/`SHOT_CANCEL` record each shot. INIT rows **Circle feed s** (0 = aim only), **Circle base ticks/s**, **Circle ticks/s per in farther**, **Circle base distance in** |
 | Calibration Hive Aim | PollenBot TeleOp started at the primary start; Circle aims by camera (D-pad left) or odometry (D-pad right); AIM rows compare both (`PollenAimCalibration`, `PollenHiveAim`). Its screen also shows the **Camera sideways correction** that would center the cell: with the robot carefully centered at the primary start, put that number in the camera row (default 0 since v38; 2.62 before the camera was straightened) |
 | Beta Primary Shooter - Fast | Primary garden route, own settings file `primary-fast`, closer garden entry, 2.5 s feeds, one return nudge (`PollenHiveRoute.fast`) |
 | Beta Primary - Angled Garden | v75. Enters at 11 degrees toward the side wall and straightens at the end wall. One square retry if blocked and time permits. Own file `primary-garden-angled`. Until saved, inherits `primary-angled` settings except pickup rows. |
 | Beta Primary - Side Flower | v75. Uses the secondary flower sequence rotated to the side wall with approach travel limits (`PollenHiveRoute.Pickup.SIDE_FLOWER`). Needs the drainer servo. Own file `primary-side-flower`, first settings as above. |
-| Beta Secondary Shooter - Out of the Way | Shoot, wait in the scoring-end/side-wall corner (phases ROOM, WAIT), then park with the configured margin |
+| Beta Secondary Shooter - Out of the Way | Shoot, wait in the starting-end/side-wall corner (phases ROOM, WAIT), then park with the configured margin |
 
 The two angled match autos use `PollenHiveAuto`. Primary shoots first and checks for UP
 before the return volley. Secondary checks for UP after settling for its first volley and can shoot on
@@ -94,8 +95,8 @@ These must match the active configuration on the Control Hub. A typo compiles fi
 | `intake`, `agitator` | Feed motors | |
 | `limelight` | Limelight 3A camera | Used by the hive modes; configured in `PollenHiveCamera` and the benchmark |
 | `odometry` | goBILDA Pinpoint, on I2C | Name set in `pedroPathing/Constants`. The forward-rolling pod goes in the **X** port |
-| `pollenDrainer` | Drainer servo, Control Hub **servo port 0** | PollenBot, flower collection and the secondary autos; other autos hold it up |
-| `turret` | Turret (Motor, Continuous Rotation Servo or Servo); now a Servo on Control Hub **servo port 1** | v58: every match mode, PollenBot and Calibration Launcher hold it at `PollenConfig.TURRET_FORWARD_POSITION` (0.50, WIDE range, a guess) through `PollenTurretHold`; optional. Only `Calibration Turret` moves it |
+| `pollenDrainer` | Drainer servo, Control Hub **servo port 0** | PollenBot, flower collection and the secondary autos; shooting can command partial clearance |
+| `turret` | Mechanically fixed forward | No active control. Calibration Turret disabled. |
 
 Ports are set in the hub's robot configuration (Driver Hub, Configure Robot), not in code: the code
 finds each device by name. Configuration `BOB` on 2026-12-10 had the ports above.
@@ -171,13 +172,13 @@ its commanded position by the selected step per press; A toggles between the sel
 Lowering the drainer commands full inward intake. Small position adjustments keep the last
 state until a nudge reaches or passes the opposite preset. The driver strafes with the left stick.
 Raising the drainer (Cross, or Square since v44) returns intake control to the triggers and enables L1 launcher reversal.
-Manual inward agitation follows the trigger up to 0.50. R1 shooting uses the configured feed power.
+Manual inward agitation peaks at 0.25 by default (adjustable up to 0.50). R1 shooting uses the configured feed power.
 
 The INIT menu adds Drainer up position (default 0.45), Drainer down position (0.02),
 and Drainer step (0.01). D-pad Up/Down selects a row; Left/Right edits up/down by 0.01
 and step by 0.002 per tap. Positions stay within 0–1; step stays within 0.002–1.
 Triangle restores defaults, settings are remembered until app restart, and START locks
-settings and commands the selected up position. The servo does not move during INIT. INIT tuning and
+settings and commands the selected up position. The servo does not move during INIT.
 Since v39 PollenBot has no rehearsal markers: L1 is the unjam button (Square before v39); Square raises the drainer (v44); Triangle does nothing after START.
 
 The separate `Calibration Drainer Servo` OpMode moves only the servo for calibration. It uses the same hardware name
@@ -185,12 +186,13 @@ and controls, with the same three INIT settings, defaults and increments as Poll
 menu contains only the drainer rows. Settings are remembered separately for each OpMode
 until the app restarts. The test's up/initial default is now 0.45 (previously 0.60).
 
-Flower collection practice and the main beta secondary in LIVE require `pollenDrainer`. They lower
-it during the flower process with full inward intake and raise it at the end, on fault, or at STOP.
-The remaining match autos hold the drainer UP (0.45) when it is mapped.
-See [collection practice](POLLEN_COLLECTION_PRACTICE.md) for both isolated pickup routines.
+Cross toggles full intake with the drainer. During shooting an up request moves 20% down to clear the shot (0.364 by default). Check `PollenServoWatch` and `DRAINER` events for command and total servo current. Full flower runs disable pickup when the servo is missing at START. Isolated Flower Drain needs it. See [collection practice](POLLEN_COLLECTION_PRACTICE.md).
 
-## Calibration Turret (test/TurretTest.java)
+`PollenFlywheelBrake` can brake after 1.5 s. `PollenJamClear` can reverse intake and agitator together in collection autos. See [diagnostics](POLLEN_HIVE_DIAGNOSTICS.md).
+
+## Calibration Turret (disabled)
+
+**Historical test reference only. The turret is zip-tied. Keep this OpMode disabled.**
 
 Turns one turret left and right and uses no other hardware, so it can run with only the turret
 plugged into the Control Hub. It looks up the configuration name `turret` as a Motor, then a

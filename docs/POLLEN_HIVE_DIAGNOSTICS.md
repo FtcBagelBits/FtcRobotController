@@ -1,6 +1,15 @@
 **Current hardware tests run LIVE.** The DRY and DRIVE procedures below describe older builds.
 For the current motor permissions and test order, use the [hive testing guide](POLLEN_HIVE_TESTING.md#fast-motor-testing-loop).
 
+# Meet 3 diagnostics • pollen-hive-v75
+
+- Inspect WARNING lines and the final load before changing a route. The primary preload skips UP. On secondary, time the first UP check from settling at the spot. The return skips the camera.
+- For stalled collection, look for jam reversal. Each encoder must first show motion. At commands of at least 0.50, a reading under 300 ticks/s for 0.35 s can trigger 0.30 s of reverse at 0.75 on both motors. Three consecutive attempts give the stuck motor a 1 s rest. A quiet log cannot prove a clear path.
+- For Angled Garden look for GARDEN_RETRY. For Side Flower compare insertion_cm or the warning distance to 12–33 cm. See [the beta checks](drive-team/11-beta-pickups.md).
+- Check for a pause with missing Pinpoint data, a recovered leg, or an early park. Watch the drainer clearance during shooting. For stationary tests use [pit tests](drive-team/13-pit-tests.md).
+
+## Earlier investigations and dated test procedures
+
 # v33 clear-out after each volley
 
 Balls were left in the robot after the first volley, and collecting more then overloaded it. In the

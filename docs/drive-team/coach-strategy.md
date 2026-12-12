@@ -44,7 +44,7 @@ With zero to three in the cell, three that stay still beat a park. Recount after
 | Ask | Agree out loud |
 | --- | --- |
 | “Can you tip the starting cell? When?” | Reliable opening tip by partner → we can run **Secondary**, OUTER park. Otherwise agree on **Primary**, INNER park. |
-| “Which lane stays clear?” | Primary uses the garden. Secondary gets pollen from the flower. Keep loose balls away from the shot spots. Leave room for both turns and both parks. |
+| “Which lane stays clear?” | Primary uses the garden. Secondary gets pollen from the flower. Leave room for both turns and both parks. |
 | “What if the first volley misses?” | Primary can retry on return if its cell stays UP. Secondary waits for the flip. If it never comes, expect four aboard for TeleOp. |
 | “Who parks if only one is needed?” | Name a robot now. Reconfirm after AUTO. Agree who takes the last shot if both can score. |
 
@@ -67,7 +67,7 @@ With zero to three in the cell, three that stay still beat a park. Recount after
 ## Handoff and TeleOp
 
 - **Eight-second break.** No powered motion. INIT only if verified still. Wait for the TeleOp signal before START. Call **“LOAD __ / UP SIDE __ / SWARM NEEDS __.”**
-- **Unknown load means full.** Move clear of loose balls and shoot first. The roller runs during feed. Empty before collecting. Use the drainer only for bottom pickup. Square lifts it.
+- **Unknown load means full.** Shoot first. Empty before collecting. Use the drainer only for bottom pickup. Square lifts it.
 - **Four maximum.** If a fifth slips in, release R1 and R2, lift with Square, cancel Circle with L1 if active and reverse the intake with L2 promptly. Let hive spills hit the floor.
 - Count alliance tips and pieces that stay in our UP cell. Reset after a completed tip. Ask an observer to record times and misses. The coach keeps watching the field.
 

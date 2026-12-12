@@ -1,6 +1,6 @@
 # Pollen autos with odometry
 
-Three autonomous OpModes, in the group **Pollen Odometry**, do the same jobs as the timed
+Three autonomous OpModes, in the group **3 Emergency**, do the same jobs as the timed
 ones, but drive each leg to a **measured** end point with the Pinpoint instead of driving
 for a guessed time:
 
@@ -32,7 +32,7 @@ The legacy Odo modes ran every match at the 2026-11-07 meet and now appear under
   farther than its model predicted. As real distances they would stop B about 19 in short and C about 8 in
   short of the planned park spot. The plan is the route `tools/check-pollen-field-routes.py`
   checks against the field CAD:
-  - B default (Triangle): legs 10 cm @ 0, 63.5 cm @ +90, 217.5 cm @ +12.3.
+  - B default (Triangle): legs 10 cm @ 0, 70.46 cm @ +90, 217.5 cm @ +12.3.
   - C: legs 20.3 cm @ 0, 118.0 cm @ -81.85.
   - Circle and Square do nothing (the Circle leave-the-wall fallback was removed in `pollen-odo-v6`).
 - **The Calibration row is now "Wall square first (0=off, 1=on)"** for B and C, and is on by default.
@@ -43,32 +43,15 @@ The legacy Odo modes ran every match at the 2026-11-07 meet and now appear under
   and brakes on approach. It does cost stopping distance, which is what the controller below handles.
 - **No end hold for B and C.** A leg only ends when the robot has stopped within 0.5 in of its end point.
 
-## Which way the robot faces (since `pollen-odo-v11`)
+## Which way the robot faces
 
-The topspin launcher shoots out of the robot's **back**. So every autonomous mode starts with the
-robot's **front flat against the end wall and its back (launcher) to the hive**, in the same spot
-as before. The routes did not change: the robot drives the same legs to the same parking spots,
-**backward** (launcher end first).
-
-In the code every route is still written as if the robot faced the hive ("route directions"):
-forward = toward the hive, +angle = left as seen from the start looking at the hive. The INIT
-menus, leg end points (`ends ... in fwd, ... in left`), the time budget, the field-route checker
-and the robot log's `x=`/`y=` all use route directions. `PollenFacing` turns them around in
-exactly two places in each OpMode: the Pinpoint pose (x and y change sign, heading does not) and
-the drive powers (forward and strafe change sign, turn does not). Turning the robot around does
-not change which way it spins, so turns and the angled mode's aim angle are unchanged. The log's
-START line says `facing=back-to-hive`. `PollenFacing.START_BACK_TO_HIVE = false` puts it back.
-
-What changes on the robot: the wall square pushes with the **front**, and the first leg pulls the
-robot away from the wall backward. If the launcher is not centered left/right on the robot, the
-shot lands on the other side of the cell center than it used to (the robot is turned around); the
-C placement (6.9 cm toward the midline) assumed a centered launcher.
+The v75 robot starts back flat against the end wall, front toward the hive. The fixed turret and intake face forward. Forward is toward the hive and positive angles are left. The log shows `facing=front-to-hive`. `PollenFacing.START_BACK_TO_HIVE = false` keeps the route and robot axes aligned. Earlier rear-launcher builds reversed both translation axes.
 
 ## Wall squaring (B and C)
 
-The robot starts with its front against the end wall. At the very start it drives forward into that
-wall at 0.30 power for 0.35 s. The wall stops it, and if one front corner was touching first, the push
-turns the robot until its front is flat against the wall. Then the odometry is zeroed there, so
+The robot starts with its back against the end wall. At the very start it drives backward into that
+wall at 0.30 power for 0.35 s. The wall stops it, and if one rear corner was touching first, the push
+turns the robot until its back is flat against the wall. Then the odometry is zeroed there, so
 "straight away from the wall" means square to it. Every leg is measured from that point.
 
 Why at the start and not just before the first leg: it squares the shot as well as the route. For C it
@@ -140,7 +123,7 @@ only a little. If C hits the hard stop on the field, take 0.5 s off its feed tim
 
 `Calibration Angled Primary` (group **Pollen Experimental**, `PollenAngledPrimaryShooter`) is Odo ROBOT
 Shoot + Park with the shot taken from an angle. **It has not been run on the robot.** Same start
-(front flat on the end wall, back to the hive, lined up with the hive cell that starts up) and same parking slot.
+(back flat on the end wall, front to the hive, lined up with the hive cell that starts up) and same parking slot.
 
 | Step | What it does |
 |---|---|
@@ -155,7 +138,7 @@ Shoot + Park with the shot taken from an angle. **It has not been run on the rob
 - **The spot is the team's assumption** (strategy canvas, 2026-11-08), not a tested position, and
   the aim angle is plain geometry from the field CAD. Nothing looks at the hive. Expect to change
   Leg 1, Leg 2, the Aim angle and the Launcher ticks/s rows after the first shots; the launcher
-  speed is still the wall shot's 1180.
+  speed is still the wall shot's 1060.
 - **The turn is close to the wall.** For an 18 x 18 in robot the nearest corner passes 1.4 in from
   the end wall while turning. INIT shows this gap on the AT THE SHOOTING SPOT line and refuses an
   edit that brings it under 0.5 in. Anything that sticks out past 18 in is not counted. For the

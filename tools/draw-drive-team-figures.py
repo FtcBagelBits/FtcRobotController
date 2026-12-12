@@ -81,7 +81,7 @@ def hive_route_picture(tag, name):
             ax.plot(xs, zs, color=color, lw=3, ls='--' if dashed else '-', marker='o', ms=4, zorder=7)
         if tag in ('PA', 'SA'):
             spot = out[1] if tag == 'PA' else out[2]
-            cell = (hx, CELL_OPENING_Z if tag == 'PA' else -CELL_OPENING_Z)
+            cell = (hx + (-2 if tag == 'PA' else 2), CELL_OPENING_Z if tag == 'PA' else -CELL_OPENING_Z)
             (sx, sz), (cx, cz) = rot(spot, blue), rot(cell, blue)
             ax.plot([sx, cx], [sz, cz], color='#111', lw=1.6, ls=':', zorder=8)
             ax.plot([sx], [sz], marker='*', ms=14, color='#111', zorder=9)
@@ -136,7 +136,7 @@ def placement_picture(tag, name, title):
     ax.plot([0, 0], [zlo, zhi], color='#555', lw=1.6, ls='--', zorder=2)
     ax.text(.8, wall + away * 36, 'center seam\n(alliance midline)', fontsize=13.6, color='#333', va='center')
     ax.plot([xmin, xmax], [wall, wall], color='#222', lw=6, zorder=8)
-    ax.text(xmin + 1, wall - away * 2.6, 'FIELD WALL (the robot faces it)', fontsize=14.4, weight='bold', va='center')
+    ax.text(xmin + 1, wall - away * 2.6, 'FIELD WALL (back flush)', fontsize=14.4, weight='bold', va='center')
     for f in FLOWERS:
         if f[1] < xmin or f[0] > xmax or max(f[2], f[3]) < zlo or min(f[2], f[3]) > zhi:
             continue
@@ -156,12 +156,12 @@ def placement_picture(tag, name, title):
         gap(ax, x + R, 0, z, '1 in\n(2.5 cm)', (2.0, wall + away * 20), 'left')
         # The turret (camera on top) is taken to sit where the launcher was, left of the robot's center: on the hive's center line.
         ax.plot([hx], [z + away * R], marker='o', ms=12, mfc='#f2b134', mec='#111', zorder=9)
-        ax.text(xmin + 1, wall + away * 30, '1 in from the center seam\n(spacer gauge): the turret\nis then on the hive center.',
+        ax.text(xmin + 1, wall + away * 30, 'Leave 1 in to the seam\nto center the launcher\non the hive.',
                 fontsize=14.4, weight='bold', va='center')
     else:
         gap(ax, -20.058, x - R, wall + away * 4, 'about 1 in', (xmin + 1, wall + away * 16), 'left')
         gap(ax, x + R, 0, wall + away * 4, 'about 1 in', (2.0, wall + away * 16), 'left')
-        ax.text(xmin + 1, wall + away * 32, 'Equal gaps, about 1 in (2.6 cm).\nIt is tight: use a spacer gauge,\nthen take it away.', fontsize=14.4, weight='bold', va='center')
+        ax.text(xmin + 1, wall + away * 32, 'Leave equal gaps of about\n1 in (2.6 cm) on both sides.', fontsize=14.4, weight='bold', va='center')
     ax.set_xlim(xmin, xmax); ax.set_ylim(zlo, zhi); ax.set_aspect('equal'); ax.axis('off')
     ax.invert_yaxis()
     save(fig, name)

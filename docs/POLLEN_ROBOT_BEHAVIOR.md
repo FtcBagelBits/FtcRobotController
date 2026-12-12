@@ -5,6 +5,8 @@ kept apart from what the code only predicts. Field geometry is in
 [POLLEN_FIELD_LAYOUT.md](POLLEN_FIELD_LAYOUT.md); how the drive models are
 built from these numbers is in [POLLEN_MAT_CALIBRATION.md](POLLEN_MAT_CALIBRATION.md).
 
+**Historical measurements.** Re-establish them on v75 using the [baseline sheet](drive-team/baseline.md).
+
 As of build `pollen-mat-v9` (October 24, 2026), **only two autonomous settings
 have run successfully on the robot: A's defaults and B's Triangle defaults.**
 Every other route, the MAT_TRIAL drive model and the TeleOp INIT menu are
@@ -88,12 +90,12 @@ same. Code: `PollenDriveCalibration.move()`.
 
 | Setting | Auto (B and C) | TeleOp | Measured? |
 | --- | --- | --- | --- |
-| Launcher target | 1180 ticks/s (INIT row; 1250 before `pollen-odo-v2`) | 1180 ticks/s (INIT menu) | Used in matches; exit speed not measured |
+| Launcher target | 1060 ticks/s | R1 1040 ticks/s | v75 code defaults. Confirm on the robot. |
 | Feed starts | B: at 96% of target or after the Spin-up row (3 s), whichever is first (since `pollen-odo-v10`; before that, after the Spin-up row only). C: after the Spin-up row, whatever the measured speed | at 96% of target or 3 s after R1, whichever is first | 3 s is team-measured; auto feeding on speed not yet run on the robot |
-| Feed power | intake + agitator 0.50 | trigger, +0.50 while firing | Code |
+| Feed power | agitator 1.00 | trigger, +0.50 while firing | Code |
 | Feed duration | B 10 s, C 7.5 s | while R1 held | Pollen per second not measured |
 
-### Circle shot speed by distance (TeleOp, `pollen-hive-v55`, not field-tested)
+### Circle shot speed by distance (v75, verify on the field)
 
 Circle aims, sets the launcher to `base + ticks-per-inch x (camera distance - base distance)` (slower
 when closer than the base distance, faster when farther, kept between 900 and 1600), and feeds for 3 s (`PollenCircleShot`). Distance is the Limelight's
@@ -102,8 +104,8 @@ saw the cell (`PollenHiveAnchor`). What each default rests on:
 
 | Row | Default | Evidence |
 | --- | --- | --- |
-| Circle base ticks/s | 1140 | Scored from both Beta angled spots in meet 2 (drive team) |
-| Circle base distance in | 40 | Beta spots are 39.0 in from the launcher to the aim point (field geometry); 2026-11-19 Calibration Hive Aim runs: camera 0.5-1 in above geometry at that range, 4 tags |
+| Circle base ticks/s | 1040 | R1 speed, recheck after the rebuild |
+| Circle base distance in | 50 | Reference distance for R1 |
 | Circle ticks/s per in farther | 8 | **Guess** between ~14 (drag-free shot, speed ~ square root of distance) and ~4 (1180 scored from the wall start, camera ~50 in) |
 | Launcher forward of center (code) | 7 in | **Estimate**; only used for the odometry fallback |
 
@@ -114,12 +116,8 @@ recordings have no ball counts, so no log so far says which speed scores from wh
 
 **Calibrating the slope** (a practice field, full battery, PollenBot TeleOp, default rows):
 
-1. From the Beta primary spot (about 40 in on the **Circle shot** line), tap Circle 3 times with 4 balls.
-   If shots are long or short there, change **Circle base ticks/s** by 20 and repeat.
-2. Back up to about 55 in and repeat. Long: lower **Circle ticks/s per in farther** by 2. Short: raise it.
-3. Check at about 70 in, and close in at about 30 in (the same slope takes speed off there; if close
-   shots go long or short while 40 in is right, the slope differs on the two sides: tell a programmer). Record each run: distance shown, source (camera/odometry), speed, balls scored.
-4. Give the programmers the final rows; they become the defaults in `PollenConfig.CIRCLE_*`.
+1. Start at a camera distance of 50 in. Count hits over three four-ball volleys. Compare R1 to Circle.
+2. Check nearer and farther from the same heading. Tune the base at 50 in before changing the slope. The initial aim offset is 2 in left.
 
 Since `pollen-hive-v56` the recording does the bookkeeping: the driver marks balls scored after
 each shot (D-pad RIGHT per ball, LEFT = miss or one fewer), and after the download
@@ -139,11 +137,10 @@ PS4/PS5-style controllers have the light; others ignore it. Set the range from t
 
 ### Launcher gains (PIDF) and battery correction (`pollen-hive-v56`)
 
-Every launcher OpMode now reads its gains from `PollenLauncherPidf` (P 40, I 0, D 0, F 12.5: the
-StarterBot gains every measured spin-up and speed in this file was taken with). TeleOp and
+Pollen launcher modes use `PollenLauncherPidf` (P 150, I 0, D 0, F 14.5). Earlier measurements used P 40 and F 12.5. TeleOp and
 Calibration Launcher have INIT rows for P (steps of 5), F (steps of 0.5) and **F follows battery**
 (OFF by default): F x 12.5 V / battery, at most x1.35 either way, re-sent to the hub at most once a
-second and only when it moves 2%. The autos always use the shared numbers. For reference only, the
+second and only when it moves 2%. Hive INIT also exposes P and F. For reference only, the
 older `lox/` launcher (a different robot) was tuned to P 265, F 14.098 with a flywheel tuner.
 
 What the logs show so far (`docs/research/cycle-time.md`): the wheel drops to 81-92% of target per

@@ -7,13 +7,13 @@ Treat every previous timing and shot setting as unverified after the rebuild. Ph
 ## 1 • Check the hardware and field references
 
 - [ ] **Drive and position.** Check motor directions, Pinpoint READY, measured straight and sideways distance, heading after a turn, drift at rest and actual corner clearance in a 180° turn.
-- [ ] **Turret and camera.** Verify forward hold, center offset, lens height and tilt. At both shot spots, check the correct tags, UP, DOWN and no-view behavior. Check the saved alliance before Circle.
+- [ ] **Turret and camera.** Check the forward zip tie, center offset, lens height and tilt. At both shot spots, check the correct tags, UP, DOWN and no-view behavior. Check the saved alliance before Circle.
 - [ ] **Mechanisms.** Verify drainer up/down, inward roller, reverse and agitator. Check TeleOp INIT for movement. Wait for the TeleOp signal to START. Check the stop response.
 - [ ] **Placement.** Verify the back against the wall and turret facing the hive. Measure gaps and check the intake, turret and other hardware fit the turning footprint.
 
 ## 2 • Prove the exits first
 
-Run a single load with an empty pickup lane. Count four exits, including any during the turn. If any stay, resolve it before adding pickup pollen. Time from the first feed command to first and last exit using video and the log. The 1060 ticks/s default is a trial value.
+Run a single load with an empty pickup lane. Count four exits, including any during the turn. If any stay, resolve it before adding pickup pollen. Time from the first feed command to first and last exit using video and the log. Trial speeds are 1060 in AUTO and 1040 for R1. Circle starts at 1040 at 50 in.
 
 | Spot | Speed | Out / 4 | Hits / 4 | First / last exit (s) | Miss direction / jam |
 | --- | --- | --- | --- | --- | --- |

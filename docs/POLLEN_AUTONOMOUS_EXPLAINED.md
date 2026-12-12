@@ -1,5 +1,6 @@
-# How Pollen autonomous works
+# How the Emergency Timed autos work
 
+See [hive testing](POLLEN_HIVE_TESTING.md) for Match and Beta. These A, B and C examples use the timed fallback controller.
 Pollen has three timed autonomous modes. A drives forward after a delay. B
 shoots while stationary, optionally moves left to clear the hive frame, then
 travels toward parking. C lets a partner shoot first, shoots from an opposite
@@ -100,8 +101,7 @@ Explicitly selecting feed=0 removes the shooting slot instead. Each of the three
 legs has its own distance and angle row; a zero-cm leg is skipped and the others
 still run. All three must be zero for a stationary shooting test.
 
-Mechanism commands are applied before drive commands, so launcher, intake and
-agitator receive zero before departure. Invalid/backwards time, a long pause
+The roller can run throughout departure. The agitator stops after feeding and the flywheel can brake during travel. Invalid/backwards time, a long pause
 while driving, STOP, the independent deadline and runtime
 hardware errors stop outputs.
 Electrical/mechanical stopping is not guaranteed merely by issuing commands.

@@ -1,19 +1,8 @@
 # Pollen autonomous code
 
-Experimental hive-gated modes and garden collection: [testing guide](../../../../../../../../../docs/POLLEN_HIVE_TESTING.md). Existing match modes retain their behavior. Camera INIT edits, labeled UP/DOWN checks, candidate validation and automatic session reports support faster practice. Isolated primary/secondary shot tests never drive; garden-return never runs launcher/agitator. The hive modes find our cell from the AprilTag IDs behind the robot (Side AUTO, or forced RED/BLUE) and read UP/DOWN from the tags' height. Every hive number and its default is in `PollenHiveSettings`; INIT changes are flagged CHANGED, saved on the Hub with Square, and promoted to defaults with `tools/hive-promote-defaults.py`.
+**pollen-hive-v75**. [Drive team menu](../../../../../../../../../docs/drive-team/README.md) · [Hive testing](../../../../../../../../../docs/POLLEN_HIVE_TESTING.md). The Match choices are Primary Shooter - Angled Left and Secondary Shooter - Angled. Five Beta Test alternatives cover Angled Garden, Side Flower, Hero, Fast and Out of the Way.
 
-Build identifier: **pollen-hive-v10** (`PollenConfig.BUILD`). The match autos are the odometry
-ones (below). Three timed OpModes are kept for **emergencies only** (a match where the Pinpoint
-is not working), in the group *3 Emergency*: `Emergency Timed Park`,
-`Emergency Timed Shoot + Park`, and `Emergency Timed Supporting Shooter` (before `pollen-odo-v9`
-they were named `Pollen ROBOT Park`, `Pollen ROBOT Shoot + Park` and
-`Pollen Supporting Shooter Auto`). The PollenBot TeleOp itself
-(`../BioBuzzStarterbotOpMode.java`, outside this package) uses `PollenTeleOpTuning`
-for its INIT launcher-speed and drive-power menu and shows the same build id.
-
-**Odometry versions** (group *1 Match*): `Emergency Odo Park`, `Odo ROBOT Shoot + Park`,
-`Odo Supporting Shooter Auto` do the same jobs, driving each leg to a measured end point. See
-[docs/POLLEN_ODOMETRY_AUTOS.md](../../../../../../../../../docs/POLLEN_ODOMETRY_AUTOS.md).
+Start with `PollenHiveOpMode` for INIT and hardware, `PollenHiveRoute` for row order and waypoints, `PollenHiveAuto` for timing and `PollenCollectionSequence` for pickups. Use `PollenConfig` and `PollenHiveSettings` for defaults. Camera gates require confirmed UP after settling. PollenBot TeleOp is in `../BioBuzzStarterbotOpMode.java`.
 
 ## Where to start reading
 
@@ -54,16 +43,16 @@ The experimental profiles/routes are not validated robot settings.
 | PollenShootTuning | B/C menus (launcher, feed, power, three legs' cm/angle), defaults, field presets, budget and route construction |
 | PollenDriveCalibration | Unchanged baseline; opt-in B / default C mat trial; A forward estimate |
 | PollenFieldGeometry | Nominal CAD-derived start/parking coordinates and preset displacements; the assumed angled shooting spot and its aim angle |
-| PollenFeedRule | The one feed rule (up to speed, or the spin-up time is over), used by TeleOp, Calibration Launcher and every autonomous shot |
+| PollenFeedRule | Speed or timer for R1 and primary fallback. Supporting fallback is timed. Hive modes use PollenHiveAuto |
 | PollenAngledPrimaryShooter | EXPERIMENTAL registered wrapper: B with odometry and `angledShot()` on |
-| PollenFacing | Which way the robot starts: `START_BACK_TO_HIVE` (true since `pollen-odo-v11`: front on the end wall, back/launcher to the hive). Routes are written as if facing the hive; `routePose()` turns the odometry pose around and `wheelPowers()` turns the drive powers around. Used by every autonomous OpMode, nothing else |
+| PollenFacing | START_BACK_TO_HIVE is false. Back on end wall, fixed front turret and camera toward hive. Keep routePose and wheelPowers as the transform boundary. |
 | PollenSequence | Hardware-free step runner. Five kinds of step (`Kind`: DRIVE, SHOOT, MOVE, TURN, ZERO_ODOMETRY), one short method each (`driveStep`, `shootStep`, `moveStep`, `turnStep`, `zeroOdometryStep`); stall/STOP/deadline checks; mixer |
 | PollenOdometryDrive | Odometry legs: drive-to-point controller (`command()` returns a `Command`: forward, strafe, turn, inchesToGo), time estimates, wall-square and zero constants; turning in place (`turnPower()` and the TURNING IN PLACE constants, untuned) |
 | PollenOdometryHardware | Opens the Pinpoint through Pedro's localizer (pedroPathing/Constants); pose telemetry |
 | PollenOdoPark, PollenOdoParkTuning | Option A with odometry: zero, drive a measured distance, stop; distance menu |
 | PollenOdoRobotShoot, PollenOdoSupportingShooter | B and C with odometry: same shared OpMode with odometry() on |
 | PollenTeleOpTuning | PollenBot TeleOp (`BioBuzzStarterbotOpMode`) INIT menu: launcher target and drive-power scale, defaults from that OpMode's constants |
-| PollenTeleOpRecorder | PollenBot TeleOp's recording: one CSV row 20 times a second (inputs, motor commands, launcher speed, position, battery) and the Circle/Square rehearsal marks. Pure Java |
+| PollenTeleOpRecorder | PollenBot TeleOp's recording: one CSV row 20 times a second (inputs, motor commands, launcher speed, position, battery) and AIM, SHOT, LIGHT, LAUNCHER and DRAINER events. Pure Java |
 | PollenRunLog | Where each kind of recording lives on the Hub, its size limits, and the `Hub storage` line on the INIT screens. Never deletes. Pure Java. See `docs/POLLEN_LOGGING.md` |
 
 B and C use distinct static snapshots in the shared OpMode. Their INIT loads
@@ -77,7 +66,7 @@ Each snapshot also stores the `Route` (FULL_PARK, SUPPORT_PARK, EDITED), shown a
 line. `PollenAutoLog` writes INIT route changes, START settings, phases, warnings, the result and
 0.25 s samples to RobotLog (tag `PollenAuto`); it is pure Java and never throws.
 PollenBot TeleOp keeps its own static snapshot the same way; its defaults are the
-OpMode's `LAUNCHER_TARGET_VELOCITY`, `PollenConfig.LAUNCHER_SPINUP_SECONDS`,
+`PollenConfig.TELEOP_LAUNCHER_TARGET_VELOCITY`, `PollenConfig.LAUNCHER_SPINUP_SECONDS`,
 `PollenConfig.AGITATOR_FEED_POWER` and 100% drive power.
 
 ## Hardware contract
@@ -88,11 +77,14 @@ OpMode's `LAUNCHER_TARGET_VELOCITY`, `PollenConfig.LAUNCHER_SPINUP_SECONDS`,
 | frontRight | DcMotor | FORWARD, RUN_WITHOUT_ENCODER, BRAKE |
 | backLeft | DcMotor | FORWARD, RUN_WITHOUT_ENCODER, BRAKE |
 | backRight | DcMotor | REVERSE, RUN_WITHOUT_ENCODER, BRAKE |
-| pollenLauncher | DcMotorEx | REVERSE, RUN_USING_ENCODER; PIDF 40/0/0/12.5 |
+| pollenLauncher | DcMotorEx | REVERSE, RUN_USING_ENCODER; PIDF 150/0/0/14.5 |
 | intake | DcMotor | FORWARD, RUN_WITHOUT_ENCODER, BRAKE |
 | agitator | DcMotor | REVERSE, RUN_WITHOUT_ENCODER, BRAKE |
+| pollenDrainer | Servo | Port 0, up 0.45 and down 0.02 |
+| limelight | Limelight 3A | Pipeline 4 by default |
+| odometry | Pinpoint | Odo and hive position |
 
-A maps only the four drives; B/C map all seven. No windmill feeder is used.
+A uses four drives and can run the intake. B/C add the launcher and agitator. No windmill feeder is used.
 Launcher targets are encoder ticks/s, not RPM. The existing hardware setup and
 motor directions are unchanged. The shared shooter lifecycle is extracted from
 the tested B implementation so the modes do not duplicate motor/fault handling.
@@ -101,11 +93,13 @@ Drive axes are positive forward, right, clockwise. Translation has zero turn.
 Wheel order is front-left, front-right, back-left, back-right; mixer commands are
 `f+s+t`, `f-s-t`, `f-s+t`, `f+s-t`, normalized together if magnitude exceeds one.
 
-## Routes and timing
+## Emergency Odo and Timed routes and timing
+
+Timed defaults below. Odo uses measured park legs from PollenFieldGeometry.
 
 - A: delay -> timed forward -> hold.
 - B default (Triangle): stationary shot -> leg 1 forward 10 cm off the
-  wall -> leg 2 left 63.5 cm -> leg 3 172.47 cm at +17 deg (field-tuned) -> hold.
+  wall -> leg 2 left 70.46 cm -> leg 3 172.47 cm at +17 deg (field-tuned) -> hold.
 - Circle and Square do nothing. (Square loaded the three-leg route before pollen-odo-v5; Circle's
   leave-the-wall move, leg 3 only at 60.96 cm, was removed in pollen-odo-v6.)
 - C: 12 s delay -> 3 s spin-up -> feed 15-22.5 s -> leg 1 forward flower
@@ -117,7 +111,7 @@ together for `FEED_SECONDS`, the intake at `FEED_POWER` (0.5) and the agitator a
 `AGITATOR_POWER` (`PollenConfig.AGITATOR_FEED_POWER`, 1.0; it replaced a windmill
 servo that ran at full power).
 
-The feed rule is in `PollenFeedRule` and is the same everywhere (since `pollen-odo-v10`):
+For the fallbacks, see `PollenFeedRule`. Collection auto has separate rules in `PollenHiveAuto`.
 feeding may start when the launcher reads `LAUNCHER_READY_FRACTION` (0.96) of target, or
 when the spin-up time is over, whichever is first. Once started it is latched. A speed
 reading can only make the feed start sooner; a low, zero or missing reading leaves the
@@ -213,7 +207,7 @@ is unavailable.
 
 Deploy a freshly built APK through the team's working Wi-Fi/ADB connection or
 Android Studio TeamCode run configuration to the Control Hub. USB-C has not
-worked. Verify `pollen-odo-v11` in INIT. Check the actual installed commit and all
+worked. Verify `pollen-hive-v75` in INIT. Check the actual installed commit and all
 settings before physical tests. Java changes require rebuild/reinstall; INIT
 settings and documentation edits do not.
 

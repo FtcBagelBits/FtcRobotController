@@ -23,6 +23,8 @@ the odometry sensor isn't working.
 
 Park margin defaults to 1.0 s. It limits the latest selectable start delay.
 
+Even Park can run the intake during travel. Count what remains aboard before TeleOp.
+
 ## Placement
 
 These drive **straight forward** from wherever the robot is: the turret end goes first. Point
@@ -30,4 +32,4 @@ the robot's front where you want it to go, so that straight ahead of it is clear
 how far to set the distance for that start. Don't drive the straight diagonal from the middle of
 the audience wall: it hits the hive frame.
 
-Check for **Build `pollen-hive-v62`** and `READY - waiting for START` before START.
+Check for **Build `pollen-hive-v75`** and `READY - waiting for START` before START.

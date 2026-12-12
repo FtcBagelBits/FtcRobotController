@@ -7,7 +7,7 @@ Use the same numbered row in both tables. Record our robot except for the allian
 
 ## 1 • Did we empty before pickup?
 
-| # | Match / partner | Role P or S | First tip (s) | Preloads out / 4 | Pickup site | Aboard at handoff | Park A / T |
+| # | Match / partner | Mode | First tip (s) | Preloads out / 4 | Pickup site | Aboard at handoff | Park A / T |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | | | | | | | |
 | 2 | | | | | | | |
@@ -17,7 +17,7 @@ Use the same numbered row in both tables. Record our robot except for the allian
 | 6 | | | | | | | |
 
 Time the first completed tip of **our hive** from AUTO start. Mark a dash if none. Count preloads
-out before the next pickup. Mark garden, flower or none. Record balls still aboard at AUTO end.
+out before the next pickup. Use P, S or a beta name. Mark garden, end flower, side flower or none. Record balls still aboard at AUTO end.
 For each park, write Y or N. **Flag any risk of a fifth immediately after the match.**
 
 ## 2 • What slowed the first useful TeleOp shot?

@@ -6,8 +6,8 @@ flywheel speed of every shot.
 
 ## Before you start
 
-- Full battery. Run an autonomous first (otherwise Circle may aim at any hive cell).
-- Pick **PollenBot**, INIT, check the Build line says `pollen-hive-v62`, START.
+- Full battery. Check the saved alliance. Circle uses 1040 ticks/s at 50 in, +8 per extra inch and a 2 in left aim offset.
+- Pick **PollenBot**, INIT, check the Build line says `pollen-hive-v75`, START.
 - A second student watching the hive and calling out the count makes marking easier.
 
 ## Marking a shot (D-pad Right / Left)
@@ -29,7 +29,7 @@ D-pad Up / Down still nudge the drainer, so press Right and Left squarely.
 1. Load 4 balls. Drive to a spot, wait for the **Light** (the controller's light bar), tap **Circle**.
    Hold still while it feeds. Then mark the shot.
 2. Shoot from about **35, 40, 45, 50, 55, 60 and 70 in** (the Circle shot line shows the distance).
-   At least 3 volleys at each. Some R1 volleys too: they show what the fixed 1060 does.
+   At least 3 volleys at each. Some R1 volleys too: they show what the fixed 1040 does.
 3. If a shot goes long or short, say so out loud for the video.
 
 | Light | Means |
@@ -45,6 +45,6 @@ D-pad Up / Down still nudge the drainer, so press Right and Left squarely.
 
 - Far shots short and close shots fine: raise **Circle ticks/s per in farther**. Long: lower it.
 - Set **Light green from / to in** to the distances that scored best.
-- Experiments, Calibration Launcher only: **Agitator back-off** (first ball falling out; check
+- For controlled tests use Calibration Launcher: **Agitator back-off** (first ball falling out; check
   slow-motion video first) and **Launcher P / F / F follows battery** (see
   `docs/POLLEN_ROBOT_BEHAVIOR.md`). Leave them at their defaults for matches until tested.

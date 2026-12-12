@@ -49,7 +49,7 @@ the garden lane until we are clear, and park in the **OUTER** slot. Show them th
 
 - **Red:** at the **audience** wall. **Blue:** at the **scoring-end** wall.
 - **Back flat on the wall**. The **front** (turret with the camera, and the intake) **faces the hive**.
-- **1 in (2.5 cm) from the center seam** (spacer gauge, then take it off the field). That puts the launcher on the hive's center. INIT row 2 says 1.00; the routes follow that row.
+- **1 in (2.5 cm) from the center seam**. That puts the launcher on the hive's center. INIT row 2 says 1.00; the routes follow that row.
 - Exactly **4 pollen** loaded. Not touching a flower. Not in the loading zone.
 - **Fresh battery.** Practice runs dropped to about 10 V during shooting.
 
@@ -74,9 +74,9 @@ Without it the robot still runs and the camera picks our cell, but TeleOp Circle
 | Status | `READY` |
 | Row 1 Alliance | `RED audience-side cell (tags 34-37)` or `BLUE scoring-side cell (tags 42-45)` |
 | Row 2 Start gap to center seam in | `1` (matches where the robot really is) |
-| BUILD / RUN | `pollen-hive-v62` / `MATCH / LIVE` |
+| BUILD / RUN | `pollen-hive-v75` / `MATCH / LIVE` |
 | SETTINGS | `all defaults` (or only the change the coach asked for) |
-| Hive cell behind robot | `Primary preload skips Hive UP` (not `NO CAMERA`) |
+| Hive cell camera sees | `Primary preload skips Hive UP` (not `NO CAMERA`) |
 | Camera calibration | tilt and lens numbers (not `NOT CALIBRATED`) |
 | Odometry | `READY` |
 
@@ -94,15 +94,16 @@ only if the coach says.** There is no Execution row: every auto always runs LIVE
 | 2 | Start gap to center seam in (1.00) | Where the robot starts: its edge this far from the center seam (0.25 in steps). The routes shift so the garden, the park corner and the slot stay in the same place on the field. 3.75 = the old centered-on-the-robot start. |
 | 3 | Start delay s (0) | Waits before anything. Park time doesn't move, so it cuts the garden trip and 2nd shot. |
 | 4 | Launcher ticks/s (1060) | Flywheel speed, steps of 20. Shots short: up. Long: down. |
-| 5 | Match travel and park power (1.00) | Driving speed. Lower is gentler but may not finish. |
-| 6, 7 | Beta first / second agitator feed s (3, 3) | Length of each volley. These are the Match values. |
-| 8 | Beta garden total inward passes (1) | 2 = back off and push into the garden again, about 2 s more. |
-| 9 | Park by (working) s (29) | Target stop time from START while collecting, feeding or clearing. |
-| 10 | Clear-out s after volley (3) | Launcher + agitator keep running to empty the robot. 0 = off. |
-| 11 | Park by (idle) s (27) | Earlier target when waiting. Limited to the working target. |
-| 12 | Park drive estimate s (5.46) | Time from shot spot to stopped. Recheck on this robot. |
+| 5, 6 | Launcher P / F (150 / 14.5) | Wheel speed control. Leave both at defaults unless testing. |
+| 7 | Match travel and park power (1.00) | Driving speed. Lower is gentler but may not finish. |
+| 8, 9 | Beta first / second agitator feed s (3, 3) | Length of each volley. These are the Match values. |
+| 10 | Beta garden total inward passes (1) | 2 = back off and push into the garden again, about 2 s more. |
+| 11 | Park by (working) s (29) | Target stop time from START while collecting, feeding or clearing. |
+| 12 | Clear-out s after volley (3) | Launcher + agitator keep running to empty the robot. 0 = off. |
+| 13 | Park by (idle) s (27) | Earlier target when waiting. Limited to the working target. |
+| 14 | Park drive estimate s (5.46) | Time from shot spot to stopped. Recheck on this robot. |
 
-**Leave later rows alone** unless tuning with a programmer. Check the park targets in INIT.
+Check the turret zip tie. Count exits. A brief intake and agitator reversal can mean automatic jam clearing.
 
 ## If something is wrong
 

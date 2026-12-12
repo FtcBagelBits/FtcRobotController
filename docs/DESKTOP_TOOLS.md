@@ -127,7 +127,7 @@ FTC_OFFLINE=1 bash tools/ftc.sh deploy
 
 Offline mode works only after the Gradle distribution and dependencies have been cached.
 Installation restarts the RC app. The operator controls INIT/START and checks the Build line on the
-Driver Hub against the expected build (`pollen-hive-v10` since TeleOp recording was added). Source Git
+Driver Hub against the expected build (`pollen-hive-v75` on meet_3_mods). Source Git
 HEAD is not proof of what is installed. Signing errors are reported; nothing is uninstalled.
 
 ### Save and analyze data

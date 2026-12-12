@@ -1,7 +1,7 @@
 # Hive match setup and practice
 
-**Build pollen-hive-v62 - experimental.** Print front/back. Full steps: `docs/POLLEN_HIVE_TESTING.md`.
-Keep existing match autos available. Turret (camera on top) and intake face the hive; **back flat on the end wall**.
+**Build pollen-hive-v75.** Print front/back. Full steps: `docs/POLLEN_HIVE_TESTING.md`.
+Turret (camera on top) and intake face the hive; **back flat on the end wall**.
 
 <img src="img/hive-height.svg" style="width:4.3in">
 
@@ -14,7 +14,7 @@ Use **Calibration Hive Camera (No Motors)**, in the **TeleOp list**. It maps no 
 
 | Step | Do this |
 | --- | --- |
-| 1. Measure in INIT | Floor to lens center (default **15.5 in**); floor to UP/DOWN tag-row centers (**49.7 / 35.6 in** nominal). D-pad selects/edits camera rows. Triangle resets one row; Square saves. |
+| 1. Measure in INIT | Floor to lens center (default **15.5 in**); floor to UP/DOWN tag-row centers (**50.7 / 35.6 in** code defaults). D-pad selects/edits camera rows. Triangle resets one row; Square saves. |
 | 2. Fit tilt | PRIMARY start (1 in from the center seam: launcher on the hive center), square to wall. Near cell **physically UP**. START. Check correct IDs; see all four for sideways fit. Square, hands off for **3 s**. Display uses CANDIDATE. |
 | 3. Check UP | Still UP: D-pad **left**, then Circle. Hold still 3 s. Expect **PASS**. |
 | 4. Check DOWN | Tip same cell DOWN, let it settle. D-pad **right**, Circle. Expect PASS, or **BLOCKED ONLY** if tags hidden. Hidden is not a DOWN height measurement. |
@@ -46,42 +46,30 @@ false UP _____ / 20. Capture reports save automatically. The screen tests the **
 | Calibration Primary Shot Only | **LIVE**. No drive. Fires within the first-shot window without checking UP. |
 | Calibration Secondary Shot Only | **LIVE**. No drive. Waits for UP, fires, stops. |
 | Calibration Garden + Return | **LIVE**. No launcher/agitator; collection intake on. Returns to S and stops, no park. |
-| Primary Shooter + Garden | **LIVE**. Shoot, one garden approach, return to S, shoot if UP, park. 30 s cutoff. |
-| Secondary Shooter + Flower | **LIVE**. Wait for UP, shoot, drain with two swings and one cleanup cycle, return to S, shoot again with no camera wait, park. 30 s cutoff. |
-| Beta Primary Shooter - Hero | **LIVE**. Primary garden plan, own saved settings. |
-| Beta Primary Shooter - Fast | **LIVE**. Like Hero: closer garden entry, 2.5 s feeds, return nudge. |
-| Primary Shooter - Angled Left (Match) | **LIVE**. Same start as Primary. Drives straight to a spot 8 in off the wall and 10.5 in left (toward the garden), turns about 18.5 deg right to aim at our cell, shoots, drains the garden, comes back to the same spot, aims, shoots, parks. INIT rows **Angled shot spot left in** / **away from wall in** move the spot; the aim angle follows. **Aim target in left of center** (default -2.0 = 2 in right, 0.5 in steps) shifts where it aims: about 18.5 deg right at the defaults (10.5 in left of the start; it aims the launcher). |
-| Secondary Shooter - Angled (Match) | **LIVE**. Secondary start. Straight off the wall 8 in, right 10.5 in, turns about 4.6 deg left to aim the launcher (odometry), waits for UP, shoots, drains the flower, back to the spot, shoots again with no camera wait, parks OUTER. Own saved profile `secondary-angled`. |
-| Beta Secondary Shooter - Out of the Way | **LIVE**. Wait for UP, shoot, wait in the far corner, park on its deadline. |
+| Calibration Garden Pickup | Start at the garden entry, already facing the pickup wall. No full match turnaround. |
+| Calibration Flower Drain | Start lined up with the flower. Test drainer, contact, swings and withdrawal. |
+| Calibration Angled Primary | Odo test. Two legs, turn, fire, turn back and park. No pickup. |
+| Match and Beta | Use sheets 8, 9, 11 and 12. Both straight collection fallbacks are in Emergency (6 and 7). |
 
-Check the camera, shots and pickup separately. Garden + Return lacks the new intake turn. Test pickup in the match route. Before
-running full autos, keep someone on STOP and check Pinpoint READY. Match autos and Hero pre-spin on
-return. Collection autos aim to stop by **29 s working / 27 s idle**. Park can interrupt feed.
-LIVE feeds from a settled pose at measured launcher speed for up to **3 s**. The primary return shot and the secondary
-preload need over **1 s** of confirmed UP; the secondary return shot does not wait for the camera. Match volleys add **3 s** of agitator + launcher (**Clear-out s**).
+**Use the correct start.** Garden + Return is a legacy path without the two turnarounds. For match pickup tests run the intended route with the lane empty first. Isolated pickup modes have their own setup. See sheet 13.
 
-## Motor-mode INIT menu
+## Before a full route
 
-**Match and Beta:** On the first INIT row press **left for RED** or **right for BLUE**. Check tag IDs before START.
-
-D-pad row/value; LB/RB jump five. **Triangle** resets one row. **Circle** resets route values only,
-keeping camera. **Square** saves. No Execution row: every mode runs LIVE. Rows to check or
-change come first (Alliance or side, then delay, launcher, feeds, cycle counts, park targets); tuning,
-route points and unused rows follow; camera rows last. Collection and shooting intake default to 1.00.
-Check BUILD, run type, CHANGED values, camera profile, cell/alliance and Pinpoint READY.
+1. Check the physical zip tie and keep still during Pinpoint zeroing. Use a fresh battery. Keep a student ready to press STOP.
+2. Set alliance in hive match INIT. D-pad left RED, right BLUE. Check the tag range. The camera profile is shared. D-pad up/down selects, left/right edits. LB/RB jumps five rows. Triangle resets one row, Circle restores route defaults, Square saves.
+3. Check the build, LIVE, READY, changed rows and park plan. **All hive motor runs are live.** There is no dry-run selector.
+4. Watch for a settled shot. Primary skips the camera on the first volley and needs UP on return. Secondary requires UP before its first volley and skips the return check. A gated shot requires more than 1 s of confirmed UP after settling.
 
 <div class="side" markdown="1">
 <img src="../POLLEN_HIVE_GARDEN.svg">
 
 <div markdown="1">
 
-The diagram shows **Calibration Garden + Return** from **S**. **Calibration Garden Pickup** starts at
-the garden entry and finds the right wall, then the wall behind the balls. Four ball centers need
-about **17.45 in** of centered intake width. Measure actual reach.
+## Calibration Garden + Return
 
-Before departure, a shift over 2 in or 10° stops the run. Check drive wiring if this trips.
-After STOP, download the reports with `bash tools/ftc.sh logs NEW_FOLDER`. Record pickup count,
-return error, cycle time, and false UPs. See the full guide for promoting saved settings.
+The diagram shows the older route from S. It tests the drive and return, without shooting or parking. Measure return error and drift. A shift over 2 in or 10° before departure stops this practice run.
+
+After STOP, download reports with `bash tools/ftc.sh logs NEW_FOLDER`. Record pickup count, turn clearance, time to stop, jams and false UPs. Use the baseline form for the full routes.
 
 </div>
 </div>

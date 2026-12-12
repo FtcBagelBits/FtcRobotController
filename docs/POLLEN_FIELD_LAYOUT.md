@@ -179,7 +179,6 @@ loading zone).
 | --- | --- | --- |
 | AUTO 30 s, 8 s transition, TeleOp 2 min | Pollen code stops its own outputs at 27 s and plans for <26 s | Game Details §10.1, §10.4 |
 | Start: touching the perimeter wall, fully on our half, not touching a flower or its scoring volume, not in the loading zone, exactly 4 pollen | Start poses in POLLEN_FIELD_ROUTES.md are built to these | Game Rules G304 |
-| Alignment devices allowed for setup; only the robot may stay on the field | spacer gauges are fine, removed before the match | G302, G303.C |
 | LEAVE (3, AUTO): no longer touching the perimeter wall at the end of AUTO | a parked robot must not touch the side wall | §10.5, §10.5.4 |
 | PARK (5 AUTO, 5 end of match): at least partly in our loading zone | partial overlap is enough | §10.5.4 |
 | Flower scoring: only by placing into the top, only in the last minute | ignore flowers in AUTO | §10.5.2 |

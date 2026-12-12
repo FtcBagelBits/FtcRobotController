@@ -1,19 +1,17 @@
-# Turret robot baseline • v58 changes through v62
+# Turret robot baseline • pollen-hive-v75
 
-Written 2026-12-11 in a cloud session, **without the robot**. Computer tests and simulated runs pass;
-nothing here has been built with Gradle, installed, or run on the robot. Every number marked GUESS
-below is expected to change after the first runs.
+Recheck all dimensions and times after hardware changes. Use the [baseline sheet](drive-team/baseline.md) to record measurements. Historic trials below identify earlier builds.
 
-## What changed
+## Current hardware
 
-| Area | v57 | v58 |
+| Area | v57 | v75 |
 | --- | --- | --- |
 | Shooting end | Back (topspin launcher) | **Front**: the turret, held at a fixed forward position. The intake is on the front too |
 | Auto placement | Front flat on the end wall, back to the hive | **Back flat on the end wall, front (turret) to the hive** (`PollenFacing.START_BACK_TO_HIVE = false`) |
-| Turret | Only Calibration Turret | Every auto holds it forward from INIT; PollenBot and Calibration Launcher from START (`PollenTurretHold`) |
+| Turret | Only Calibration Turret | Mechanically zip-tied forward. No servo command. Turret test disabled. |
 | Circle (TeleOp) | Turns the robot | Unchanged: turns the whole robot; the turret stays forward |
 | Collection in the hive autos | Intake already faced the end wall | **Turns around** (180 deg) before collecting and again after, at the first spot where the turning robot clears the walls, the center seam and the field obstacles |
-| Launcher defaults | Autos 1140, TeleOp R1 1160, Circle base 1140 | **1060** everywhere (weighted flywheel) |
+| Launcher defaults | Autos 1140, TeleOp R1 1160, Circle base 1140 | 1060 AUTO, 1040 R1 and Circle base at 50 in. P 150 and F 14.5 |
 
 Odo, timed and park-only autos drive the same field paths as before, now turret end first.
 
@@ -21,7 +19,7 @@ Odo, timed and park-only autos drive the same field paths as before, now turret 
 
 | Assumption | Where | How to check |
 | --- | --- | --- |
-| Turret forward = servo 0.50 with the WIDE range (500-2500 us) | `PollenConfig.TURRET_FORWARD_POSITION`, `TURRET_PWM_*` | Calibration Turret (Servo, WIDE): find the position that points straight ahead, put it in `PollenConfig` |
+| Turret centered and secure | Physical tie | Confirm before INIT. Do not enable turret movement. |
 | The turret's shot line is 2.74 in left of the robot's center, like the old launcher | `PollenFieldGeometry.LAUNCHER_LEFT_OF_CENTER_INCHES` (also sets the 1 in primary start gap) | Measure with a tape. If the turret is centered, set the INIT row **Start gap to center seam in** to 3.75 and fix the constant |
 | The turret sits 7 in forward of the robot's center | `PollenConfig.LAUNCHER_FORWARD_OF_CENTER_IN` (odometry fallback distance only) | Measure the turret pivot from the robot's center |
 | Camera mount: lens 15.5 in, tilt 31.6 deg, sideways 0 | Camera INIT rows (`PollenHiveSettings.CAMERA`) | Calibration Hive Camera at the primary start; Calibration Hive Aim for the sideways correction |
@@ -61,13 +59,11 @@ for trial values. The older time estimates below predate v60.
 
 ## Quick run plan
 
-1. Install, then on INIT of **Primary Shooter - Angled Left** check for build `pollen-hive-v62`, **Turret**
-   `held FORWARD at 0.500`, Status `READY`, and **Hive cell camera sees** shows our cell. The turret
-   should snap forward at INIT: keep hands clear.
+1. Inspect the zip tie and drainer. Select **Primary Shooter - Angled Left**. Check `pollen-hive-v75`, READY, the correct alliance and tags, 1060 ticks/s and the +2 in left aim offset.
 2. Place it back flat on the wall, turret to the hive, 1 in from the seam. Run it once. STOP.
 3. Same for **Secondary Shooter - Angled** (it waits for our cell UP: use a staged UP cell on the practice field).
 4. Download after STOP: `bash tools/ftc.sh logs "$HOME/Desktop/hive-session-$(date +%Y%m%d-%H%M%S)"`.
-5. In the report and trace, look for: the `TURRET` row; the first volley's measured launcher speed vs
+5. In the report and trace, compare the first volley's measured launcher speed vs
    1060; the aim turn's end heading; each `TURN ...` phase's start and end time and any fault; whether
    the garden or flower phase made contact (`CONTACT LIMIT`); whether the return volley fired before
    the park deadline; the camera tag heights at the shot spot (for the camera calibration).
@@ -76,7 +72,7 @@ for trial values. The older time estimates below predate v60.
 
 - **Calibration Garden + Return** (`PollenHiveRoute.garden()`) was not changed: it still collects
   without turning around, so on this robot it drives toward the garden turret end first and will not
-  pick up. The match and Beta modes use the turnaround.
+  pick up as intended. Full collection modes turn to face the pickup site. Side Flower uses a 90° heading.
 - In the v58 simulation the two turnarounds cost about 4-6 s. In that version the emergency **Secondary Shooter + Flower** with a
   partner tip near 6 s now reaches its park deadline during the flower and loses its return volley; the
   match **Secondary Shooter - Angled** still fires a shortened return volley.

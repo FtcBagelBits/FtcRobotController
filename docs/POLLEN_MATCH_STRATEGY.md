@@ -33,16 +33,15 @@ the [match record](drive-team/print/match-record.pdf) to compare handoffs.
 | Loaded after pickup | Primary needs its cell UP again. Secondary assumes it stayed UP. The park deadline can interrupt either feed. Treat the remaining load as unknown. |
 | TeleOp begins with an uncertain count | Treat the robot as full. Shoot before running the intake or lowering the drainer. |
 
-## What v60 can verify
+## What v75 can verify
 
 The controller knows the commands it sent and the measured flywheel speed. It cannot count
 balls, confirm that the agitator moved, detect every jam, or tell whether the flower released
-more than four. The intake helps during a stationary volley. It stays off during clear-out,
-travel, alignment and parking. During collection the intake runs at full power, including
-whenever the drainer is down. The flywheel can coast after the agitator stops.
+more than four. The intake helps during a stationary volley. It stays off during clear-out and ordinary travel. A successful flower pickup can continue running the roller for 1 s into the return. During collection the intake runs at full power, including
+whenever the drainer is down. Below 300 ticks/s the pickup can run the agitator at 0.25. A detected jam can reverse both motors briefly.
 
 The time check budgets the longer of clear-out and travel to the pickup, then an estimated
-2.5 seconds to begin the garden pass or 3.5 seconds to reach the first lateral pickup stroke, the
+2.5 seconds to begin the garden pass or 3.5 seconds to reach the first lateral pickup stroke, extra time for angled entry when selected, the
 return route, and the usual parking reserve. These are simulator estimates. The live park
 deadline can cut short any phase. A setting of zero for flower forward-back cycles still
 disables the trip.
@@ -92,9 +91,8 @@ for the mechanical assumptions. TeleOp remains driver-controlled.
 
 ## Handing off to the driver
 
-During the eight-second transition, allow no powered motion. In PollenBot, START commands turret
-and drainer positions. Wait for the TeleOp signal. Use INIT in the break only if it stays still.
-Move clear of loose balls before shooting because feeding also powers the roller. Count all exits,
+During the eight-second transition, allow no powered motion. In PollenBot, START raises the drainer. The turret is zip-tied forward. Wait for the TeleOp signal. Use INIT in the break only if it stays still.
+Count all exits,
 including late ones. Square raises the drainer. A down drainer overrides reverse intake.
 
 The four-ball precautions above describe the match collection autos. Some fallback paths still call

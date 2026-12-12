@@ -8,7 +8,7 @@ the turret robot's untested assumptions are in [turret baseline](POLLEN_TURRET_B
 
 | Rule | Source | What it means for code |
 | --- | --- | --- |
-| A robot may not CONTROL more than **4 scoring elements** at once; pollen and nectar count together | Competition Manual G407 (section 11.4.3, TU12) | Empty before each new pickup. Treat an unknown load as full. Keep the roller off in transit in collection autos. Collect up to four for TeleOp even if a second volley will not fit |
+| A robot may not CONTROL more than **4 scoring elements** at once; pollen and nectar count together | Competition Manual G407 (section 11.4.3, TU12) | Empty before each new pickup. Treat an unknown load as full. Keep the roller off in transit except for the final flower dwell at the start of return. Collect up to four for TeleOp even if a second volley will not fit |
 | Every robot starts touching **4 preloaded pollen** | Competition Manual 10.3.4 (TU10) | Autos start full: no pickup before the first volley |
 | PARK at the end of the match counts toward the SWARM ranking point | Competition Manual Tables 10-2 and 10-3 | At this level 16 combined LEAVE and PARK points earn SWARM. Budget the trip back and coordinate both robots |
 | An **empty** cell takes roughly **8 pollen** to tip | Team estimate, 2026-11-20 | Secondary skips an UP recheck on return. Coordinate with the partner to avoid an unexpected second flip. The opening cell can tip much sooner |
@@ -45,15 +45,13 @@ Check the current manual and team updates at [ftc.game](https://ftc.game) before
 - Match autos always run LIVE. The hive menu's Execution row is never saved and every INIT resets
   it to LIVE, so a forgotten DRY test cannot make a match auto sit still.
 - **A match auto never just sits or quits** (2026-12-11, after three v60 autos stopped without parking). Recover, or park; stand still only without a position.
-- **Every hive match INIT asks for a fresh alliance choice.** If START comes without one, the camera picks our cell (v62) and TeleOp Circle keeps the last saved alliance. D-pad left RED, right BLUE. Read back the tag range. Camera autodetection with a manual override is a design goal. TeleOp Circle reads the last saved alliance and can use any cell if none is saved.
+- **Every hive match INIT asks for a fresh alliance choice.** Out of the Way requires a selection. If a collection auto starts without one, the camera chooses the cell and TeleOp Circle keeps the last saved alliance. D-pad left RED, right BLUE. Read back the tag range. Camera autodetection with a manual override is a design goal. TeleOp Circle reads the last saved alliance and can use any cell if none is saved.
 
 ## Aiming
 
 - **Angled autos aim by the calculated angle** from the start position, the shot spot and the
   aim target. The camera only decides **when** to shoot (our cell UP), never where.
-- **The turret is held straight ahead** (`PollenTurretHold`) because it does not yet turn reliably
-  all the way, so Circle turns the whole robot. Aiming with the turret is the goal once it turns
-  reliably; until then no code should aim with it.
+- **The turret is zip-tied forward.** Leave Calibration Turret disabled. No OpMode commands the turret. Circle turns the chassis.
 
 ## Current goals
 

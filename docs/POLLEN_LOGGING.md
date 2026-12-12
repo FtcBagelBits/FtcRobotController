@@ -1,6 +1,6 @@
 # Recordings and Control Hub storage
 
-Build **pollen-hive-v10**. What the robot writes down in each mode, where it goes, how much room
+Build **pollen-hive-v75**. What the robot writes down in each mode, where it goes, how much room
 it may use, how to get it off the Control Hub, and how to turn a move rehearsed in TeleOp into
 draft autonomous waypoints.
 
@@ -12,7 +12,7 @@ yet** (written in a cloud session, 2026-11-16). The first-run checks are at the 
 | Mode | Robot log (`PollenAuto` / `PollenHive` / `PollenTeleOp` lines) | Its own file under `/sdcard/FIRST/pollen-hive` |
 | --- | --- | --- |
 | **Calibration Garden Pickup / Flower Drain** | Driver Hub shows phase, elapsed seconds and pose relative to START. | `auto/auto-DATE-TIME.csv` records overrides, phase changes, pose about every 0.1 s, contact limits, final state and fault details. See [collection practice](POLLEN_COLLECTION_PRACTICE.md). |
-| **PollenBot TeleOp** | START line with every setting; STOP line | `teleop/teleop-DATE-TIME.csv`: 20 rows a second while anything is happening (1 a second when idle): sticks, triggers, R1/L1, power to all four wheels, intake and agitator power, launcher target and measured speed, launching/feeding/reversing, Pinpoint position, battery, slowest loop, and (v56) intake, agitator and launcher current. Since v39 no rehearsal marks (L1 is the unjam button; the L1 column records it). Event rows: AIM, SHOT, LAUNCHER, LIGHT (below). |
+| **PollenBot TeleOp** | START line with every setting; STOP line | `teleop/teleop-DATE-TIME.csv`: 20 rows a second while anything is happening (1 a second when idle): sticks, triggers, R1/L1, power to all four wheels, intake and agitator power, launcher target and measured speed, launching/feeding/reversing, Pinpoint position, battery, slowest loop, and (v56) intake, agitator and launcher current. Since v39 no rehearsal marks (L1 is the unjam button; the L1 column records it). Event rows: AIM, SHOT, LAUNCHER, DRAINER, LIGHT (below). |
 | **Odo Shoot + Park, Odo Supporting Shooter, Angled, Emergency Timed Shoot/Support** | Route during INIT, every setting at START, phases, warnings, result, 4 samples a second | `auto/auto-DATE-TIME.csv`: the same lines, with the Hub's clock. New in v10. |
 | **Hive autos and Calibration shot and garden modes** | START, transitions, camera frames while shooting | `reports/*.txt` (settings, motor map, decisions) and `traces/*.csv` (10 rows a second: decisions, motors, encoders, camera tags, battery). v10 adds every camera value, the trace name, install time and storage to the report. |
 | **Calibration Hive Camera (No Motors)** | CHECK lines | `reports/camera-*.txt` |
@@ -41,7 +41,9 @@ Event rows (`kind` column; the text is in `note`, under 200 characters so `runs/
 | `SHOT` | `SHOT n= how=r1/circle distance_in= source=camera/odometry/none target_tps= x_in= y_in= heading_deg= battery_v=` | Feeding starts (R1 or Circle). |
 | `SHOT` | `SHOT_END n= feed_s= dips= min_pct=` | Feeding stops. `dips` is the launcher's estimate of balls launched. |
 | `SHOT` | `SHOT_RESULT n= scored= how= distance_in= source= target_tps= dips=` | Each D-pad RIGHT (+1) or LEFT (-1) tap after START; the last one per shot counts. |
+| `DRAINER` | Button, command, command change and servo current summary after a move | Match to video. Current is shared by all Control Hub servo ports. There is no arm angle sensor. |
 | `LAUNCHER` | `VOLLEY n= target_tps= spinup_s= feed_s= dips= min_pct= worst_recover_s= unrecovered= last_dip_s=` | Each volley ends (`PollenLauncherWatch`). |
+| `DRAINER` | Button, command, command change and servo current summary after a move | Match to video. Current is shared by all Control Hub servo ports. There is no arm angle sensor. |
 | `LAUNCHER` | `PIDF p= f= battery_v=` | Only with "Launcher F follows battery" ON, when F is re-sent. |
 | `LIGHT` | `LIGHT color= why=` | The controller light changes colour. |
 
@@ -54,7 +56,7 @@ with the Circle speed line). `ftc.sh logs` runs it into `shot-summary.md` and `s
 | Folder | One run may write | Folder budget | When the budget is used up |
 | --- | ---: | ---: | --- |
 | `teleop/` | 8 MiB (about 24 min of nonstop driving) | 128 MiB (about 6 h) | New TeleOp runs are not recorded; the robot drives normally |
-| `auto/` | 1 MiB (a 30 s auto is about 20 kB) | 32 MiB | Match autos log to the robot log only |
+| `auto/` | 1 MiB (a 30 s auto is about 20 kB) | 32 MiB | Odo and Timed shooter fallback logs remain in the robot log |
 | `traces/` | 2 MiB | 64 MiB | Hive autos run without a trace |
 | `reports/` | a few kB | none | |
 | `benchmark/` | 500 MiB | none | v10: a benchmark refuses to start with less than about 600 MB free |
@@ -115,7 +117,7 @@ steps below apply to recordings from v36-v38, or to a practice mode that turns t
 (`PollenTeleOpRecorder.loop` still supports them).
 
 1. Put the robot where the autonomous would begin the move, facing the way it would face. For a
-   move after the first volley that is the start spot S: front flat on the end wall, launcher to
+   move after the first volley that is the start spot S: back flat on the end wall, launcher to
    the hive. **Keep it still through TeleOp INIT** (the Pinpoint calibrates then). INIT must show
    `Recorded position: Pinpoint READY`.
 2. START. Press **L1** (Circle before v36): one buzz, and the screen shows `REHEARSAL 1`.
@@ -140,7 +142,7 @@ converted.
 
 ## First checks on the robot
 
-1. INIT PollenBot: Build `pollen-hive-v10`, a `Hub storage` line with a believable free number,
+1. INIT PollenBot: Build `pollen-hive-v75`, a `Hub storage` line with a believable free number,
    `Recorded position: Pinpoint READY`.
 2. Drive 30 s, mark one rehearsal, STOP. Loop time: compare `Slowest loop` in
    `teleop-summary.md` with what the drivers feel; TeleOp now reads the Pinpoint every loop and

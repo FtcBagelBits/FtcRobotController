@@ -1,5 +1,7 @@
 # Pollen documentation
 
+**Meet 3 • pollen-hive-v75** — [Event index](drive-team/event-index.md) · [Print and mode list](drive-team/README.md) · [Beta pickups](drive-team/11-beta-pickups.md) · [Beta roles](drive-team/12-beta-roles.md).
+
 Use these documents with the code installed on the robot. New to the code?
 Read [Start here](POLLEN_START_HERE.md) first.
 
@@ -12,9 +14,9 @@ Read [Start here](POLLEN_START_HERE.md) first.
 | [Recordings and Control Hub storage](POLLEN_LOGGING.md) | Mentors and programmers: what every mode records, folder budgets, how to check free space, download-then-prune, and turning a move rehearsed in TeleOp into draft autonomous waypoints. |
 | [Team constraints](TEAM_CONSTRAINTS.md) | Everyone changing robot code: game rules we design around, one controller, INIT and aiming rules, current goals, held-back ideas. |
 | [Pollen code reference](POLLEN_CODE_REFERENCE.md) | Hardware names, facing transforms and established robot architecture. |
-| [Turret baseline (v58)](POLLEN_TURRET_BASELINE.md) | Programmers: the turret robot's blind baseline, every assumption in it, and what to check in the first runs. |
+| [Turret baseline (v75)](POLLEN_TURRET_BASELINE.md) | Programmers: the turret robot's blind baseline, every assumption in it, and what to check in the first runs. |
 | [Automatic hive pipeline benchmark](POLLEN_HIVE_BENCHMARK.md) | Camera-only profile sweep, raw logs, four physical labels, download and analysis. |
-| [Hive auto diagnostics](POLLEN_HIVE_DIAGNOSTICS.md) | v8 direct garden departure, motor/decision traces, unexpected-motion guard and staged retests. |
+| [Hive auto diagnostics](POLLEN_HIVE_DIAGNOSTICS.md) | Current recovery checks, historical garden departure, motor/decision traces, unexpected-motion guard and staged retests. |
 | [Garden pickup and flower drain practice](POLLEN_COLLECTION_PRACTICE.md) | Drivers and programmers tuning collection from a marked entry pose. |
 | [Hive camera + garden testing](POLLEN_HIVE_TESTING.md) | Experimental: how the robot finds its hive cell and reads UP/DOWN from tag height, labeled calibration, isolated shot/garden tests, session reports, match modes, CAD garden route, validation. |
 | [Start here](POLLEN_START_HERE.md) | Everyone new to the code: what runs, the three core ideas, a guided reading path, exercises, build commands. |
@@ -26,7 +28,7 @@ Read [Start here](POLLEN_START_HERE.md) first.
 | [Robot tested behavior](POLLEN_ROBOT_BEHAVIOR.md) | Programmers: what the PollenBot has actually done on competition tiles, measured drive and shooter data, what is untested, next measurements. |
 | [Field routes](POLLEN_FIELD_ROUTES.md) and [diagram](POLLEN_FIELD_ROUTES.svg) | Programmers and drive team: our start poses, route presets, clearances, parking margins. |
 | [Pit sheet](POLLEN_PIT_SHEET.svg) | Alliance partners: lanes, parking slots, timing and setup rules on one printable page. |
-| [Drive-team guides](drive-team/README.md) and [print PDFs](drive-team/print/) | Students at matches: Odo Shoot + Park, Odo Supporting Shooter, TeleOp; emergency and park-only pages. |
+| [Drive-team guides](drive-team/README.md) and [print PDFs](drive-team/print/) | Match, all five betas, TeleOp, coach calls, partner map, Emergency, calibration and forms. |
 | [Odometry autos](POLLEN_ODOMETRY_AUTOS.md) and [baseline test](ODOMETRY_BASELINE_TEST.md) | Programmers: how the Odo modes drive, tuning knobs, Pinpoint checks. |
 
 Menu controls belong in the operating manual; the drive-team guides are its short, student version,

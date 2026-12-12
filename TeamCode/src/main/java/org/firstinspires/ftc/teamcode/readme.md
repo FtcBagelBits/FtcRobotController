@@ -9,9 +9,10 @@ All of team 31452's robot code lives in this folder. New here? Start with
 | Driver Hub name | File or folder | What it is |
 | --- | --- | --- |
 | **PollenBot** (TeleOp) | `BioBuzzStarterbotOpMode.java` | The match TeleOp |
-| Odo ROBOT Shoot + Park, Odo Supporting Shooter Auto, Emergency Odo Park, and the Emergency Timed autos | `pollen/` | All the autonomous code; see `pollen/README.md` |
+| Primary Shooter - Angled Left / Secondary Shooter - Angled | `pollen/PollenHive*AngledAuto.java` | Match autos. See [operator guides](../../../../../../../../docs/drive-team/README.md). |
+| Emergency Odo, Timed and straight hive autos | `pollen/` | Fallbacks |
 | Calibration Angled Primary (group 4 Calibration) | `pollen/PollenAngledPrimaryShooter.java` | **Experimental:** the primary auto with an angled shot. Not yet tried on a field |
-| Calibration Hive Camera (No Motors), Calibration Primary Shot Only, Calibration Secondary Shot Only, Calibration Garden + Return, and the three Beta Test autos | `pollen/PollenHive*.java` | Experimental Limelight readiness and isolated practice; see `docs/POLLEN_HIVE_TESTING.md` |
+| Calibration Hive Camera (No Motors), Calibration Primary Shot Only, Calibration Secondary Shot Only, Calibration Garden + Return, and the five Beta Test autos | `pollen/PollenHive*.java` | Hive checks, practice and route alternatives; see `docs/POLLEN_HIVE_TESTING.md` |
 | Calibration Launcher (group 4 Calibration) | `LauncherTestOpMode.java` | Runs PollenBot's launcher, intake and agitator on their own, for testing. Same buttons, INIT menu and feed rule as the TeleOp |
 | Calibration Odometry (group 4 Calibration) | `OdometryCheck.java` | Checks the Pinpoint odometry pods; steps in `docs/ODOMETRY_BASELINE_TEST.md` |
 | Calibration Pedro Pathing (group 4 Calibration) | `PedroLocalizationTest.java` | Shows Pedro Pathing's position on the Panels dashboard and follows a short test path |

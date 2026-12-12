@@ -17,7 +17,7 @@ It measures where it is as it drives (odometry).
 
 | Time | What happens |
 | --- | --- |
-| 0 - 12 s | Waits. Just before 12 s it drives gently **forward** into the wall to line itself up. This is normal. |
+| 0 - 12 s | Waits. Just before 12 s it drives gently **backward** into the wall to line itself up. This is normal. |
 | 12 - 15 s | Launcher spins up. |
 | 15 - 22.5 s | Shoots the pollen. |
 | about 22.5 - 26 s | Drives **forward** (turret end first): (1) away from the wall, clear of the flower, (2) right to the **OUTER** parking slot. Then it stops. |
@@ -47,7 +47,6 @@ INNER slot. We start shooting at **15 s**. Show them the pit sheet.
 - **Red:** at the **scoring-end** wall. **Blue:** at the **audience** wall.
 - **Back flat against the wall.** The front with the turret and intake faces the hive.
 - **Between the flower and the center seam, with the same gap on both sides: about 1 in (2.6 cm).**
-  It's tight. Use a spacer gauge to set the gaps, then take it away before the match.
 - Exactly **4 pollen** loaded. **Not touching the flower.** Not in the loading zone.
 
 </div>
@@ -67,13 +66,13 @@ Then make only the changes the coach asks for. A different wait is a *Start dela
 | Line | Should say |
 | --- | --- |
 | **ROUTE** (the first line) | `SUPPORT PARK: wait, shoot, then park in the outer slot` |
-| Build | `pollen-hive-v62` |
+| Build | `pollen-hive-v75` |
 | Mode | `ODOMETRY Supporting Shooter` |
 | Odometry x fwd / y left / heading | numbers near 0 (not `NOT VALID`) |
 | Start delay seconds | `12.00` |
 | Status | `READY - no movement until START` |
 
-**7. Press START** when the match starts. The robot will sit still for 12 seconds. That's correct.
+**7. Press START** when the match starts. Expect a wait and a brief wall square before spin-up.
 
 <div class="side buttons" markdown="1">
 <div markdown="1">

@@ -1,4 +1,6 @@
-# Pollen field routes: 18 x 18-inch robot
+# Field routes for the Odo and Timed fallbacks
+
+These calculations describe individual fallback and historical geometry studies. For current Match lanes see the [partner map](POLLEN_PIT_SHEET.svg). The hive primary now targets (−53, −26) on red with a 1 in start gap. Blue rotates 180°.
 
 Permanent field geometry (all features, tile names, heights, AprilTags) is in
 [POLLEN_FIELD_LAYOUT.md](POLLEN_FIELD_LAYOUT.md); measured robot behavior is in
@@ -72,9 +74,7 @@ Verify the actual bumper contact height, wall span, tape and flower position.
 ## Primary shooter: the direct diagonal hits the frame
 
 Primary red starts at **(-12.742, +61.585)**, with one edge on the audience
-end wall and the launcher toward the initially upward-facing red cell. Since
-`pollen-odo-v11` that is the robot's FRONT on the wall and its BACK (launcher)
-to the hive; the robot drives every path below backward. "Forward" and "left"
+end wall and the launcher toward the initially upward-facing red cell. For v75 place the back on the wall, front to the hive. "Forward" and "left"
 here are route directions: as seen from the start looking at the hive. For a
 nominal near parking position **(-56, -26)**, the direct path is:
 
@@ -97,7 +97,7 @@ do not confuse commanded angle with measured path direction.
 1. Shoot from the starting position (flush and square to the audience wall).
 2. Leg 1: drive **10 cm forward** to (-12.742, +57.648) so the left strafe is
    not dragging along the wall.
-3. Leg 2: strafe left **63.50 cm (25 inches)** to X=-37.742, holding the same heading.
+3. Leg 2: strafe left **70.46 cm (27.74 inches)** from the 1 in start gap to X=-37.742, holding the same heading.
 4. Leg 3: travel **217.47 cm at +12.313 degrees** to (-56,-26) in the CAD
    plan. The preset now loads the team's field-tuned **172.47 cm at +17 degrees**
    (October 24): the drive model would send that elsewhere, so the real robot
@@ -146,7 +146,7 @@ alliance midline (**X=0**): 20.058 inches for an 18-inch robot, leaving only
 **2.058 inches (5.2 cm)** of slack in total. The preset splits it evenly:
 
 - Robot center: **X=-10.029, Z=-61.585 inches**; one edge flush on the end
-  wall (since `pollen-odo-v11` the front, launcher to the hive), chassis square
+  wall (back flush, front launcher to the hive), chassis square
   to it. No aiming yaw.
 - Gap to flower and gap to midline: **1.029 inch (2.61 cm) each**.
 - Robot centerline **2.713 inches (6.89 cm) toward the midline** from the hive
@@ -211,28 +211,27 @@ edge it is 5.9 inches. Neither robot needs to be fully inside the 22.69-inch
 zone: PARK needs only partial presence, which is why both slots fit.
 
 Those margins set the accuracy the timed drive needs. Toward the side wall,
-B travels 109.9 cm in total (leg 2 plus leg 3's lateral part) and C 116.8 cm
+B travels 116.84 cm laterally from the 1 in start gap (leg 2 plus leg 3's lateral part) and C 116.8 cm
 (leg 3's lateral part). About **12% overshoot** reaches the wall and about **12%
 undershoot** misses the tape, before counting heading drift. Measure the
 lateral endpoint on the practice field and adjust the leg distances in INIT
 until repeated runs land well inside that band.
 
-Placement in tile terms (CAD tile pitch 23.50 inches): B's midline-side edge is
-3.7 inches from the center seam; C has 1.0 inch to the flower bracket and 1.0
-inch to the center seam. A 1.0-inch spacer gauge is an allowed alignment device
-(G302) and must be taken off the field before the match (G303.C). The loading
+Placement in tile terms (CAD tile pitch 23.50 inches): the original centered study used
+3.7 inches from the center seam. Use 1 in for the current primary. C has 1.0 inch to the flower bracket and 1.0
+inch to the center seam. The loading
 zone tape sits about 0.4 inch inside one tile row along the side wall.
 
 **v43 (match 2):** the primary now starts with its midline-side edge **1 in** from the center seam
 (robot center X = -10.0), which puts the launcher (2.74 in left of the robot's center, under the
-Limelight) on the hive center. Every primary route point keeps the field position above: the code
+Limelight) on the hive center. The hive primary park later moved 3 inches inboard. For the corner the code
 adds the 2.74 in to each lateral target (`PollenFieldGeometry.HIVE_LEFT_OF_PRIMARY_START_INCHES`;
 in the hive modes from the INIT row *Start gap to center seam in*), so leg 2 is 27.74 in and the
 match park corner is 70.46 cm left of the start. Aims point the launcher, not the robot's center.
 
 [POLLEN_PIT_SHEET.svg](POLLEN_PIT_SHEET.svg) is the simplified alliance version of
 this guide: tile grid, both alliances, inner/outer slots, the no-wall strip and
-timeline badges. `python3 tools/draw-pollen-pit-sheet.py out.pdf` makes a
+the two angled shooting spots. `python3 tools/draw-pollen-pit-sheet.py out.pdf` makes a
 printable letter-size copy.
 
 ## Blue alliance and physical validation
