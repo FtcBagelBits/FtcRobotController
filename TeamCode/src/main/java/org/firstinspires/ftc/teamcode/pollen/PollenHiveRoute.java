@@ -35,6 +35,21 @@ public final class PollenHiveRoute {
         {"collectionEntryForward","20.32"},{"collectionEntryLeft","116"},
         {"matchFirstFeed","2.5"},{"matchSecondFeed","2.5"}};
     private static final String COLLECTION_PREFIX="collection.";
+    /** v74, angled primary only: where and how it picks up.
+     * ANGLED_GARDEN goes into the garden turned, so the frame corner next to the side wall trails.
+     * SIDE_FLOWER drains the flower on our side wall instead, with the secondary's flower moves. */
+    public enum Pickup { STANDARD, ANGLED_GARDEN, SIDE_FLOWER }
+    public final Pickup pickup;
+    /** Picks up from a flower (the drainer) rather than the garden. */
+    public final boolean flower;
+    /** Side flower: robot center this far from the side wall when the drainer comes down, the same
+     * distance the secondary uses from its wall (9 in + 41.58 cm). */
+    private static final double SIDE_FLOWER_STANDOFF_CM=PollenFieldGeometry.ROBOT_HALF_INCHES*PollenFieldGeometry.INCH_TO_CM+41.58;
+    /** Entry rows for the side flower: cm forward of the start, and cm left of the hive's center. */
+    static final double SIDE_FLOWER_FORWARD_CM=(PollenFieldGeometry.END_WALL_INCHES-PollenFieldGeometry.ROBOT_HALF_INCHES
+            -PollenFieldGeometry.SIDE_FLOWER_Z_INCHES)*PollenFieldGeometry.INCH_TO_CM;
+    static final double SIDE_FLOWER_LEFT_CM=(PollenFieldGeometry.END_WALL_INCHES+PollenFieldGeometry.RED_HIVE_X_INCHES)
+            *PollenFieldGeometry.INCH_TO_CM-SIDE_FLOWER_STANDOFF_CM;
     /** Beta Primary Shooter - Angled Left: shoot both volleys from a spot left of the cell (toward
      * the garden) and off the wall, turned to aim at the cell. Its own rows, after the garden rows. */
     public final boolean angled;
@@ -62,6 +77,9 @@ public final class PollenHiveRoute {
     double hiveLeftCm() {
         return secondary?0:PollenFieldGeometry.hiveLeftOfPrimaryStartInches(values.get(START_GAP))*PollenFieldGeometry.INCH_TO_CM;
     }
+    /** Launcher speed control for this run (INIT rows, v70). */
+    double launcherP() { return values.get("launcherP"); }
+    double launcherF() { return values.get("launcherF"); }
     /** Robot-center field X (red, inches) at the start. */
     double startXInches() {
         return secondary?PollenFieldGeometry.SUPPORT_START_X_INCHES:PollenFieldGeometry.primaryStartXInches(values.get(START_GAP));
@@ -71,10 +89,15 @@ public final class PollenHiveRoute {
     public PollenHiveRoute(boolean secondary,boolean makeRoom) { this(secondary,makeRoom,false); }
     public PollenHiveRoute(boolean secondary,boolean makeRoom,boolean fast) { this(secondary,makeRoom,fast,false); }
     public PollenHiveRoute(boolean secondary,boolean makeRoom,boolean fast,boolean angled) {
+        this(secondary,makeRoom,fast,angled,Pickup.STANDARD);
+    }
+    public PollenHiveRoute(boolean secondary,boolean makeRoom,boolean fast,boolean angled,Pickup pickup) {
+        if(pickup!=Pickup.STANDARD&&(secondary||!angled)) throw new IllegalArgumentException("This pickup is for the angled primary");
         if(makeRoom&&!secondary) throw new IllegalArgumentException("Make room is a secondary mode");
         if(fast&&secondary) throw new IllegalArgumentException("Fast mode is a primary mode");
         if(angled&&(makeRoom||fast)) throw new IllegalArgumentException("Angled is its own mode (primary or secondary)");
         this.secondary=secondary; this.makeRoom=makeRoom; this.fast=fast; this.angled=angled;
+        this.pickup=pickup; this.flower=secondary||pickup==Pickup.SIDE_FLOWER;
         List<PollenHiveSettings.Row> rows=new ArrayList<>(Arrays.asList(PollenHiveSettings.ROUTE));
         // Make Room shares the straight secondary file. Preserve its idle row on save.
         rows.add(new PollenHiveSettings.Row("parkIdleAt","Park by (idle) s",27,27,.5,20,30));
@@ -91,6 +114,12 @@ public final class PollenHiveRoute {
             if(r.key.equals(d[0])) rows.set(i,new PollenHiveSettings.Row(r.key,r.label,
                     Double.parseDouble(d[1]),r.secondary,r.step,r.min,r.max));
         }
+        if(pickup==Pickup.SIDE_FLOWER) {
+            rows.set(COLLECTION_ENTRY_FORWARD,new PollenHiveSettings.Row("collectionEntryForward","Side flower lineup forward cm",
+                    SIDE_FLOWER_FORWARD_CM,SIDE_FLOWER_FORWARD_CM,1,75,115));
+            rows.set(COLLECTION_ENTRY_LEFT,new PollenHiveSettings.Row("collectionEntryLeft","Side flower lineup left cm",
+                    SIDE_FLOWER_LEFT_CM,SIDE_FLOWER_LEFT_CM,1,60,95));
+        }
         for(PollenHiveSettings.Row row:PollenCollectionSequence.rows(collectionKind())) {
             // Existing beta cycle rows already tune these counts and preserve saved settings.
             if(row.key.equals("repeats")||row.key.equals("shakes")) continue;
@@ -99,18 +128,19 @@ public final class PollenHiveRoute {
         }
         if(!secondary) rows.add(START_GAP_ROW);
         if(angled) rows.addAll(Arrays.asList(ANGLED_ROWS));
+        rows.addAll(Arrays.asList(PollenHiveSettings.LAUNCHER_GAINS)); // v70: always last
         values=new PollenHiveSettings.Values(rows.toArray(new PollenHiveSettings.Row[0]),secondary); v=values.v;
     }
     /** Match 2 (v39) INIT order, after Alliance/side: the rows a driver checks or might change. Keys a
      * mode doesn't have are skipped. Everything else follows, never-changed rows last. Execution is
      * never shown: every hive mode runs LIVE. */
-    private static final String[] PRIMARY_FIRST={START_GAP,"startDelay","launcher","matchTravelPower","matchFirstFeed",
+    private static final String[] PRIMARY_FIRST={START_GAP,"startDelay","launcher","launcherP","launcherF","matchTravelPower","matchFirstFeed",
         "matchSecondFeed","matchGardenPasses","parkActiveAt","clearOut",SHOT_LEFT,SHOT_AWAY,AIM_LEFT,"parkIdleAt","matchParkSeconds"};
-    private static final String[] SECONDARY_FIRST={"launcher","matchFlowerShakes","matchFlowerCleanup",
+    private static final String[] SECONDARY_FIRST={"launcher","launcherP","launcherF","matchFlowerShakes","matchFlowerCleanup",
         "collectionEntryLeft","matchTravelPower","matchFirstFeed","matchSecondFeed","parkActiveAt","clearOut","startDelay",
         SHOT_LEFT,SHOT_AWAY,AIM_LEFT,"parkIdleAt","matchParkSeconds"};
-    private static final String[] MAKE_ROOM_FIRST={"launcher","firstFeed","parkMargin","startDelay"};
-    private static final String[] SHOT_FIRST={START_GAP,"launcher","firstFeed","firstWindow","feedAgitator",
+    private static final String[] MAKE_ROOM_FIRST={"launcher","launcherP","launcherF","firstFeed","parkMargin","startDelay"};
+    private static final String[] SHOT_FIRST={START_GAP,"launcher","launcherP","launcherF","firstFeed","firstWindow","feedAgitator",
         "feedPausePct","startDelay"};
     private static final String[] GARDEN_FIRST={START_GAP,"travelPower","pickupPower","collectHold",
         "clearForward","pickupLeft","pickupForward"};
@@ -119,7 +149,7 @@ public final class PollenHiveRoute {
         "collectHold","feedIntake","clearForward","firstTurnLeft","gardenTurnLeft","pickupLeft","pickupForward",
         "transitHeading","pickupHeading","pickupPower","roomCornerForward","roomCornerLeft","roomParkSecondsLeft"};
     /** Rows the calibration (shot only, garden + return) modes never use, at the very end. */
-    private static final String[] PRACTICE_UNUSED={"roomCornerForward","roomCornerLeft","roomParkSecondsLeft",
+    private static final String[] PRACTICE_UNUSED={"launcherP","launcherF","roomCornerForward","roomCornerLeft","roomParkSecondsLeft",
         "collectionEntryForward","collectionEntryLeft","matchTravelPower","matchFirstFeed","matchSecondFeed",
         "matchGardenPasses","matchFlowerShakes","matchFlowerCleanup","matchFeedIntake","matchParkSeconds","clearOut",
         "park","park1Forward","park1Left","park2Forward","park2Left","park3Forward","park3Left","parkMargin"};
@@ -132,13 +162,16 @@ public final class PollenHiveRoute {
         o.add(values.index("side"));
         String[] first=!match?(run==PollenHiveAuto.Run.SHOT_ONLY?SHOT_FIRST:GARDEN_FIRST)
                 :makeRoom?MAKE_ROOM_FIRST:secondary?SECONDARY_FIRST:PRIMARY_FIRST;
-        for(String k:first) addKey(o,k);
+        for(String k:first) {
+            if(flower&&!secondary&&k.equals("matchGardenPasses")) { addKey(o,"matchFlowerShakes"); addKey(o,"matchFlowerCleanup"); }
+            else addKey(o,k);
+        }
         List<String> unused=new ArrayList<>(Arrays.asList(match?MATCH_UNUSED:PRACTICE_UNUSED));
         if(match&&makeRoom) unused.clear();
         if(!match) unused.addAll(Arrays.asList("parkActiveAt","parkIdleAt"));
         // The other collection mode's cycle counts do nothing in this mode.
         if(match&&!makeRoom)
-            unused.addAll(secondary?Arrays.asList("matchGardenPasses"):Arrays.asList("matchFlowerShakes","matchFlowerCleanup"));
+            unused.addAll(flower?Arrays.asList("matchGardenPasses"):Arrays.asList("matchFlowerShakes","matchFlowerCleanup"));
         if(match&&!makeRoom) for(int i=0;i<n;i++)
             if(values.rows[i].key.startsWith(COLLECTION_PREFIX)&&!o.contains(i)) o.add(i);
         for(int i=0;i<n;i++) {
@@ -217,13 +250,25 @@ public final class PollenHiveRoute {
         // Secondary (v41): its start is 1 in from the flower, so it backs straight off the wall
         // first (clear of the flower at about 5 in), then slides to the spot.
         if(secondary) return new Node[]{transit("CLEAR END WALL",shotX()*2.54,0,v[MATCH_TRAVEL_POWER]),
-                transit("TO SHOT SPOT",shotX()*2.54,shotY()*2.54,v[MATCH_TRAVEL_POWER])};
+                heading(transit("TO SHOT SPOT",shotX()*2.54,shotY()*2.54,v[MATCH_TRAVEL_POWER]),aimOnTheWay())};
         return new Node[]{transit("TO SHOT SPOT",shotX()*2.54,shotY()*2.54,v[MATCH_TRAVEL_POWER])};
+    }
+    /** v73: the secondary turns to its shot heading while it slides to the spot, not after it. A leg
+     * further than 12 degrees off its heading only turns, so a bigger aim still turns at the spot. */
+    static final double AIM_ON_THE_WAY_DEG=11;
+    private double aimOnTheWay() {
+        return secondary&&angled&&Math.abs(Math.toDegrees(shotHeading()))<=AIM_ON_THE_WAY_DEG?shotHeading():0;
     }
     /** Seconds to turn between the shot heading and straight (0 when not angled). */
     double aimTurnSeconds() {
         return angled?PollenOdometryDrive.turnPlannedSeconds(Math.toDegrees(shotHeading()),v[8]):0;
     }
+    /** Route heading (radians) with the intake toward what it picks up: the end wall, or for the side
+     * flower a quarter turn from there, toward the side wall on the left. */
+    public double collectHeading() {
+        return pickup==Pickup.SIDE_FLOWER?PollenFacing.COLLECT_HEADING_RAD-Math.PI/2:PollenFacing.COLLECT_HEADING_RAD;
+    }
+    private String entryName() { return flower?"ALIGN WITH FLOWER":"ALIGN WITH GARDEN"; }
     /** Back clear of the end wall, then line up with the correct collection entry.
      * v58: when the intake faces the hive at the start (PollenFacing.turnsToCollect), the robot also
      * turns around in place, intake toward the end wall, at the first point of this trip where the
@@ -233,29 +278,33 @@ public final class PollenHiveRoute {
         double clear=v[COLLECTION_ENTRY_FORWARD], left=v[COLLECTION_ENTRY_LEFT]+hiveLeftCm();
         double power=v[MATCH_TRAVEL_POWER];
         // Angled: already off the wall at the shot spot; one straight leg to the garden entry.
-        Node[] legs=angled?new Node[]{transit(secondary?"ALIGN WITH FLOWER":"ALIGN WITH GARDEN",clear,left,power)}
+        Node[] legs=angled?new Node[]{transit(entryName(),clear,left,power)}
                 :new Node[]{transit("CLEAR END WALL",clear,0,power),
-                transit(secondary?"ALIGN WITH FLOWER":"ALIGN WITH GARDEN",clear,left,power)};
-        if(!PollenFacing.turnsToCollect()) return legs;
-        return withTurn(legs,shotX(),shotY(),shotHeading(),0,PollenFacing.COLLECT_HEADING_RAD,"TURN INTAKE TO WALL",0);
+                transit(entryName(),clear,left,power)};
+        if(collectHeading()==0) return legs;
+        return withTurn(legs,shotX(),shotY(),shotHeading(),0,collectHeading(),"TURN INTAKE TO WALL",0);
     }
     /** Back clear on the current lane before crossing to the original shooting pose. The robot is
      * at (x, y) inches with its collection heading. */
-    public Node[] collectionReturn(double x,double y) { return collectionReturn(x,y,PollenFacing.COLLECT_HEADING_RAD); }
+    public Node[] collectionReturn(double x,double y) { return collectionReturn(x,y,collectHeading()); }
     /** Same, from a robot whose route heading is h (radians). v58: a robot turned around to collect
      * backs clear of the collection site still turned, then turns back (TURN SHOOTER TO HIVE) at the
      * first later point where the turning footprint fits. */
     public Node[] collectionReturn(double x,double y,double h) {
         double clear=Math.max(x*2.54,v[COLLECTION_ENTRY_FORWARD]);
         double power=v[MATCH_TRAVEL_POWER];
-        Node[] legs=angled?new Node[]{transit("CLEAR COLLECTION SITE",clear,y*2.54,power),
+        // The side flower is on our left: back straight off the side wall, not off the end wall.
+        Node[] legs=pickup==Pickup.SIDE_FLOWER
+                ?new Node[]{transit("CLEAR COLLECTION SITE",x*2.54,Math.min(y*2.54,v[COLLECTION_ENTRY_LEFT]+hiveLeftCm()),power),
+                transit("RETURN SHOOT POSITION",shotX()*2.54,shotY()*2.54,power)}
+                :angled?new Node[]{transit("CLEAR COLLECTION SITE",clear,y*2.54,power),
                 transit("RETURN SHOOT POSITION",shotX()*2.54,shotY()*2.54,power)}
                 :new Node[]{transit("CLEAR COLLECTION SITE",clear,y*2.54,power),
                 transit("RETURN ACROSS",clear,0,power),transit("RETURN SHOOT POSITION",0,0,power)};
-        boolean turned=PollenFacing.turnsToCollect()
-                &&Math.abs(PollenOdometryDrive.wrap(h-PollenFacing.COLLECT_HEADING_RAD))<Math.PI/2;
+        boolean turned=collectHeading()!=0
+                &&Math.abs(PollenOdometryDrive.wrap(h-collectHeading()))<Math.abs(collectHeading())/2;
         if(!turned) return legs;
-        return withTurn(legs,x,y,h,PollenFacing.COLLECT_HEADING_RAD,0,"TURN SHOOTER TO HIVE",1);
+        return withTurn(legs,x,y,h,collectHeading(),aimOnTheWay(),"TURN SHOOTER TO HIVE",1);
     }
     /** v58 turnaround: legs before the turn keep heading fromH, the turn happens in place, the legs
      * after it use toH. The turn goes at the first point along the legs (every inch, from the start of
@@ -331,23 +380,29 @@ public final class PollenHiveRoute {
         Node[] out=collectionOutbound();
         Node entry=out[out.length-1];
         double travel=Math.max(clearOutSeconds(),planned(out,shotX(),shotY()));
-        double back=parkApproachSeconds(collectionReturn(entry.x,entry.y),entry.x,entry.y,PollenFacing.COLLECT_HEADING_RAD);
-        double firstPickup=secondary?3.5:2.5;
+        double back=parkApproachSeconds(collectionReturn(entry.x,entry.y),entry.x,entry.y,collectHeading());
+        double firstPickup=flower?3.5:2.5;
         return travel+firstPickup+back;
     }
     double collectionEstimate() {
-        // Approximate process time from v28 field traces with the requested cycle counts.
-        double process=secondary?8.3+(v[MATCH_FLOWER_SHAKES]-2)*1.4+(v[MATCH_FLOWER_CLEANUP]-1)*1.05
+        // Approximate process time from field traces with the requested cycle counts. Flower: v72 traces,
+        // less the 1.4 s saved in v73 (shorter push at the flower, intake finishes on the way back).
+        double process=flower?6.9+(v[MATCH_FLOWER_SHAKES]-2)*1.4+(v[MATCH_FLOWER_CLEANUP]-1)*1.05
                 :5.5+(v[MATCH_GARDEN_PASSES]-1)*2;
         PollenHiveSettings.Values tuning=collectionSettings();
         double exitX=secondary?(v[COLLECTION_ENTRY_FORWARD]-tuning.get("gap")+tuning.get("back"))/2.54:0;
         double exitY=secondary?v[COLLECTION_ENTRY_LEFT]/2.54:
                 PollenFieldGeometry.END_WALL_INCHES-PollenFieldGeometry.ROBOT_HALF_INCHES+startXInches();
+        if(pickup==Pickup.SIDE_FLOWER) {
+            exitX=v[COLLECTION_ENTRY_FORWARD]/2.54;
+            exitY=(v[COLLECTION_ENTRY_LEFT]+hiveLeftCm()+tuning.get("gap")-tuning.get("back"))/2.54;
+        }
         return planned(collectionOutbound(),shotX(),shotY())+process+planned(collectionReturn(exitX,exitY),exitX,exitY)
                 +2*aimTurnSeconds()+.5;
     }
     PollenCollectionSequence.Kind collectionKind() {
-        return secondary?PollenCollectionSequence.Kind.FLOWER:PollenCollectionSequence.Kind.GARDEN;
+        return flower?PollenCollectionSequence.Kind.FLOWER
+                :pickup==Pickup.ANGLED_GARDEN?PollenCollectionSequence.Kind.ANGLED_GARDEN:PollenCollectionSequence.Kind.GARDEN;
     }
     PollenHiveSettings.Values collectionSettings() {
         PollenHiveSettings.Values settings=PollenCollectionSequence.settings(collectionKind());
@@ -356,7 +411,7 @@ public final class PollenHiveRoute {
             String key=values.rows[i].key.substring(COLLECTION_PREFIX.length());
             settings.v[settings.index(key)]=v[i];
         }
-        if(secondary) {
+        if(flower) {
             settings.v[settings.index("shakes")]=v[MATCH_FLOWER_SHAKES];
             settings.v[settings.index("repeats")]=v[MATCH_FLOWER_CLEANUP];
         } else {
@@ -376,7 +431,7 @@ public final class PollenHiveRoute {
     }
     void validateCollection() {
         double forward=v[COLLECTION_ENTRY_FORWARD], left=v[COLLECTION_ENTRY_LEFT];
-        if(forward<20.32||forward>75||(secondary?(left>=0||left< -150):(left<=0||left>150)))
+        if(forward<20.32||forward>(pickup==Pickup.SIDE_FLOWER?115:75)||(secondary?(left>=0||left< -150):(left<=0||left>150)))
             throw new IllegalArgumentException("Invalid match collection entry");
         if(v[MATCH_TRAVEL_POWER]<.1||v[MATCH_TRAVEL_POWER]>1)
             throw new IllegalArgumentException("Invalid match travel power");
@@ -404,9 +459,9 @@ public final class PollenHiveRoute {
     double parkMargin() { return makeRoom?v[PARK_MARGIN]:30-v[PARK_MARGIN]; }
     double activeParkAt() { return 30-parkMargin(); }
     double idleParkAt() { return Math.min(activeParkAt(),values.get("parkIdleAt")); }
-    /** Secondary with "Beta flower forward-back cycles" = 0: no flower trip at all. After its first
+    /** Flower modes with "Beta flower forward-back cycles" = 0: no flower trip at all. After its first
      * volley the robot stays at its shooting position until the park deadline, then parks. */
-    boolean flowerDrainOff() { return secondary&&values.get("matchFlowerCleanup")==0; }
+    boolean flowerDrainOff() { return flower&&values.get("matchFlowerCleanup")==0; }
     double cornerParkReserve(double x,double y) {
         Node[] park=cornerPark();
         return planned(park,x,y)+park.length*PARK_SETTLE_PER_LEG+parkMargin();

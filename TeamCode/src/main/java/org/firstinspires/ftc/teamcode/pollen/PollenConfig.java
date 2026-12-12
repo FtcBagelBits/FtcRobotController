@@ -6,33 +6,39 @@ public final class PollenConfig {
 
     /** Shown in INIT by every Pollen and Odo autonomous mode and by PollenBot TeleOp, and written to
      * the robot log at START. Change it whenever the Pollen code changes. */
-    public static final String BUILD = "pollen-hive-v69";
+    public static final String BUILD = "pollen-hive-v74";
     /** Where Circle (TeleOp) and Beta Primary Shooter - Angled Left aim: this many inches LEFT of
      * the middle of our hive cell (negative = right). The robot shoots a little left and a miss
-     * left of center costs more (drive team, 2026-11-19), so the default aims 2 in right. */
-    public static final double AIM_TARGET_LEFT_IN = -2.0, AIM_TARGET_STEP_IN = .5, AIM_TARGET_MAX_IN = 12;
+     * left of center costs more (drive team, 2026-11-19), so the default aimed 2 in right.
+     * v72: 2 in LEFT, drive team 2026-12-11, with the new launcher. */
+    public static final double AIM_TARGET_LEFT_IN = 2.0, AIM_TARGET_STEP_IN = .5, AIM_TARGET_MAX_IN = 12;
 
     // Hive camera and hive-auto numbers (with their defaults): PollenHiveSettings.
 
     /** Autonomous launcher speed in encoder ticks per second: the default in every hive and Odo
      * auto (the INIT menus can change it). The encoder counts 28 ticks per turn, so
-     * 1100 ticks/s = 1100 / 28 x 60 = 2357 RPM. v49: 1140 (was 1180), drive team 2026-11-21.
+     * 1060 ticks/s = 1060 / 28 x 60 = 2271 RPM. v49: 1140 (was 1180), drive team 2026-11-21.
      * v58: 1060, drive team 2026-12-11: the turret's flywheel got significant added weight for
-     * consistency. v69: 1100, drive team 2026-12-11. */
-    public static final int LAUNCHER_TARGET_VELOCITY = 1100;
+     * consistency. v69: 1100, drive team 2026-12-11.
+     * v70: 1040. The old gains held the wheel about 5 % low, so a 1100 target really shot at about 1040;
+     * the new gains (PollenLauncherPidf) reach the target. The first ball should leave as before.
+     * v72: 1060 in the autos, drive team 2026-12-11; TeleOp and Circle stay at 1040. */
+    public static final int LAUNCHER_TARGET_VELOCITY = 1060;
     /** TeleOp launcher speed: the default in PollenBot TeleOp and Calibration Launcher. v50 kept
      * 1180 when the autos moved to 1140; v51: 1160 (2486 RPM), drive team 2026-11-21.
      * v58: 1060, the same as the autos (weighted turret flywheel, drive team 2026-12-11).
-     * v69: 1100, again the same as the autos. */
-    public static final int TELEOP_LAUNCHER_TARGET_VELOCITY = 1100;
+     * v69: 1100, v70: 1040. */
+    public static final int TELEOP_LAUNCHER_TARGET_VELOCITY = 1040;
     /*
      * CIRCLE SHOT (v55, TeleOp): Circle aims, then shoots at a flywheel speed set by distance:
      *     speed = base + ticks-per-inch x (camera distance - base distance), between 900 and 1600:
      * faster when farther than the base distance, slower when closer.
      * All four are TeleOp INIT rows; these are the defaults. ONLY THE BASE POINT IS MEASURED:
      *  - Base = the autos' speed. 1140 ticks/s scored from both Beta angled spots (drive team,
-     *    meet 2) with the old launcher; v58 1060, then v69 1100, for the weighted turret flywheel.
-     *  - Base distance 40 in: the Beta spots (8 in off the wall, 10.5 in to the side) are 39.0 in
+     *    meet 2) with the old launcher; v58 1060, v69 1100, v70 1040 for the weighted turret flywheel.
+     *  - v71: base = the TeleOp (R1) speed, base distance 50 in, where R1 is normally shot from. With
+     *    40 in, Circle asked for 1124 at 50 in, and with the v70 gains the wheel really got there: far too long.
+     *  - The old base distance, 40 in: the Beta spots (8 in off the wall, 10.5 in to the side) are 39.0 in
      *    from the launcher to the aim point by field geometry, and the 2026-11-19 Calibration Hive
      *    Aim runs show the Limelight reading 0.5-1 in more than geometry at that range (4 tags).
      *  - 8 ticks/s per inch is a GUESS between two estimates: a drag-free shot at a fixed angle
@@ -41,7 +47,7 @@ public final class PollenConfig {
      *    by shooting from 50 and 60 in and raising or lowering this row (POLLEN_ROBOT_BEHAVIOR.md).
      *  - Feed 3.0 s: the autos' volley. 0 turns the shot off (Circle only aims, as before v55).
      */
-    public static final double CIRCLE_BASE_TPS = LAUNCHER_TARGET_VELOCITY, CIRCLE_BASE_DISTANCE_IN = 40,
+    public static final double CIRCLE_BASE_TPS = TELEOP_LAUNCHER_TARGET_VELOCITY, CIRCLE_BASE_DISTANCE_IN = 50,
             CIRCLE_TICKS_PER_IN = 8, CIRCLE_FEED_SECONDS = 3.0;
     /** The launcher (and the Limelight over it) is about this far from the robot's center toward the
      * launcher end. ESTIMATE, not measured (18 in robot, launcher near its back edge); used only to
@@ -61,7 +67,7 @@ public final class PollenConfig {
     /** v67: TeleOp agitator power at full right trigger while NOT feeding (it was 0.5). At 0.5 it pushed
      * balls past the flywheel during intake. INIT row in PollenBot; 0 = the agitator stays off. */
     public static final double AGITATOR_INTAKE_POWER = .25, AGITATOR_INTAKE_MAX = .5;
-    /** The launcher counts as "up to speed" at this fraction of its target (1056 of the 1100 target in v69; 1094 of the
+    /** The launcher counts as "up to speed" at this fraction of its target (998 of the 1040 target in v70; 1094 of the
      * 1140 target; originally 1200 of 1250, the StarterBot check). Feeding starts at that speed
      * or after the spin-up time, whichever comes first, so a bad encoder reading can never stop
      * the feed. The rule itself is in PollenFeedRule. */

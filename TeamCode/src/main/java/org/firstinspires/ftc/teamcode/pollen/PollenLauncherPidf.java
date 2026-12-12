@@ -6,9 +6,9 @@ package org.firstinspires.ftc.teamcode.pollen;
  * The launcher runs in RUN_USING_ENCODER: the hub holds a target speed by itself. Roughly, the
  * power it sends is F x target (enough to hold that speed) plus P x the speed error (to catch
  * up after a ball slows the wheel). Every OpMode that spins the launcher (PollenBot TeleOp,
- * Calibration Launcher, the hive autos, the Odo shooters) used to type 40 / 0 / 0 / 12.5 itself;
- * now they all read P, I, D and F here. TeleOp and Calibration Launcher can change P and F in
- * INIT (PollenTeleOpTuning); the autos always use these numbers.
+ * Calibration Launcher, the hive autos, the Odo shooters) used to type its own;
+ * now they all read P, I, D and F here. TeleOp, Calibration Launcher (PollenTeleOpTuning)
+ * and the hive autos (PollenHiveSettings.LAUNCHER_GAINS, v70) can change P and F in INIT.
  *
  * BATTERY CORRECTION (TeleOp INIT row, off by default, untested on the robot): the same power
  * turns the wheel slower on a tired battery, so F is multiplied by NOMINAL_VOLTS / battery volts.
@@ -20,8 +20,11 @@ package org.firstinspires.ftc.teamcode.pollen;
  */
 public final class PollenLauncherPidf {
     /** The gains every launcher OpMode has used since the goBILDA StarterBot (team-measured
-     * spin-up and speeds were all taken with these). Treat a change as new measured data. */
-    public static final double P = 40, I = 0, D = 0, F = 12.5;
+     * spin-up and speeds were all taken with these) were P 40, F 12.5. v70: P 150, F 14.5. On
+     * 2026-12-11 the weighted wheel sat 5 % below its target and needed 1-1.6 s to recover from a
+     * ball, with the next ball 0.4 s later, so balls 2-4 left about 3 % slower. The new numbers come
+     * from a model fitted to those recordings. Treat a change as new measured data. */
+    public static final double P = 150, I = 0, D = 0, F = 14.5;
     /** F is right as it is at this battery voltage (a fresh battery reads 12.4-12.7 V at START). */
     public static final double NOMINAL_VOLTS = 12.5;
     /** Readings outside this range are not believed: no correction. */

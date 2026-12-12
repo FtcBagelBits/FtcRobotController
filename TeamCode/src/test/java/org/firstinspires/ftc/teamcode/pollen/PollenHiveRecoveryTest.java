@@ -18,8 +18,13 @@ public final class PollenHiveRecoveryTest {
         boolean parked, braked; double endOff, worstTurnOff; int feeds; String log = "", reason = ""; double doneAt = Double.NaN;
     }
 
+    private static final String[] MODES = {"primary-angled", "secondary-angled", "primary-garden-angled", "primary-side-flower"};
     private static Result run(boolean secondary, double[] arm, Trouble trouble, double from, double seconds, double launcherFraction) {
-        PollenHiveRoute c = PollenRoutePlan.route(secondary ? "secondary-angled" : "primary-angled");
+        return run(secondary ? "secondary-angled" : "primary-angled", arm, trouble, from, seconds, launcherFraction);
+    }
+    private static Result run(String mode, double[] arm, Trouble trouble, double from, double seconds, double launcherFraction) {
+        PollenHiveRoute c = PollenRoutePlan.route(mode);
+        boolean secondary = c.secondary;
         PollenHiveAuto a = new PollenHiveAuto(c, new IsHiveReadyForShot(PollenHiveTest.M, IsHiveReadyForShot.allowedCells(secondary, 1)[0]));
         a.start(0);
         PollenOdometryTest.SimRobot r = new PollenOdometryTest.SimRobot();
@@ -55,7 +60,8 @@ public final class PollenHiveRecoveryTest {
             o = a.tick(t, frame(i, secondary), ready ? x : Double.NaN, ready ? y : Double.NaN, ready ? r.h : Double.NaN, wheel, ready);
             if (!ready && !o.feed) check(o.forward == 0 && o.strafe == 0 && o.turn == 0, "Never drive without a position, t=" + t);
             boolean collecting = o.phase.startsWith("GARDEN") || o.phase.startsWith("FLOWER");
-            check(o.drainerShoot == (o.launcher > 0 && !collecting) && !(o.drainerShoot && o.drainerDown), "Drainer partly down exactly while the launcher runs, t=" + t);
+            boolean toFlower = c.flower && o.phase.startsWith("OUTBOUND"); // v72: up until the lineup spot
+            check(o.drainerShoot == (o.launcher > 0 && !collecting && !toFlower) && !(o.drainerShoot && o.drainerDown), "Drainer partly down exactly while the launcher runs, t=" + t);
             if (o.feed) check(o.drainerShoot, "Never feed with the drainer in the way, t=" + t);
             if (o.phase.startsWith("GARDEN")) check(!o.drainerShoot && !o.drainerDown, "Garden needs the drainer up, t=" + t);
             if (o.feed && !fedBefore) result.feeds++;
@@ -65,7 +71,7 @@ public final class PollenHiveRecoveryTest {
                 result.worstTurnOff = Math.max(result.worstTurnOff, Math.hypot(x - turnX, y - turnY));
             if (o.finished) { result.doneAt = t; break; }
             r.step(o.forward, o.strafe, o.turn, false, STEP);
-            if (o.phase.startsWith("FLOWER") && r.x < 5.1) { r.x = 5.1; r.vf = 0; }
+            PollenRoutePlan.flowerStops(c, o, r);
         }
         result.reason = o.reason; result.parked = o.reason.equals("Finished departure");
         double cos = Math.cos(r.h), sin = Math.sin(r.h);
@@ -92,13 +98,13 @@ public final class PollenHiveRecoveryTest {
 
     private static void alwaysParks() {
         int runs = 0;
-        for (boolean secondary : new boolean[]{false, true}) for (Trouble trouble : Trouble.values()) {
+        for (String mode : MODES) for (Trouble trouble : Trouble.values()) {
             if (trouble == Trouble.NONE) continue;
             for (double seconds : trouble == Trouble.BUMP || trouble == Trouble.LOOP_GAP ? new double[]{1} : new double[]{.04, 1, 3})
                 for (double from = .1; from < 22; from += .35) {
-                    Result r = run(secondary, FIELD_ARM, trouble, from, seconds, 1);
+                    Result r = run(mode, FIELD_ARM, trouble, from, seconds, 1);
                     runs++;
-                    check(r.parked && r.endOff < 1, (secondary ? "secondary" : "primary") + " " + trouble + " for " + seconds
+                    check(r.parked && r.endOff < 1, mode + " " + trouble + " for " + seconds
                             + " s at " + from + " must still park: " + r.reason + ", " + r.endOff + " in off" + r.log);
                 }
         }
@@ -170,18 +176,29 @@ public final class PollenHiveRecoveryTest {
         check(Math.abs(p[0] - 26 - Math.cos(.1)) < 1e-9 && Math.abs(p[1] - Math.sin(.1)) < 1e-9, "and keeps the right directions");
     }
 
-    private static void agitatorUnstick() {
-        PollenAgitatorUnstick u = new PollenAgitatorUnstick();
-        for (int i = 0; i < 200; i++) check(u.power(i * STEP, 1, 0) == 1, "An encoder that never moved is not trusted");
-        u = new PollenAgitatorUnstick();
-        boolean reversed = false, forwardAgain = false; double rest = 0;
+    private static void jamClear() {
+        PollenJamClear j = new PollenJamClear();
+        for (int i = 0; i < 200; i++) { j.update(i * STEP, 1, 0, 1, 0); check(j.agitator == 1 && j.intake == 1, "An encoder that never moved is not trusted"); }
+        // 2026-12-11: both lock up while shooting, and rattle for a moment after each back-up.
+        j = new PollenJamClear();
+        boolean together = false, again = false; double rest = 0;
         for (int i = 0; i < 250; i++) {
-            double t = i * STEP, power = u.power(t, 1, t < .5 ? 900 : 0);
-            if (t < .5 + PollenAgitatorUnstick.STUCK_SECONDS - .03) check(power == 1, "No back-up before it is stuck");
-            reversed |= power < 0; forwardAgain |= reversed && power == 1; if (power == 0) rest += STEP;
+            double t = i * STEP, rattle = i % 40 == 0 ? 400 : 0;
+            j.update(t, 1, t < .6 ? 1800 : rattle, 1, t < .6 ? 2500 : rattle);
+            if (t < .6 + PollenJamClear.STUCK_SECONDS - .03) check(j.agitator == 1 && j.intake == 1, "No back-up before it is stuck");
+            together |= j.agitator < 0 && j.intake < 0; again |= together && j.agitator == 1; if (j.agitator == 0) rest += STEP;
         }
-        check(reversed && forwardAgain && u.count() >= PollenAgitatorUnstick.TRIES && rest > .9, "Backs up, tries again, then rests: " + u.count() + " " + rest);
-        check(u.power(10, 0, 0) == 0 && u.power(10.02, 1, 1800) == 1, "Off stays off; a turning agitator is left alone");
+        check(together && again && j.count() >= PollenJamClear.TRIES && rest > .9, "Both back up, try again, then rest: " + j.count() + " " + rest);
+        // The intake locks at the flower: both back up. A gentle agitator stalled by a full robot is left alone.
+        j = new PollenJamClear(); together = false;
+        for (int i = 0; i < 100; i++) { j.update(i * STEP, .25, 0, 1, 2500); check(j.agitator == .25 && j.intake == 1, "A full robot is not a jam"); }
+        for (int i = 100; i < 150; i++) { j.update(i * STEP, .25, 0, 1, 0); together |= j.agitator < 0 && j.intake < 0; }
+        check(together && j.note().startsWith("intake stuck"), "A locked intake backs up, with the agitator");
+        // A jammed intake never interrupts an agitator that is feeding.
+        j = new PollenJamClear(); together = false;
+        for (int i = 0; i < 200; i++) { double t = i * STEP; j.update(t, 1, 1800, 1, t < .6 ? 2500 : 0); check(j.agitator == 1, "Keeps feeding"); together |= j.intake < 0; }
+        check(together, "Only the intake backs up");
+        j.update(10, 0, 0, 0, 0); check(j.agitator == 0 && j.intake == 0, "Off stays off");
     }
 
     private static void oldLauncherSpeed() {
@@ -189,8 +206,129 @@ public final class PollenHiveRecoveryTest {
         Properties p = new Properties(); p.setProperty("launcher", "1140.0"); p.setProperty("startDelay", "2.0");
         check(PollenHiveSettings.dropOldLauncherSpeed(p, old).contains("1140") && !p.containsKey("launcher") && p.size() == 1, "Old flywheel speed dropped, other rows kept");
         p.setProperty("launcher", "1100.0");
-        check(PollenHiveSettings.dropOldLauncherSpeed(p, old.replace("v48", "v62")).isEmpty() && p.containsKey("launcher"), "A speed saved now is kept");
+        check(PollenHiveSettings.dropOldLauncherSpeed(p, old.replace("v48", "v70")).isEmpty() && p.containsKey("launcher"), "A speed saved now is kept");
+        Properties q = new Properties(); q.setProperty("launcher", "1100.0");
+        check(!PollenHiveSettings.dropOldLauncherSpeed(q, old.replace("v48", "v69")).isEmpty() && q.isEmpty(), "A speed for the old gains is dropped");
+        for (boolean secondary : new boolean[]{false, true}) {
+            PollenHiveRoute c = new PollenHiveRoute(secondary, false, false, true);
+            check(c.launcherP() == PollenLauncherPidf.P && c.launcherF() == PollenLauncherPidf.F, "Autos start from the shared gains");
+            c.values.edit(c.values.index("launcherP"), -1); check(c.launcherP() == PollenLauncherPidf.P - 5, "INIT changes P");
+        }
         check(PollenHiveSettings.dropOldLauncherSpeed(p, null).isEmpty() && p.containsKey("launcher"), "Unknown build: kept");
+    }
+
+    /** v73: the UP check starts on the drive, but a cell that drops before the robot is ready is never shot at. */
+    private static void earlyLook() {
+        double[] firstFeed = new double[2];
+        for (int drops = 0; drops < 2; drops++) {
+            PollenHiveRoute c = PollenRoutePlan.route("secondary-angled");
+            int cell = IsHiveReadyForShot.allowedCells(true, c.side())[0];
+            PollenHiveAuto a = new PollenHiveAuto(c, new IsHiveReadyForShot(PollenHiveTest.M, cell));
+            a.start(0);
+            PollenOdometryTest.SimRobot r = new PollenOdometryTest.SimRobot();
+            PollenHiveAuto.Output o = null; double fed = Double.NaN, settle = Double.NaN;
+            for (int i = 1; i < 500 && Double.isNaN(fed); i++) {
+                double t = i * STEP;
+                if (Double.isNaN(settle) && o != null && o.phase.startsWith("SETTLE")) settle = t;
+                boolean down = drops == 1 && !Double.isNaN(settle) && t < settle + 2;
+                // As the OpMode does it: no picture unless the controller asks for the camera (the v73 bug).
+                IsHiveReadyForShot.Frame seen = new IsHiveReadyForShot.Frame(t, PollenHiveTest.tag(cell, down ? 35.6 : 49.7, -2.3, 40, PollenHiveTest.M));
+                o = a.tick(t, a.usesCamera() ? seen : null,
+                        r.x, r.y, r.h, o == null ? 0 : o.launcher, true);
+                if (o.feed) { fed = t; check(!down, "Never feeds while the cell is down"); }
+                r.step(o.forward, o.strafe, o.turn, false, STEP);
+            }
+            firstFeed[drops] = fed;
+            if (drops == 1) check(fed > settle + 3, "After a drop the full second of UP is needed again: " + fed + " vs " + settle);
+        }
+        check(firstFeed[0] < 3, "A cell that is already UP is shot at once aimed: " + firstFeed[0]);
+    }
+
+    /** v74 betas: same shots and same park as the angled primary; only the pickup differs. */
+    private static void newPickups() {
+        for (String mode : new String[]{"primary-angled", "primary-garden-angled", "primary-side-flower"}) {
+            Result r = run(mode, FIELD_ARM, Trouble.NONE, 0, 0, 1);
+            check(r.parked && r.endOff < 1 && r.feeds == 2, mode + ": two volleys and park: " + r.feeds + " " + r.reason + r.log);
+            System.out.printf(Locale.US, "  %s parked %.2f s%n", mode, r.doneAt);
+        }
+        PollenHiveRoute base = PollenRoutePlan.route("primary-angled");
+        for (PollenHiveRoute c : new PollenHiveRoute[]{PollenRoutePlan.route("primary-garden-angled"), PollenRoutePlan.route("primary-side-flower")}) {
+            for (int i = 0; i < base.v.length; i++) {
+                String key = base.values.rows[i].key;
+                if (key.startsWith("collection")) continue;
+                check(c.values.get(key) == base.values.get(key), c.pickup + " keeps " + key);
+            }
+            check(c.shotHeading() == base.shotHeading() && java.util.Arrays.equals(xy(c.collectionPark()), xy(base.collectionPark())), c.pickup + " keeps the shot and park");
+            Properties saved = new Properties();
+            saved.setProperty("launcherF", "15.0"); saved.setProperty("collectionEntryForward", "40"); saved.setProperty("matchGardenPasses", "3");
+            PollenHiveSettings.dropCollection(saved);
+            check(c.values.load(saved).isEmpty() && c.values.get("launcherF") == 15 && saved.size() == 1, "Saved primary settings carry over, its pickup rows do not");
+        }
+        PollenHiveRoute side = PollenRoutePlan.route("primary-side-flower");
+        PollenHiveRoute.Node[] out = side.collectionOutbound();
+        PollenHiveRoute.Node at = out[out.length - 1];
+        double fieldX = side.startXInches() - at.y, fieldZ = PollenFieldGeometry.END_WALL_INCHES - 9 - at.x;
+        check(Math.abs(fieldZ - 23.44) < .01 && Math.abs(fieldX + 70.585 - 9 - 41.58 / 2.54) < .01, "Lines up with the side-wall flower: " + fieldX + ", " + fieldZ);
+        check(Math.abs(at.h - Math.PI / 2) < 1e-9, "Intake faces the side wall");
+    }
+    private static double[] xy(PollenHiveRoute.Node[] nodes) {
+        double[] a = new double[2 * nodes.length];
+        for (int i = 0; i < nodes.length; i++) { a[2 * i] = nodes[i].x; a[2 * i + 1] = nodes[i].y; }
+        return a;
+    }
+
+    /** A wall takes away only the speed into it (field direction nx, ny), not the speed along it. */
+    private static void wall(PollenOdometryTest.SimRobot r, double nx, double ny) {
+        double c = Math.cos(r.h), s = Math.sin(r.h), vx = c * r.vf - s * r.vl, vy = s * r.vf + c * r.vl;
+        double into = Math.max(0, vx * nx + vy * ny);
+        vx -= into * nx; vy -= into * ny;
+        r.vf = c * vx + s * vy; r.vl = -s * vx + c * vy;
+    }
+
+    /** The turned 18 in square against real walls (the simulated robot alone has no corners). */
+    private static void angledGardenGeometry() {
+        for (double angle : new double[]{11, 15, 20}) {
+            PollenHiveRoute c = PollenRoutePlan.route("primary-garden-angled");
+            c.v[c.values.index("collection.angleDeg")] = angle;
+            PollenHiveAuto a = new PollenHiveAuto(c, new IsHiveReadyForShot(PollenHiveTest.M, IsHiveReadyForShot.allowedCells(false, 1)[0]));
+            a.start(0);
+            PollenOdometryTest.SimRobot r = new PollenOdometryTest.SimRobot();
+            double sideWall = PollenFieldGeometry.END_WALL_INCHES + c.startXInches();
+            PollenHiveAuto.Output o = null; String last = "", log = ""; double in = Double.NaN, back = Double.NaN, pressed = 0;
+            for (int i = 1; i <= 1501; i++) {
+                double t = i * STEP;
+                o = a.tick(t, a.usesCamera() ? frame(i, false) : null, r.x, r.y, r.h, o == null ? 0 : o.launcher, true);
+                if (!o.phase.equals(last)) {
+                    log += String.format(Locale.US, "%n  %.2f %s x=%.2f y=%.2f h=%.1f", t, o.phase, r.x, r.y, Math.toDegrees(r.h));
+                    if (o.phase.startsWith("GARDEN:") && Double.isNaN(in)) in = t;
+                    if (o.phase.equals("GARDEN: GARDEN_STRAIGHTEN")) {
+                        // Balls on the end wall, red garden (docs/POLLEN_FIELD_LAYOUT.md), from the turned front edge.
+                        double turned = -PollenOdometryDrive.wrap(r.h - Math.PI);
+                        check(Math.abs(Math.toDegrees(turned) - angle) < 3, "Goes in turned toward the side wall: " + Math.toDegrees(turned) + log);
+                        double[] gap = new double[4]; double[] balls = {-69.31, -66.42, -63.53, -60.64};
+                        for (int k = 0; k < 4; k++) {
+                            double toWall = c.startXInches() - r.y - balls[k];        // ball, toward the side wall from the robot center
+                            double front = (9 - Math.sin(turned) * toWall) / Math.cos(turned); // how far ahead of the center the front edge is there
+                            gap[k] = r.x + 9 - front;                                  // from that edge to the end wall
+                        }
+                        if (angle == 11) check(gap[0] > 2.9 && gap[1] < 2.9 && gap[2] < 2.8 && gap[3] < 2.8,
+                                "Reaches the three inner balls before the one at the side wall: " + java.util.Arrays.toString(gap));
+                    }
+                    if (o.phase.startsWith("RETURN") && Double.isNaN(back)) back = t;
+                    last = o.phase;
+                }
+                r.step(o.forward, o.strafe, o.turn, false, STEP);
+                double extra = 9 * (Math.abs(Math.cos(r.h)) + Math.abs(Math.sin(r.h)) - 1);
+                if (r.y > sideWall - 9 - extra) { if (o.phase.contains("Inward pass")) pressed = Math.max(pressed, r.y - (sideWall - 9 - extra)); r.y = sideWall - 9 - extra; wall(r, 0, 1); }
+                if (r.x < extra) { r.x = extra; wall(r, -1, 0); }
+                if (o.finished) break;
+            }
+            check(pressed < .05, "The turned corner stays off the side wall: " + pressed + log);
+            check(o.reason.equals("Finished departure"), "Parks: " + o.reason + log);
+            check(log.contains("Straighten at wall"), "Straightens at the wall" + log);
+            System.out.printf(Locale.US, "  angled garden %.0f deg: pickup takes %.2f s%n", angle, back - in);
+            if (angle == 11) System.out.println(log.substring(log.indexOf("GARDEN:") - 8, log.indexOf("RETURN")));
+        }
     }
 
     private static void noAllianceStillRuns() {
@@ -201,7 +339,7 @@ public final class PollenHiveRecoveryTest {
     }
 
     public static void main(String[] args) {
-        flywheelBrake(); drainer(); poseGuard(); agitatorUnstick(); oldLauncherSpeed(); noAllianceStillRuns();
+        flywheelBrake(); drainer(); poseGuard(); jamClear(); earlyLook(); newPickups(); angledGardenGeometry(); oldLauncherSpeed(); noAllianceStillRuns();
         turnHoldsItsSpot(); launcherJustUnderReady(); alwaysParks();
         System.out.println("PASS PollenHiveRecoveryTest: " + checks + " checks");
     }

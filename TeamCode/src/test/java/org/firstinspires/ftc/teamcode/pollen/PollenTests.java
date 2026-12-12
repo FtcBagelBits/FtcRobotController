@@ -24,6 +24,7 @@ public class PollenTests {
     @Test public void hiveRecovery() { PollenHiveRecoveryTest.main(NO_ARGS); }
     @Test public void hiveAim() { PollenHiveAimTest.main(NO_ARGS); }
     @Test public void circleShot() { PollenCircleShotTest.main(NO_ARGS); }
+    @Test public void gyroDrift() { PollenGyroDriftTest.main(NO_ARGS); }
     /** Shot log, controller light, launcher watch and PIDF, agitator back-off. */
     @Test public void shots() { PollenShotTest.main(NO_ARGS); }
 

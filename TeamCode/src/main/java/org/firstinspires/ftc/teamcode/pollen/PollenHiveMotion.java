@@ -8,6 +8,7 @@ public final class PollenHiveMotion {
      * corrections pull the robot back while it turns; past this distance it stops rotating, drives
      * back to half of it, then goes on turning. Only the turn's time limit can fail it. */
     static final double TURN_DRIFT_IN = 1.0;
+    static final double RECENTER_PROGRESS_IN = .1, RECENTER_STUCK_S = .3, TURN_ANYWAY_S = 1;
     /** Turn hold: drive power per inch off the spot, its cap, and the distance it ignores. The field
      * drift was about 2 in/s, which needs about 0.04 power, so it should hold within about 1/3 in. */
     static final double HOLD_POWER_PER_IN = .12, HOLD_MAX_POWER = .25, HOLD_DEADBAND_IN = .15;
@@ -35,9 +36,13 @@ public final class PollenHiveMotion {
     private double began,previous=Double.NaN,px,py,ph,progressAt,progressX,progressY,progressH,progressDistance;
     private double moveTimeoutSeconds;
     private boolean newNode=true,recentering;
+    private double contactSeconds=PollenOdometryDrive.NO_PROGRESS_SECONDS;
+    private double recenterBest,recenterBestAt,turnAnywayUntil;
     private double squareAt=Double.NaN,squareBest,squareBestAt,squareBoost;
     private String fault,detail="";
     public PollenHiveMotion(PollenHiveRoute.Node[] nodes) { this(nodes,Contact.STRICT); }
+    /** Where contact is expected: how long without progress counts as blocked. */
+    PollenHiveMotion contactAfter(double seconds) { contactSeconds=seconds; return this; }
     PollenHiveMotion(PollenHiveRoute.Node[] nodes,Contact contact) {
         this.nodes=nodes; this.contact=contact;
     }
@@ -70,7 +75,7 @@ public final class PollenHiveMotion {
                         PollenOdometryDrive.timeoutSeconds(distance*PollenFieldGeometry.INCH_TO_CM,n.power));
             }
             began=progressAt=now; progressX=x; progressY=y; progressH=h;
-            progressDistance=remaining; newNode=false; recentering=false; squareAt=Double.NaN; squareBoost=0;
+            progressDistance=remaining; newNode=false; recentering=false; turnAnywayUntil=Double.NEGATIVE_INFINITY; squareAt=Double.NaN; squareBoost=0;
         }
         double vx=dt>0?(x-px)/dt:0, vy=dt>0?(y-py)/dt:0;
         double omega=dt>0?PollenOdometryDrive.wrap(h-ph)/dt:Double.POSITIVE_INFINITY;
@@ -93,8 +98,14 @@ public final class PollenHiveMotion {
         if(n.turn) {
             double timeout=PollenOdometryDrive.turnTimeoutSeconds(180,n.power);
             if(elapsed>timeout) return fail(n.name+" turn timeout");
-            if(distance>TURN_DRIFT_IN) recentering=true;
+            if(distance>TURN_DRIFT_IN&&!recentering&&now>=turnAnywayUntil) { recentering=true; recenterBest=distance; recenterBestAt=now; }
             else if(distance<=TURN_DRIFT_IN/2) recentering=false;
+            if(recentering) {
+                // v72: the push back can be too weak to move a standing robot. Do not wait for it: turn on,
+                // still pushing. On 2026-12-11 the secondary stood 14 deg short of the flower for 4 s.
+                if(distance<recenterBest-RECENTER_PROGRESS_IN) { recenterBest=distance; recenterBestAt=now; }
+                else if(now-recenterBestAt>RECENTER_STUCK_S) { recentering=false; turnAnywayUntil=now+TURN_ANYWAY_S; }
+            }
             if(!recentering&&Math.abs(error)>Math.toRadians(2)) {
                 double power=Math.min(PollenOdometryDrive.rampedTurnPower(elapsed,n.power),
                         Math.max(.12,.08*Math.sqrt(Math.abs(Math.toDegrees(error)))));
@@ -148,7 +159,7 @@ public final class PollenHiveMotion {
         if(contact!=Contact.STRICT&&!n.turn) {
             // Check even near the target, where a blocked intake or drainer can still push.
             if(progressDistance-remaining>=CONTACT_PROGRESS_IN) { progressAt=now; progressDistance=remaining; }
-            else if(now-progressAt>PollenOdometryDrive.NO_PROGRESS_SECONDS) {
+            else if(now-progressAt>contactSeconds) {
                 double headingTolerance=wallDrive?MAX_TRANSLATION_HEADING_ERROR:Math.toRadians(2);
                 if(Math.abs(error)>headingTolerance||(!wallDrive&&!settled)) return fail(n.name+" did not settle");
                 if(settled) {

@@ -20,19 +20,19 @@ public final class PollenCircleShotTest {
 
     private static void speed() {
         double b = PollenConfig.CIRCLE_BASE_TPS, d0 = PollenConfig.CIRCLE_BASE_DISTANCE_IN, k = PollenConfig.CIRCLE_TICKS_PER_IN;
-        near(b, 1100, 0, "base is the autos' 1100 (v69)");
-        near(PollenCircleShot.speedFor(d0, b, d0, k), 1100, 1e-9, "the Beta distance gets exactly the base speed");
-        near(PollenCircleShot.speedFor(50, b, d0, k), 1180, 1e-9, "10 in farther: +80 at 8 per inch");
-        near(PollenCircleShot.speedFor(60, b, d0, k), 1260, 1e-9, "20 in farther: +160");
-        near(PollenCircleShot.speedFor(30, b, d0, k), 1020, 1e-9, "10 in closer: -80 (slower when close)");
-        near(PollenCircleShot.speedFor(35, b, d0, k), 1060, 1e-9, "5 in closer: -40");
+        near(b, 1040, 0, "base is R1's 1040 (v71)");
+        near(PollenCircleShot.speedFor(d0, b, d0, k), 1040, 1e-9, "R1's usual 50 in gets exactly R1's speed");
+        near(PollenCircleShot.speedFor(60, b, d0, k), 1120, 1e-9, "10 in farther: +80 at 8 per inch");
+        near(PollenCircleShot.speedFor(70, b, d0, k), 1200, 1e-9, "20 in farther: +160");
+        near(PollenCircleShot.speedFor(40, b, d0, k), 960, 1e-9, "10 in closer: -80 (slower when close)");
+        near(PollenCircleShot.speedFor(45, b, d0, k), 1000, 1e-9, "5 in closer: -40");
         near(PollenCircleShot.speedFor(0, b, d0, k), PollenCircleShot.MIN_TPS, 0, "never below MIN_TPS");
         near(PollenCircleShot.speedFor(30, 700, d0, k), 700, 1e-9, "a base set below the floor becomes the floor");
-        near(PollenCircleShot.speedFor(Double.NaN, b, d0, k), 1100, 0, "unknown distance: base");
+        near(PollenCircleShot.speedFor(Double.NaN, b, d0, k), 1040, 0, "unknown distance: base");
         near(PollenCircleShot.speedFor(500, b, d0, k), PollenCircleShot.speedFor(PollenCircleShot.MAX_DISTANCE_IN, b, d0, k), 1e-9,
                 "absurd distances count as the maximum distance");
         near(PollenCircleShot.speedFor(100, b, d0, 40), PollenCircleShot.MAX_TPS, 0, "never above MAX_TPS");
-        near(PollenCircleShot.speedFor(70, b, d0, 0), 1100, 0, "slope 0 = fixed base speed everywhere");
+        near(PollenCircleShot.speedFor(70, b, d0, 0), 1040, 0, "slope 0 = fixed base speed everywhere");
     }
 
     private static void sequence() {

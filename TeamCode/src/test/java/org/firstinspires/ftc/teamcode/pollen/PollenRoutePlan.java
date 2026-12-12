@@ -7,14 +7,16 @@ import java.util.Locale;
  * and a simulated run (PollenOdometryTest.SimRobot, PollenHiveTest's fake camera).
  *
  * Run it with: bash tools/ftc.sh routes [MODE] [TIP_SECONDS|sweep [WORKING_S IDLE_S]]
- * MODE: primary-angled (omit mode to print all), secondary-angled, primary, secondary, primary-fast.
+ * MODE: primary-angled (omit mode to print all), secondary-angled, primary, secondary, primary-fast,
+ * primary-garden-angled, primary-side-flower.
  * TIP_SECONDS: when our cell goes UP in the simulation (default 0 = UP from the start).
  * Positions are inches from START in route directions (forward = toward the hive, left), headings
  * in degrees. The simulation is a model: real turns, contact and timing differ. Default INIT rows. */
 public final class PollenRoutePlan {
     private PollenRoutePlan() { }
 
-    static final String[] MODES = {"primary-angled", "secondary-angled", "primary", "secondary", "primary-fast"};
+    static final String[] MODES = {"primary-angled", "secondary-angled", "primary", "secondary", "primary-fast",
+            "primary-garden-angled", "primary-side-flower"};
 
     static PollenHiveRoute route(String mode) {
         PollenHiveRoute c;
@@ -24,6 +26,8 @@ public final class PollenRoutePlan {
             case "primary": c = new PollenHiveRoute(false); break;
             case "secondary": c = new PollenHiveRoute(true); break;
             case "primary-fast": c = new PollenHiveRoute(false, false, true); break;
+            case "primary-garden-angled": c = new PollenHiveRoute(false, false, false, true, PollenHiveRoute.Pickup.ANGLED_GARDEN); break;
+            case "primary-side-flower": c = new PollenHiveRoute(false, false, false, true, PollenHiveRoute.Pickup.SIDE_FLOWER); break;
             default: throw new IllegalArgumentException("Unknown mode " + mode + "; use one of " + String.join(", ", MODES));
         }
         c.selectMatchAlliance(false);
@@ -48,7 +52,7 @@ public final class PollenRoutePlan {
         PollenHiveRoute.Node entry = out[out.length - 1];
         b.append(legs("Out to collection (from the shot spot):", out));
         b.append(legs("Back from the collection entry (still turned around):",
-                c.collectionReturn(entry.x, entry.y, PollenFacing.COLLECT_HEADING_RAD)));
+                c.collectionReturn(entry.x, entry.y, c.collectHeading())));
         b.append(String.format(Locale.US, "Budgets: pickup trip %.1f s, collection estimate %.1f s%n",
                 c.pickupTripSeconds(), c.collectionEstimate()));
         b.append(String.format(Locale.US, "Park by %.1f working / %.1f idle, drive estimate %.2f s%n",
@@ -128,6 +132,17 @@ public final class PollenRoutePlan {
                 + "No ball counts, scoring or physical park verified. Treat an uncertain load as full.\n").toString();
     }
 
+    /** Side flower, robot center left of the start when the drainer is all the way in: as far from
+     * the side wall as the secondary's 5.1 in is from its own. */
+    static final double SIDE_FLOWER_STOP_IN = PollenFieldGeometry.END_WALL_INCHES + PollenFieldGeometry.PRIMARY_START_X_INCHES
+            - PollenFieldGeometry.ROBOT_HALF_INCHES - 5.1;
+    /** The flower stops the drainer, whichever wall the flower is on. */
+    static void flowerStops(PollenHiveRoute c, PollenHiveAuto.Output o, PollenOdometryTest.SimRobot robot) {
+        if (!o.phase.startsWith("FLOWER")) return;
+        if (c.secondary && robot.x < 5.1) { robot.x = 5.1; robot.vf = 0; }
+        if (!c.secondary && robot.y > SIDE_FLOWER_STOP_IN) { robot.y = SIDE_FLOWER_STOP_IN; robot.vf = 0; }
+    }
+
     private static Run simulate(PollenHiveRoute c, double upFrom, double upUntil, StringBuilder b) {
         Run run = new Run();
         int cell = IsHiveReadyForShot.allowedCells(c.secondary, c.side())[0];
@@ -143,7 +158,7 @@ public final class PollenRoutePlan {
             IsHiveReadyForShot.Frame frame = new IsHiveReadyForShot.Frame(t,
                     PollenHiveTest.tag(cell, height, -2.3, 40, PollenHiveTest.M),
                     PollenHiveTest.tag(cell + 1, height, 2.3, 40, PollenHiveTest.M));
-            o = auto.tick(t, frame, robot.x, robot.y, robot.h, o == null ? 0 : o.launcher, true);
+            o = auto.tick(t, auto.usesCamera() ? frame : null, robot.x, robot.y, robot.h, o == null ? 0 : o.launcher, true);
             run.observe(t, o);
             if (b != null && o.feed && o.agitator > 0 && (t == run.first || t == run.second))
                 b.append("  ").append(seconds(t)).append(" s  ").append(o.phase).append(" feed command begins\n");
@@ -153,7 +168,7 @@ public final class PollenRoutePlan {
                 last = o.phase;
             }
             robot.step(o.forward, o.strafe, o.turn, false, STEP);
-            if (c.secondary && o.phase.startsWith("FLOWER") && robot.x < 5.1) { robot.x = 5.1; robot.vf = 0; }
+            flowerStops(c, o, robot);
             if (o.finished) break;
         }
         if (b != null) b.append("  end: ").append(o.reason).append('\n');

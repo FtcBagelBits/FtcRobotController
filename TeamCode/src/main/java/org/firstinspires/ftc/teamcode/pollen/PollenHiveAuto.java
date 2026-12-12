@@ -50,6 +50,12 @@ public final class PollenHiveAuto {
     private PollenCollectionSequence collection;
     private double began,phaseAt,previous=Double.NaN,feedSeconds,settledAt=Double.NaN,px,py,ph;
     private double hiveUpSince=Double.NaN;
+    /** v73: the intake finishes pulling in balls until then, while the robot already turns back. */
+    private double intakeUntil=Double.NEGATIVE_INFINITY;
+    /** v73: start looking at our cell this close to the first shot spot. */
+    private static final double EARLY_LOOK_IN=6;
+    /** v73: the gentle agitator during collection waits until the flywheel is slower than this. */
+    private static final double FLYWHEEL_SLOW_TPS=300;
     private double alignUntil;
     /** Clear-out after a volley: agitator and launcher keep running until this time. */
     private double clearOutUntil=Double.NEGATIVE_INFINITY;
@@ -93,6 +99,9 @@ public final class PollenHiveAuto {
         if(phase==Phase.SECOND) return !(config.secondary&&collectionKind!=null);
         return phase==Phase.FIRST&&config.secondary;
     }
+    /** The OpMode reads the camera exactly when this is true. v73 asked checksHive() instead, so the
+     * early look on the drive never saw a picture. */
+    boolean usesCamera() { return checksHive()||looksEarly(); }
     public Output stop(String why) { phase=Phase.DONE; reason=why; wasFeeding=false; endClearOut(); return zero(); }
     private Output zero() { Output o=new Output(); o.phase=phase.toString(); o.reason=reason; o.decision=decision; o.finished=phase==Phase.DONE; return o; }
     public Output tick(double now,IsHiveReadyForShot.Frame frame,double x,double y,double h,double velocity,boolean odometryReady) {
@@ -186,9 +195,11 @@ public final class PollenHiveAuto {
         else settledAt=Double.NaN;
         boolean settled=Double.isFinite(settledAt)&&now-settledAt>=.3;
         boolean checksHive=checksHive();
-        if(checksHive&&settled) hive.updateForAutonomous(frame,now); else hive.reset();
-        boolean hiveReady=checksHive&&hive.isHiveReadyForShot(now);
-        if(checksHive) {
+        // v73: the one-second UP check starts during the last of the drive and the aim, not after them.
+        boolean looking=checksHive||(looksEarly()&&distanceFromShot<=EARLY_LOOK_IN);
+        if((checksHive&&settled)||(looking&&!checksHive)) hive.updateForAutonomous(frame,now); else hive.reset();
+        boolean hiveReady=looking&&hive.isHiveReadyForShot(now);
+        if(looking) {
             if(!hiveReady) {
                 hiveUpSince=Double.NaN;
                 if(!volleyStarted) hiveUpLatched=false;
@@ -285,14 +296,20 @@ public final class PollenHiveAuto {
                     if(c.contactLimit!=null) decision+=" CONTACT LIMIT: "+c.contactLimit;
                     if(!c.done&&c.fault==null) {
                         o.forward=c.forward; o.strafe=c.strafe; o.turn=c.turn;
-                        if(config.v[0]!=1) { o.intake=c.intake; o.drainerDown=c.drainerDown; }
+                        if(config.v[0]!=1) {
+                            o.intake=c.intake; o.drainerDown=c.drainerDown;
+                            // v73: as in TeleOp, pull balls on from the intake. With the agitator off they
+                            // piled up there and locked the intake (2026-12-11).
+                            if(c.intake>0&&velocity<FLYWHEEL_SLOW_TPS) o.agitator=PollenConfig.AGITATOR_INTAKE_POWER;
+                        }
                         break;
                     }
                     PollenHiveRoute.Node[] home=homeLegs(x,y,h);
                     if(home==null) { parkNow(now,"No room to turn back to the shot spot",x,y,h); break; }
                     returnToShot(now,home,c.done?"Collection complete":c.fault);
-                    if(!config.angled||!config.secondary||c.fault!=null) break;
-                    // Angled secondary starts the return on the same tick as scoop up and spin-up.
+                    if(c.done&&config.flower) intakeUntil=now+config.collectionSettings().get("hold");
+                    if(!config.angled||!config.flower||c.fault!=null) break;
+                    // The angled flower modes start the return on the same tick as scoop up and spin-up.
                 }
                 // Garden + Return uses the same motion path for its standalone route.
             case TO_SHOT: case OUTBOUND: case RETURN: case ROOM: case PARK:
@@ -326,10 +343,12 @@ public final class PollenHiveAuto {
                         // Long clear-out or short route: wait here with the drainer up. No coast delay.
                         if(now<clearOutUntil) { motionPhase="WAIT FOR CLEAR-OUT"; break; }
                         // v58: collect at the turned heading (intake toward the end wall), PollenFacing.
-                        collection=new PollenCollectionSequence(collectionKind,config.collectionSettings(),x,y,PollenFacing.COLLECT_HEADING_RAD);
+                        PollenHiveSettings.Values tuning=config.collectionSettings();
+                        if(config.flower) tuning.v[tuning.index("hold")]=0; // v73: done on the way back, see intakeUntil
+                        collection=new PollenCollectionSequence(collectionKind,tuning,x,y,config.collectHeading());
                         enter(collectionKind==PollenCollectionSequence.Kind.FLOWER?Phase.FLOWER:Phase.GARDEN,now);
                     } else if(phase==Phase.GARDEN||phase==Phase.RETURN||phase==Phase.TO_SHOT) {
-                        enter(Phase.SETTLE,now); hive.reset(); settledAt=Double.NaN;
+                        enter(Phase.SETTLE,now); if(!looksEarly()) hive.reset(); settledAt=Double.NaN;
                     }
                     else if(phase==Phase.ROOM) {
                         enter(Phase.WAIT,now);
@@ -403,6 +422,7 @@ public final class PollenHiveAuto {
             // a drive, turn or park. Preserve stationary feed assist and the collection command.
             if(collectionKind!=null) {
                 if(o.feed&&o.agitator>0&&velocity>0) o.intake=1;
+                if(phase==Phase.RETURN&&now<intakeUntil&&config.v[0]!=1) o.intake=1;
             } else if(config.v[0]!=1)
                 o.intake=PollenConfig.autoIntakePower(o.forward,o.strafe,o.turn,
                         o.feed||now<clearOutUntil||o.intake!=0);
@@ -413,7 +433,10 @@ public final class PollenHiveAuto {
             launcherLastOn=now;
         }
         // Collecting always wins: the garden needs the drainer fully up, the flower fully down.
-        o.drainerShoot=o.launcher>0&&phase!=Phase.GARDEN&&phase!=Phase.FLOWER;
+        // v72: the flower modes turn around close to the flower, so the drainer stays fully up on the way
+        // there and only comes down once the robot is at the flower lineup spot.
+        o.drainerShoot=o.launcher>0&&phase!=Phase.GARDEN&&phase!=Phase.FLOWER
+                &&!(phase==Phase.OUTBOUND&&config.flower);
         o.finished=phase==Phase.DONE;
         o.phase=phase+((phase==Phase.TO_SHOT||phase==Phase.OUTBOUND||phase==Phase.GARDEN||phase==Phase.FLOWER
                 ||phase==Phase.RETURN||phase==Phase.ROOM||phase==Phase.PARK)?": "+motionPhase:"");
@@ -473,8 +496,15 @@ public final class PollenHiveAuto {
         phaseAt=now;
         feedSeconds=0;
         wasFeeding=false;
+        if(looksEarly()||(p==Phase.FIRST&&lookedEarly())) return; // keep the UP time already confirmed
         hiveUpSince=Double.NaN;
         hiveUpLatched=false;
+    }
+    private boolean lookedEarly() { return config.secondary&&angledStart()&&!firstShotDone&&config.side()!=0; }
+    /** On the way to the angled secondary's first volley. With no alliance chosen the camera first
+     * has to pick our cell, so that still waits until the robot stands at the spot. */
+    private boolean looksEarly() {
+        return lookedEarly()&&(phase==Phase.TO_SHOT||phase==Phase.ALIGN_SHOT||phase==Phase.SETTLE);
     }
     /** Seconds kept free before 27 s for leaving the shooting spot: the park route, or for make
      * room the corner route plus the late-park time. Practice runs never leave, so 0. */

@@ -134,9 +134,9 @@ public final class PollenTeleOpTuningTest {
                 LIGHT_NEAR, LIGHT_FAR, SPINUP, AGITATOR, INTAKE_AGITATOR, BACKOFF, LAUNCHER_P, LAUNCHER_F, F_COMP,
                 DRAINER_UP, DRAINER_DOWN, DRAINER_STEP}),
                 "PollenBot rows to check first, Circle and light rows after the aim, launcher experiments, never-changed rows last");
-        near(drainer.aimTargetLeftIn(), -2, "aim target defaults to 2 in right");
-        tap(drainer, -1, 1); near(drainer.aimTargetLeftIn(), -2.5, "aim target -0.5 in");
-        tap(drainer, 1, 5); near(drainer.aimTargetLeftIn(), 0, "aim target +0.5 in steps, through zero");
+        near(drainer.aimTargetLeftIn(), 2, "aim target defaults to 2 in left (v72)");
+        tap(drainer, 1, 1); near(drainer.aimTargetLeftIn(), 2.5, "aim target +0.5 in");
+        tap(drainer, -1, 5); near(drainer.aimTargetLeftIn(), 0, "aim target -0.5 in steps, through zero");
         near(new PollenTeleOpTuning(1250, 3, 1, drainer.snapshot(), true).aimTargetLeftIn(), 0, "aim target remembered");
         drainer.update(false, true, false, false, false); release(drainer);
         check(drainer.selected() == CIRCLE_FEED, "v55: Circle feed seconds follows the aim target");
@@ -144,19 +144,19 @@ public final class PollenTeleOpTuningTest {
         tap(drainer, -1, 20); near(drainer.circleFeedSeconds(), 0, "Circle feed 0 = aim only");
         check(!drainer.circleShot().enabled(), "feed 0 turns the Circle shot off");
         drainer.update(false, true, false, false, false); release(drainer);
-        near(drainer.circleBaseVelocity(), 1100, "Circle base defaults to the autos' 1100 (v69)");
+        near(drainer.circleBaseVelocity(), 1040, "Circle base defaults to R1's 1040 (v71)");
         tap(drainer, 1, 100); near(drainer.circleBaseVelocity(), PollenCircleShot.MAX_TPS, "Circle base capped at MAX_TPS");
         drainer.update(false, true, false, false, false); release(drainer);
         near(drainer.circleTicksPerInch(), 8, "Circle slope defaults to 8 ticks/s per inch");
         tap(drainer, -1, 50); near(drainer.circleTicksPerInch(), 0, "Circle slope stops at 0 (fixed speed)");
         drainer.update(false, true, false, false, false); release(drainer);
-        near(drainer.circleBaseDistanceIn(), 40, "Circle base distance defaults to 40 in");
-        tap(drainer, 1, 3); near(drainer.circleBaseDistanceIn(), 43, "Circle base distance 1 in steps");
+        near(drainer.circleBaseDistanceIn(), 50, "Circle base distance defaults to 40 in");
+        tap(drainer, 1, 3); near(drainer.circleBaseDistanceIn(), 53, "Circle base distance 1 in steps");
         PollenTeleOpTuning circleKept = new PollenTeleOpTuning(1250, 3, 1, drainer.snapshot(), true);
         near(circleKept.circleFeedSeconds(), 0, "Circle feed remembered");
         near(circleKept.circleBaseVelocity(), PollenCircleShot.MAX_TPS, "Circle base remembered");
         near(circleKept.circleTicksPerInch(), 0, "Circle slope remembered");
-        near(circleKept.circleBaseDistanceIn(), 43, "Circle distance remembered");
+        near(circleKept.circleBaseDistanceIn(), 53, "Circle distance remembered");
         check(!circleKept.isDefault(), "Circle edits mark settings changed");
         drainer.update(false, true, false, false, false); release(drainer);
         check(drainer.selected() == LIGHT_NEAR, "the light's green range follows the Circle rows");
@@ -176,7 +176,7 @@ public final class PollenTeleOpTuningTest {
         near(drainer.drainerUpPosition(), .45, "reset up");
         near(drainer.drainerDownPosition(), .02, "reset down");
         near(drainer.drainerStep(), .01, "reset step");
-        near(drainer.aimTargetLeftIn(), -2, "reset aim target");
+        near(drainer.aimTargetLeftIn(), 2, "reset aim target");
         select(drainer, DRAINER_STEP); drainer.lock(); tap(drainer, 1, 2);
         drainer.update(false, false, false, false, true);
         near(drainer.drainerStep(), .01, "START freezes drainer step and reset");
@@ -220,22 +220,22 @@ public final class PollenTeleOpTuningTest {
         near(l.launcherP(), PollenLauncherPidf.P, "P defaults to the shared gain");
         near(l.launcherF(), PollenLauncherPidf.F, "F defaults to the shared gain");
         check(!l.fBatteryComp() && !l.launcherPidf().compensating(), "battery correction off by default");
-        near(PollenLauncherPidf.P, 40, "shared P is the StarterBot 40");
-        near(PollenLauncherPidf.F, 12.5, "shared F is the StarterBot 12.5");
+        near(PollenLauncherPidf.P, 150, "shared P (v70)");
+        near(PollenLauncherPidf.F, 14.5, "shared F (v70)");
         select(l, BACKOFF); tap(l, 1, 3); near(l.backOffSeconds(), .15, "back-off 0.05 s steps");
         tap(l, 1, 100); near(l.backOffSeconds(), PollenAgitatorBackOff.MAX_SECONDS, "back-off capped");
         check(!l.isDefault(), "back-off marks settings changed");
-        select(l, LAUNCHER_P); tap(l, 1, 2); near(l.launcherP(), 50, "P +5 per tap");
+        select(l, LAUNCHER_P); tap(l, 1, 2); near(l.launcherP(), PollenLauncherPidf.P + 10, "P +5 per tap");
         tap(l, -1, 100); near(l.launcherP(), 0, "P floor 0");
-        select(l, LAUNCHER_F); tap(l, 1, 3); near(l.launcherF(), 14, "F +0.5 per tap");
+        select(l, LAUNCHER_F); tap(l, 1, 3); near(l.launcherF(), PollenLauncherPidf.F + 1.5, "F +0.5 per tap");
         select(l, F_COMP); tap(l, 1, 1); check(l.fBatteryComp(), "RIGHT turns battery correction on");
         tap(l, 1, 1); check(l.fBatteryComp(), "RIGHT again stays on");
         PollenTeleOpTuning kept = new PollenTeleOpTuning(1160, 3, 1, l.snapshot());
-        check(kept.fBatteryComp() && kept.launcherF() == 14 && kept.launcherP() == 0
+        check(kept.fBatteryComp() && kept.launcherF() == PollenLauncherPidf.F + 1.5 && kept.launcherP() == 0
                 && kept.backOffSeconds() == PollenAgitatorBackOff.MAX_SECONDS, "launcher rows remembered");
         tap(l, -1, 1); check(!l.fBatteryComp(), "LEFT turns it off");
         l.update(false, false, false, false, true); release(l);
-        check(l.isDefault() && l.launcherP() == 40 && l.launcherF() == 12.5 && l.backOffSeconds() == 0,
+        check(l.isDefault() && l.launcherP() == PollenLauncherPidf.P && l.launcherF() == PollenLauncherPidf.F && l.backOffSeconds() == 0,
                 "Triangle resets the launcher rows");
     }
 }

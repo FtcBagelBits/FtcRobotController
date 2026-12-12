@@ -82,6 +82,23 @@ public final class PollenHiveStore {
                 + (old.isEmpty() ? "" : "; " + old);
     }
 
+    /** A mode with no saved file of its own yet starts from another mode's saved changes, without its
+     * collection rows. Square then saves this mode's own file. */
+    public static String load(String name, String base, PollenHiveSettings.Values values) {
+        if (file(name).isFile() || !file(base).isFile()) return load(name, values);
+        Properties p = new Properties();
+        try (InputStream in = new FileInputStream(file(base))) { p.load(in); }
+        catch (IOException ex) { return "COULD NOT READ " + file(base) + ": " + ex.getMessage(); }
+        String header = "";
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(file(base)), "UTF-8"))) { header = in.readLine(); }
+        catch (IOException ex) { /* no header: keep every saved row */ }
+        String old = PollenHiveSettings.dropOldLauncherSpeed(p, header);
+        PollenHiveSettings.dropCollection(p);
+        String skipped = values.load(p);
+        return "saved changes of " + base + " loaded, without its pickup rows" + (skipped.isEmpty() ? "" : "; IGNORED unknown/invalid: " + skipped)
+                + (old.isEmpty() ? "" : "; " + old);
+    }
+
     /** Write only the rows that differ from their defaults (an empty file = all defaults). */
     public static void save(String name, PollenHiveSettings.Values values) throws IOException {
         File dir = folder();

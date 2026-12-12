@@ -16,6 +16,9 @@ public final class PollenFieldGeometry {
     // Inboard edge of the scoring-wall flower's all-height CAD envelope (its wall bracket).
     public static final double SCORING_FLOWER_INBOARD_X_INCHES = -20.058;
     public static final double ALLIANCE_MIDLINE_X_INCHES = 0;
+    /** Our side-wall flower: its ball stack is this far from the field center toward the audience
+     * (docs/POLLEN_FIELD_LAYOUT.md, red side wall). */
+    public static final double SIDE_FLOWER_Z_INCHES = 23.44;
     // Support: flush and square, centered in the flower-to-midline gap (equal margins).
     public static final double SUPPORT_START_X_INCHES =
             (SCORING_FLOWER_INBOARD_X_INCHES + ALLIANCE_MIDLINE_X_INCHES) / 2;
