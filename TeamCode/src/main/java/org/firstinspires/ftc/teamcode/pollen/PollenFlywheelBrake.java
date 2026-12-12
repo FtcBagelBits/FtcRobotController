@@ -17,6 +17,8 @@ public final class PollenFlywheelBrake {
     /** Slow enough to call stopped: braking further would spin it backwards. */
     static final double STOPPED_TPS = 60;
     static final double MAX_SECONDS = 4;
+    /** Nothing may move after the 30 s autonomous period. */
+    static final double AUTO_END_SECONDS = 29.9;
     private double shotAt = Double.NaN, brakeAt = Double.NaN, from;
     private String note;
 
@@ -40,6 +42,11 @@ public final class PollenFlywheelBrake {
             return 0;
         }
         return -POWER;
+    }
+    /** For a match auto (v69): the same, but never past the end of the autonomous period. */
+    public double autoPower(double now, double target, double measured) {
+        double p = power(now, target, measured);
+        return now < AUTO_END_SECONDS ? p : 0;
     }
     private void end(double now, double measured, String how) {
         note = String.format(Locale.US, "BRAKE %s from_tps=%.0f to_tps=%.0f seconds=%.2f", how, from, measured, now - brakeAt);

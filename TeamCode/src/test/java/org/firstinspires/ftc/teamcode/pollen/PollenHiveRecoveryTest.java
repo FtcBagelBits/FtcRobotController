@@ -15,7 +15,7 @@ public final class PollenHiveRecoveryTest {
 
     private enum Trouble { NONE, BLOCKED, NO_POSITION, LOOP_GAP, BUMP, NO_TURN }
     private static final class Result {
-        boolean parked; double endOff, worstTurnOff; int feeds; String log = "", reason = ""; double doneAt = Double.NaN;
+        boolean parked, braked; double endOff, worstTurnOff; int feeds; String log = "", reason = ""; double doneAt = Double.NaN;
     }
 
     private static Result run(boolean secondary, double[] arm, Trouble trouble, double from, double seconds, double launcherFraction) {
@@ -28,6 +28,7 @@ public final class PollenHiveRecoveryTest {
         PollenHiveRoute.Node slot = park[park.length - 1];
         Result result = new Result();
         PollenHiveAuto.Output o = null;
+        PollenFlywheelBrake brake = new PollenFlywheelBrake();
         boolean bumped = false, fedBefore = false, gapDone = false;
         double wheel = 0, turnX = 0, turnY = 0;
         String last = "";
@@ -45,7 +46,12 @@ public final class PollenHiveRecoveryTest {
             double cos = Math.cos(r.h), sin = Math.sin(r.h);
             double x = r.x + cos * arm[0] - sin * arm[1] - arm[0], y = r.y + sin * arm[0] + cos * arm[1] - arm[1];
             boolean ready = !(trouble == Trouble.NO_POSITION && now);
-            wheel += (STEP / .25) * ((o == null ? 0 : o.launcher) * launcherFraction - wheel);
+            // Off, the real wheel coasts (about 80 ticks/s lost each second); the brake is much quicker.
+            double braking = o == null ? 0 : brake.autoPower(t, o.launcher, wheel);
+            if (o != null && o.launcher > 0) wheel += (STEP / .25) * (o.launcher * launcherFraction - wheel);
+            else wheel = Math.max(0, wheel - (braking < 0 ? 500 : 80) * STEP);
+            if (o != null && (o.feed || o.launcher > 0)) check(braking == 0, "Never brake while shooting, t=" + t);
+            if (braking < 0) result.braked = true;
             o = a.tick(t, frame(i, secondary), ready ? x : Double.NaN, ready ? y : Double.NaN, ready ? r.h : Double.NaN, wheel, ready);
             if (!ready && !o.feed) check(o.forward == 0 && o.strafe == 0 && o.turn == 0, "Never drive without a position, t=" + t);
             boolean collecting = o.phase.startsWith("GARDEN") || o.phase.startsWith("FLOWER");
@@ -77,6 +83,7 @@ public final class PollenHiveRecoveryTest {
         for (double scale : new double[]{0, 1, 2, 3}) for (boolean secondary : new boolean[]{false, true}) {
             Result r = run(secondary, new double[]{FIELD_ARM[0] * scale, FIELD_ARM[1] * scale}, Trouble.NONE, 0, 0, 1);
             String name = (secondary ? "secondary" : "primary") + " slide x" + scale;
+            check(r.braked, name + ": the flywheel is braked after a volley");
             check(r.parked && r.endOff < 1 && r.feeds == 2, name + ": both volleys and park: " + r.feeds + " " + r.endOff + " " + r.reason + r.log);
             if (scale <= 1) check(r.worstTurnOff < PollenHiveMotion.TURN_DRIFT_IN, name + ": stays within the turn's room: " + r.worstTurnOff);
             System.out.printf(Locale.US, "  %s: worst %.2f in off during turns, parked %.2f s%n", name, r.worstTurnOff, r.doneAt);
@@ -127,6 +134,8 @@ public final class PollenHiveRecoveryTest {
         check(b.power(33.7, 0, 800) < 0 && b.power(33.8, -140, 700) == 0 && b.power(40, 0, 500) == 0, "L1 takes over");
         b.power(50, 1060, 1000); b.power(52, 0, 900);
         check(b.power(55.9, 0, 900) < 0 && b.power(56.1, 0, 900) == 0 && b.power(60, 0, 900) == 0, "A stuck speed reading cannot brake for long");
+        b.autoPower(27, 1060, 1000);
+        check(b.autoPower(29, 0, 900) < 0 && b.autoPower(29.95, 0, 800) == 0, "Auto: never after the period ends");
         b.power(70, 1060, 1000);
         check(b.power(72, 0, Double.NaN) == 0, "No reading: no brake");
     }

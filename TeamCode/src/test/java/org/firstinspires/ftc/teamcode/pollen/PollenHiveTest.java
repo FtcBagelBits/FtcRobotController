@@ -1487,7 +1487,7 @@ public final class PollenHiveTest {
             PollenHiveAuto a=new PollenHiveAuto(c,hive()); a.start(0);
             PollenHiveAuto.Output o=null;
             for(int i=1;i<=400;i++) {
-                o=a.tick(i*.02,null,0,0,0,stalled?0:1060,true);
+                o=a.tick(i*.02,null,0,0,0,stalled?0:PollenConfig.LAUNCHER_TARGET_VELOCITY,true);
                 check(o.intake==0,"No pickup roller with a stalled launcher or disabled agitator");
                 if(!o.phase.equals("FIRST")) break;
             }

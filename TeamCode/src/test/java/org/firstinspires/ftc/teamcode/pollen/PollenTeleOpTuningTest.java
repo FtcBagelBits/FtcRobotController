@@ -144,7 +144,7 @@ public final class PollenTeleOpTuningTest {
         tap(drainer, -1, 20); near(drainer.circleFeedSeconds(), 0, "Circle feed 0 = aim only");
         check(!drainer.circleShot().enabled(), "feed 0 turns the Circle shot off");
         drainer.update(false, true, false, false, false); release(drainer);
-        near(drainer.circleBaseVelocity(), 1060, "Circle base defaults to the autos' 1060 (v58)");
+        near(drainer.circleBaseVelocity(), 1100, "Circle base defaults to the autos' 1100 (v69)");
         tap(drainer, 1, 100); near(drainer.circleBaseVelocity(), PollenCircleShot.MAX_TPS, "Circle base capped at MAX_TPS");
         drainer.update(false, true, false, false, false); release(drainer);
         near(drainer.circleTicksPerInch(), 8, "Circle slope defaults to 8 ticks/s per inch");

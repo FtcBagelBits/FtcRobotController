@@ -57,6 +57,7 @@ public abstract class PollenHiveOpMode extends OpMode {
     private String fault, logged = "";
     // v62 match autos: keep going through a moved robot, a sensor gap or a hardware error.
     private final PollenPoseGuard poseGuard = new PollenPoseGuard();
+    private final PollenFlywheelBrake flywheelBrake = new PollenFlywheelBrake(); // v69
     private final PollenAgitatorUnstick unstick = new PollenAgitatorUnstick();
     private boolean autoStarted, wasReady = true;
     private int errorsInRow, reanchors, unsticks;
@@ -425,7 +426,12 @@ public abstract class PollenHiveOpMode extends OpMode {
                 appliedIntake=settings.v[0] == 2 ? last.intake : 0;
                 appliedAgitator=settings.v[0] == 2 && run()!=PollenHiveAuto.Run.GARDEN_RETURN ? last.agitator : 0;
                 if (matchCollection()) freeAgitator(now);
-                launcher.setVelocity(appliedLauncher); intake.setPower(appliedIntake); agitator.setPower(appliedAgitator);
+                // v69: when shooting is done, brake the flywheel; the next volley cancels it at once.
+                PollenHiveHardware.driveLauncher(launcher, appliedLauncher, run() == PollenHiveAuto.Run.MATCH
+                        ? flywheelBrake.autoPower(now, appliedLauncher, velocity) : flywheelBrake.power(now, appliedLauncher, velocity));
+                String braked = flywheelBrake.note();
+                if (braked != null) record("FLYWHEEL " + braked);
+                intake.setPower(appliedIntake); agitator.setPower(appliedAgitator);
                 if (drainer != null) drainer.setPosition(settings.v[0] == 2 && last.drainerDown
                         ? drainerDownPosition : PollenTeleOpTuning.autoDrainer(last.drainerShoot && appliedLauncher > 0));
                 for (int i = 0; i < 4; i++) { appliedWheels[i]=run()==PollenHiveAuto.Run.SHOT_ONLY?0:wheels[i]; drive[i].setPower(appliedWheels[i]); }

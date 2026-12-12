@@ -73,6 +73,7 @@ public abstract class PollenShooterOpMode extends OpMode {
     private String blocked, fallback;
     private boolean shooterAvailable;
     private Servo drainer;
+    private PollenFlywheelBrake flywheelBrake = new PollenFlywheelBrake(); // v69
 
     @Override public final void init() {
         PollenDrainerHold.holdUp(hardwareMap);
@@ -325,7 +326,11 @@ public abstract class PollenShooterOpMode extends OpMode {
             // 3. ACT: stop the launcher and agitator before commanding parking drive.
             if (out.zeroOdometry && localizer != null) localizer.setPose(Pose.zero());
             if (shooterAvailable) {
-                launcher.setVelocity(out.launcherVelocity);
+                // v69: when shooting is done, brake the flywheel while the robot parks.
+                PollenHiveHardware.driveLauncher(launcher, out.launcherVelocity,
+                        flywheelBrake.autoPower(now, out.launcherVelocity, launcherMeasured));
+                String braked = flywheelBrake.note();
+                if (braked != null) RobotLog.ii(PollenAutoLog.TAG, "FLYWHEEL %s", braked);
                 if (drainer != null) drainer.setPosition(PollenTeleOpTuning.autoDrainer(out.launcherVelocity > 0)); // v63
                 agitator.setPower(agitatorPower);
             }
