@@ -7,8 +7,8 @@ import java.util.List;
  * as PollenHiveAuto. Call once per loop; a caller can enter at any position/heading
  * without resetting its localizer. Positive distances in the plans point out the intake. */
 public final class PollenCollectionSequence {
-    public enum Kind { GARDEN, ANGLED_GARDEN, FLOWER }
-    private static boolean garden(Kind kind) { return kind != Kind.FLOWER; }
+    public enum Kind { GARDEN, ANGLED_GARDEN, FLOWER, SIDE_FLOWER }
+    private static boolean garden(Kind kind) { return kind == Kind.GARDEN || kind == Kind.ANGLED_GARDEN; }
 
     private static PollenHiveSettings.Row row(String key, String label, double initial,
                                              double step, double min, double max) {
@@ -30,6 +30,7 @@ public final class PollenCollectionSequence {
     private static final PollenHiveSettings.Row[] ANGLED_GARDEN = {
         GARDEN[0], GARDEN[1], GARDEN[2], GARDEN[3], GARDEN[4], GARDEN[5],
         row("angleDeg", "Garden entry angle deg", 11, 1, 5, 25),
+        row("maxEndGapIn", "Largest end gap after entry in", 5.75, .25, 3, 8),
         row("wallGapIn", "Corner gap to side wall in", .75, .25, 0, 4),
     };
     private static final PollenHiveSettings.Row[] FLOWER = {
@@ -53,7 +54,18 @@ public final class PollenCollectionSequence {
         row("hold", "Final intake dwell s", 1, .1, 0, 3),
         row("intake", "Intake power", 1, .05, .05, 1),
     };
-    static PollenHiveSettings.Row[] rows(Kind kind) { return kind == Kind.FLOWER ? FLOWER : kind == Kind.ANGLED_GARDEN ? ANGLED_GARDEN : GARDEN; }
+    // Use the identical flower moves. Only the untested side approach gets travel limits.
+    // From the lineup, v73 advanced about 18 cm on the end wall. The model predicts 29 cm.
+    private static final PollenHiveSettings.Row[] SIDE_FLOWER = java.util.Arrays.copyOf(FLOWER, FLOWER.length + 2);
+    static {
+        SIDE_FLOWER[FLOWER.length] = row("minInsertCm", "Minimum flower approach cm", 12, 1, 1, 35);
+        SIDE_FLOWER[FLOWER.length + 1] = row("maxInsertCm", "Maximum flower approach cm", 33, 1, 5, 50);
+    }
+    static PollenHiveSettings.Row[] rows(Kind kind) {
+        if (kind == Kind.SIDE_FLOWER) return SIDE_FLOWER;
+        if (kind == Kind.FLOWER) return FLOWER;
+        return kind == Kind.ANGLED_GARDEN ? ANGLED_GARDEN : GARDEN;
+    }
 
     public static PollenHiveSettings.Values settings(Kind kind) {
         return new PollenHiveSettings.Values(rows(kind), false);
@@ -73,6 +85,8 @@ public final class PollenCollectionSequence {
         } else {
             count(s, "shakes");
             count(s, "repeats");
+            if (kind == Kind.SIDE_FLOWER && s.get("minInsertCm") >= s.get("maxInsertCm"))
+                throw new IllegalArgumentException("Minimum flower approach must be below maximum");
             if (s.get("creep") >= s.get("gap"))
                 throw new IllegalArgumentException("Seating distance must be shorter than the start gap");
             if (s.get("repeats") > 0 && s.get("stroke") >= s.get("back"))
@@ -91,7 +105,7 @@ public final class PollenCollectionSequence {
     public static final class Output {
         public double forward, strafe, turn, intake;
         public boolean drainerDown, done;
-        public String phase, fault, contactLimit;
+        public String phase, fault, contactLimit, note;
     }
     /** v73: every 2026-12-11 approach hit its stop after 0.7 s, then pushed for another 0.7 s. */
     static final double APPROACH_BLOCKED_S = .35;
@@ -99,10 +113,12 @@ public final class PollenCollectionSequence {
     static final double ANGLED_BLOCKED_S = .35, STRAIGHTEN_BLOCKED_S = .5;
     /** ... and the most time for each, because a robot that slides along the wall never counts as blocked. */
     static final double TURN_LIMIT_S = 1.5, ANGLED_LIMIT_S = 2.5, STRAIGHTEN_LIMIT_S = 1.25;
+    // A short backoff and one square pass. The live park deadline still wins on every tick.
+    static final double RETRY_BUDGET_S = 3.5;
     private static double limit(Stage stage) {
         return stage == Stage.GARDEN_ANGLE ? TURN_LIMIT_S : stage == Stage.GARDEN_STRAIGHTEN ? STRAIGHTEN_LIMIT_S : ANGLED_LIMIT_S;
     }
-    private enum Stage { GARDEN_SIDE, GARDEN_ANGLE, GARDEN_IN, GARDEN_OUT, GARDEN_STRAIGHTEN, APPROACH, SEAT, SHAKE, WITHDRAW, CLEANUP, DONE, FAULT }
+    private enum Stage { GARDEN_SIDE, GARDEN_ANGLE, GARDEN_IN, GARDEN_OUT, GARDEN_STRAIGHTEN, GARDEN_RETRY, APPROACH, SEAT, SHAKE, WITHDRAW, CLEANUP, DONE, FAULT }
     private final Kind kind;
     private final PollenHiveSettings.Values s;
     private Stage stage;
@@ -110,6 +126,8 @@ public final class PollenCollectionSequence {
     private final double heading;
     private double anchorX, anchorY, previous = Double.NaN, stageAt = Double.NaN;
     private int pass = 1;
+    private boolean retried;
+    private final double entryX, entryY;
     private String fault;
 
     public PollenCollectionSequence(Kind kind, PollenHiveSettings.Values settings,
@@ -120,6 +138,8 @@ public final class PollenCollectionSequence {
         this.kind = kind;
         s = settings(kind);
         System.arraycopy(settings.v, 0, s.v, 0, s.v.length);
+        this.entryX = entryX;
+        this.entryY = entryY;
         anchorX = entryX;
         anchorY = entryY;
         heading = entryHeading;
@@ -155,7 +175,7 @@ public final class PollenCollectionSequence {
 
     /** Which way the robot faces for the current step: the entry heading, except while it is turned in the garden. */
     private double facing() {
-        boolean turned = kind == Kind.ANGLED_GARDEN && (stage == Stage.GARDEN_ANGLE || stage == Stage.GARDEN_IN || stage == Stage.GARDEN_OUT);
+        boolean turned = kind == Kind.ANGLED_GARDEN && !retried && (stage == Stage.GARDEN_ANGLE || stage == Stage.GARDEN_IN || stage == Stage.GARDEN_OUT);
         return turned ? heading - Math.toRadians(s.get("angleDeg")) : heading;
     }
 
@@ -190,6 +210,8 @@ public final class PollenCollectionSequence {
             } else {
                 nodes.add(wallDrive("Inward pass " + pass, 1, 0, s.get("inPower")));
             }
+        } else if (part == Stage.GARDEN_RETRY) {
+            nodes.add(node("Back off for square retry", -Math.min(3, s.get("backoffIn")) * 2.54, 0, out, 0));
         } else if (part == Stage.GARDEN_OUT) {
             nodes.add(node("Back off " + pass, -s.get("backoffIn") * 2.54, 0, out, 0));
         } else if (part == Stage.APPROACH) {
@@ -235,25 +257,54 @@ public final class PollenCollectionSequence {
 
     /** Time is monotonic seconds. A fault, STOP or DONE latches zero drive/intake and drainer up. */
     public Output tick(double now, double x, double y, double h, boolean odometryReady) {
+        return tick(now, x, y, h, odometryReady, Double.POSITIVE_INFINITY);
+    }
+
+    Output tick(double now, double x, double y, double h, boolean odometryReady, double spareSeconds) {
         if (stage == Stage.DONE || stage == Stage.FAULT) return status();
         if (!odometryReady || !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(h))
             return fail("Pinpoint not ready or invalid pose");
         if (!Double.isFinite(now) || now < previous || now - previous > .25) return fail("Motion loop stalled");
         previous = now;
         PollenHiveMotion.Output m = motion.tick(now, x, y, h);
-        // Turned in the garden, a wall can hold the robot off its heading or its point. Go on with the next step.
-        if (kind == Kind.ANGLED_GARDEN && stage != Stage.GARDEN_SIDE && (m.fault != null || now - stageAt > limit(stage))) {
-            m = new PollenHiveMotion.Output();
-            m.done = true;
+        if (kind == Kind.ANGLED_GARDEN && stage != Stage.GARDEN_SIDE) {
+            // The contact timer can still be running when the robot is already square at the wall.
+            if (stage == Stage.GARDEN_STRAIGHTEN && m.fault == null && now - stageAt > STRAIGHTEN_LIMIT_S
+                    && x <= 1 && square(h)) {
+                stage = Stage.DONE;
+                return status();
+            }
+            String problem = gardenProblem(m, now, x, y, h);
+            if (problem != null) {
+                if (retried || spareSeconds < RETRY_BUDGET_S)
+                    return fail(problem + (retried ? " after square retry" : " (time reserved for park)"));
+                retried = true;
+                startMove(Stage.GARDEN_RETRY, x, y);
+                Output retry = status();
+                retry.note = problem + " (retry square)";
+                return retry;
+            }
+        }
+        if (kind == Kind.SIDE_FLOWER && (stage == Stage.APPROACH || stage == Stage.SEAT)) {
+            double cm = 2.54 * travel(entryX, entryY, x, y, 1, 0);
+            if (cm >= s.get("maxInsertCm") || (m.contactLimit && cm < s.get("minInsertCm")))
+                return fail(String.format(java.util.Locale.US, "Side flower out of range at %.1f cm, withdrawing", cm));
+            if (m.contactLimit) m.detail += String.format(java.util.Locale.US, " insertion_cm=%.1f", cm);
         }
         if (m.fault != null) return fail(m.detail.isEmpty() ? m.fault : m.fault + " | " + m.detail);
-        if ((stage == Stage.APPROACH || stage == Stage.SEAT) && m.contactLimit) startMove(Stage.SHAKE, x, y);
+        if ((stage == Stage.APPROACH || stage == Stage.SEAT) && m.contactLimit) {
+            startMove(Stage.SHAKE, x, y);
+            // Make the side insertion distance part of a logged phase transition.
+            if (kind == Kind.SIDE_FLOWER) m.phase = stage.name();
+        }
         if (m.done) {
             switch (stage) {
                 case GARDEN_SIDE: startMove(kind == Kind.ANGLED_GARDEN ? Stage.GARDEN_ANGLE : Stage.GARDEN_IN, x, y); break;
+                case GARDEN_RETRY:
                 case GARDEN_ANGLE: startMove(Stage.GARDEN_IN, x, y); break;
                 case GARDEN_IN:
-                    if (pass > count(s, "repeats")) {
+                    if (retried) stage = Stage.DONE;
+                    else if (pass > count(s, "repeats")) {
                         if (kind == Kind.ANGLED_GARDEN) startMove(Stage.GARDEN_STRAIGHTEN, x, y);
                         else stage = Stage.DONE;
                     }
@@ -282,6 +333,36 @@ public final class PollenCollectionSequence {
         return o;
     }
 
+    // Project the displacement on the intended axis. Sliding along a wall does not count.
+    private double travel(double x0, double y0, double x, double y, double forward, double left) {
+        double[] direction = routeVector(forward, left);
+        return (x - x0) * direction[0] + (y - y0) * direction[1];
+    }
+
+    private boolean square(double h) {
+        return Math.abs(PollenOdometryDrive.wrap(h - heading)) <= Math.toRadians(4);
+    }
+
+    private String gardenProblem(PollenHiveMotion.Output m, double now, double x, double y, double h) {
+        if (m.fault != null) return stage + " " + m.fault;
+        if (now - stageAt > limit(stage)) return stage + " timed out";
+        if (!m.done) return null;
+        double error = Math.abs(Math.toDegrees(PollenOdometryDrive.wrap(h - facing())));
+        if (stage == Stage.GARDEN_ANGLE) {
+            double off = travel(anchorX, anchorY, x, y, 0, 1);
+            double target = offSideWallInches(s.get("angleDeg"), s.get("wallGapIn"));
+            if (off < target - PollenOdometryDrive.POSITION_TOLERANCE_IN || error > 3)
+                return "Garden entry did not clear the side wall or reach its angle";
+        }
+        // Route x is the distance from the square start against the end wall, in inches.
+        if (stage == Stage.GARDEN_IN && (x > s.get("maxEndGapIn") || travel(anchorX, anchorY, x, y, 1, 0) < .5))
+            return "Garden inward pass blocked short";
+        if ((stage == Stage.GARDEN_STRAIGHTEN || (retried && stage == Stage.GARDEN_IN))
+                && (!square(h) || x > s.get("maxEndGapIn")))
+            return "Garden did not straighten at the end wall";
+        return null;
+    }
+
     public Output stop() {
         if (stage != Stage.FAULT) stage = Stage.DONE;
         return status();
@@ -300,7 +381,7 @@ public final class PollenCollectionSequence {
         o.fault = fault;
         if (!o.done && fault == null) {
             o.intake = 1;
-            o.drainerDown = kind == Kind.FLOWER;
+            o.drainerDown = !garden(kind);
         }
         return o;
     }

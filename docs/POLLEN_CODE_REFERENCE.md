@@ -71,12 +71,12 @@ Calibration Odometry and Calibration Pedro Pathing are unaffected.
 | PollenBot Circle shot (v55) | Circle aims (`PollenHiveAim`), sets the launcher by distance and feeds (`PollenCircleShot`); when the camera cannot see our cell it aims and measures by odometry from where the camera last saw it (`PollenHiveAnchor`, AIM rows `source=ANCHOR`). AIM rows `SHOT_START`/`SHOT_SPEED`/`SHOT_FEED`/`SHOT_DONE`/`SHOT_CANCEL` record each shot. INIT rows **Circle feed s** (0 = aim only), **Circle base ticks/s**, **Circle ticks/s per in farther**, **Circle base distance in** |
 | Calibration Hive Aim | PollenBot TeleOp started at the primary start; Circle aims by camera (D-pad left) or odometry (D-pad right); AIM rows compare both (`PollenAimCalibration`, `PollenHiveAim`). Its screen also shows the **Camera sideways correction** that would center the cell: with the robot carefully centered at the primary start, put that number in the camera row (default 0 since v38; 2.62 before the camera was straightened) |
 | Beta Primary Shooter - Fast | Primary garden route, own settings file `primary-fast`, closer garden entry, 2.5 s feeds, one return nudge (`PollenHiveRoute.fast`) |
-| Beta Primary - Angled Garden | v74. The angled primary, but it enters the garden turned 11 deg toward the side wall (`PollenCollectionSequence` `ANGLED_GARDEN`), then straightens at the end wall. Own file `primary-garden-angled`; until that is saved it starts from the `primary-angled` settings, without the pickup rows |
-| Beta Primary - Side Flower | v74. The angled primary, but it drains the flower on our side wall with the secondary's flower moves (`PollenHiveRoute.Pickup.SIDE_FLOWER`, `PollenFieldGeometry.SIDE_FLOWER_Z_INCHES`). Needs the drainer servo. Own file `primary-side-flower`, first settings as above |
+| Beta Primary - Angled Garden | v75. Enters at 11 degrees toward the side wall and straightens at the end wall. One square retry if blocked and time permits. Own file `primary-garden-angled`. Until saved, inherits `primary-angled` settings except pickup rows. |
+| Beta Primary - Side Flower | v75. Uses the secondary flower sequence rotated to the side wall with approach travel limits (`PollenHiveRoute.Pickup.SIDE_FLOWER`). Needs the drainer servo. Own file `primary-side-flower`, first settings as above. |
 | Beta Secondary Shooter - Out of the Way | Shoot, wait in the scoring-end/side-wall corner (phases ROOM, WAIT), then park with the configured margin |
 
 The two angled match autos use `PollenHiveAuto`. Primary shoots first and checks for UP
-before the return volley. Secondary checks for UP before its first volley and can shoot on
+before the return volley. Secondary checks for UP after settling for its first volley and can shoot on
 return without a second camera wait. A pickup can supply TeleOp even when no return shot
 fits. See [match strategy](POLLEN_MATCH_STRATEGY.md) before changing feed or pickup timing.
 The turret turnarounds reserve one inch for drift. Since v62 a turn corrects its position while

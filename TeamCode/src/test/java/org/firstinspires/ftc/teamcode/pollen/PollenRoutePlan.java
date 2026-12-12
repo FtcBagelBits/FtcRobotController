@@ -58,7 +58,9 @@ public final class PollenRoutePlan {
         b.append(String.format(Locale.US, "Park by %.1f working / %.1f idle, drive estimate %.2f s%n",
                 c.activeParkAt(), c.idleParkAt(), c.collectionParkSeconds()));
         b.append(String.format(Locale.US, "Simulated run (our cell UP from %.1f s):%n", tipSeconds));
-        simulate(c, tipSeconds, Double.POSITIVE_INFINITY, b);
+        Run run = simulate(c, tipSeconds, Double.POSITIVE_INFINITY, b);
+        b.append("  Second feed commanded ").append(seconds(run.secondFeed)).append(" of ")
+                .append(seconds(c.feedDuration(true, true))).append(" s (10 Hz camera)\n");
         return b.toString();
     }
 
@@ -118,7 +120,7 @@ public final class PollenRoutePlan {
         } else if (args.length != 2) throw new IllegalArgumentException("Use sweep [WORKING_S IDLE_S]");
         c.validateForStart(true);
         StringBuilder b = new StringBuilder(mode + " / " + PollenConfig.BUILD
-                + " / RED, work by " + c.activeParkAt() + ", idle by " + c.idleParkAt() + " s, ideal camera and flywheel, seconds from START\n"
+                + " / RED, work by " + c.activeParkAt() + ", idle by " + c.idleParkAt() + " s, 10 Hz camera, ideal flywheel, seconds from START\n"
                 + "Tip raises Secondary and lowers Primary. No further tips. Never = no tip.\n"
                 + "    Tip   Feed 1   Pickup   Feed 2   Feed 2 on (s)   Plan   Park start   Park done\n");
         for (double tip : new double[]{0, 4, 6, 7, 8, 9, 10, 11, 12, 15, 19, 23, Double.POSITIVE_INFINITY}) {
@@ -132,43 +134,70 @@ public final class PollenRoutePlan {
                 + "No ball counts, scoring or physical park verified. Treat an uncertain load as full.\n").toString();
     }
 
-    /** Side flower, robot center left of the start when the drainer is all the way in: as far from
-     * the side wall as the secondary's 5.1 in is from its own. */
-    static final double SIDE_FLOWER_STOP_IN = PollenFieldGeometry.END_WALL_INCHES + PollenFieldGeometry.PRIMARY_START_X_INCHES
-            - PollenFieldGeometry.ROBOT_HALF_INCHES - 5.1;
     /** The flower stops the drainer, whichever wall the flower is on. */
     static void flowerStops(PollenHiveRoute c, PollenHiveAuto.Output o, PollenOdometryTest.SimRobot robot) {
+        flowerStops(c, o, robot, 5.1);
+    }
+
+    private static void flowerStops(PollenHiveRoute c, PollenHiveAuto.Output o, PollenOdometryTest.SimRobot robot, double gap) {
         if (!o.phase.startsWith("FLOWER")) return;
-        if (c.secondary && robot.x < 5.1) { robot.x = 5.1; robot.vf = 0; }
-        if (!c.secondary && robot.y > SIDE_FLOWER_STOP_IN) { robot.y = SIDE_FLOWER_STOP_IN; robot.vf = 0; }
+        double sideStop = PollenFieldGeometry.END_WALL_INCHES + c.startXInches() - PollenFieldGeometry.ROBOT_HALF_INCHES - gap;
+        if (c.secondary && robot.x < gap) { robot.x = gap; robot.vf = 0; }
+        if (!c.secondary && robot.y > sideStop) { robot.y = sideStop; robot.vf = 0; }
+    }
+
+    /** A wall takes away only the speed into it (field direction nx, ny), not the speed along it. */
+    private static void wall(PollenOdometryTest.SimRobot r, double nx, double ny) {
+        double c = Math.cos(r.h), s = Math.sin(r.h), vx = c * r.vf - s * r.vl, vy = s * r.vf + c * r.vl;
+        double into = Math.max(0, vx * nx + vy * ny);
+        vx -= into * nx; vy -= into * ny;
+        r.vf = c * vx + s * vy; r.vl = -s * vx + c * vy;
+    }
+
+    /** Stop the corners of the 18-inch square at each wall, even when the robot is turned. */
+    static double gardenWalls(PollenHiveRoute c, PollenOdometryTest.SimRobot r) {
+        double extra = 9 * (Math.abs(Math.cos(r.h)) + Math.abs(Math.sin(r.h)) - 1);
+        double sideLimit = PollenFieldGeometry.END_WALL_INCHES + c.startXInches() - 9 - extra;
+        double press = Math.max(0, r.y - sideLimit);
+        if (press > 0) { r.y = sideLimit; wall(r, 0, 1); }
+        if (r.x < extra) { r.x = extra; wall(r, -1, 0); }
+        return press;
     }
 
     private static Run simulate(PollenHiveRoute c, double upFrom, double upUntil, StringBuilder b) {
+        return simulate(c, upFrom, upUntil, b, 10, 5.1);
+    }
+
+    static Run simulate(PollenHiveRoute c, double upFrom, double upUntil, StringBuilder b, int cameraHz, double gap) {
         Run run = new Run();
         int cell = IsHiveReadyForShot.allowedCells(c.secondary, c.side())[0];
         PollenHiveAuto auto = new PollenHiveAuto(c, new IsHiveReadyForShot(PollenHiveTest.M, cell));
         auto.start(0);
         PollenOdometryTest.SimRobot robot = new PollenOdometryTest.SimRobot();
-        if (!c.secondary) robot.leftLimit = PollenFieldGeometry.END_WALL_INCHES - 9 + PollenFieldGeometry.PRIMARY_START_X_INCHES;
+        if (!c.secondary && c.pickup != PollenHiveRoute.Pickup.ANGLED_GARDEN) robot.leftLimit = PollenFieldGeometry.END_WALL_INCHES - 9 + c.startXInches();
         PollenHiveAuto.Output o = null;
         String last = "";
         for (int i = 1; i <= 1501; i++) {
             double t = i * STEP;
-            double height = t >= upFrom && t < upUntil ? 49.7 : 35.6;
-            IsHiveReadyForShot.Frame frame = new IsHiveReadyForShot.Frame(t,
+            // Several control loops can see the same camera result. Only new frames count.
+            double stamp = Math.floor(t * cameraHz) / cameraHz;
+            double height = stamp >= upFrom && stamp < upUntil ? 49.7 : 35.6;
+            IsHiveReadyForShot.Frame frame = new IsHiveReadyForShot.Frame(stamp,
                     PollenHiveTest.tag(cell, height, -2.3, 40, PollenHiveTest.M),
                     PollenHiveTest.tag(cell + 1, height, 2.3, 40, PollenHiveTest.M));
-            o = auto.tick(t, auto.usesCamera() ? frame : null, robot.x, robot.y, robot.h, o == null ? 0 : o.launcher, true);
+            o = auto.tick(t, auto.checksHive() ? frame : null, robot.x, robot.y, robot.h, o == null ? 0 : o.launcher, true);
             run.observe(t, o);
             if (b != null && o.feed && o.agitator > 0 && (t == run.first || t == run.second))
                 b.append("  ").append(seconds(t)).append(" s  ").append(o.phase).append(" feed command begins\n");
             if (b != null && !o.phase.equals(last)) {
                 b.append(String.format(Locale.US, "  %5.2f s  %-40s at fwd %5.1f left %5.1f heading %5.0f  | %s%n",
                         t, o.phase, robot.x, robot.y, Math.toDegrees(PollenOdometryDrive.wrap(robot.h)), o.reason));
+                if (o.decision.contains("insertion_cm=")) b.append("    ").append(o.decision.substring(o.decision.indexOf("insertion_cm="))).append('\n');
                 last = o.phase;
             }
             robot.step(o.forward, o.strafe, o.turn, false, STEP);
-            flowerStops(c, o, robot);
+            if (c.pickup == PollenHiveRoute.Pickup.ANGLED_GARDEN) gardenWalls(c, robot);
+            flowerStops(c, o, robot, gap);
             if (o.finished) break;
         }
         if (b != null) b.append("  end: ").append(o.reason).append('\n');

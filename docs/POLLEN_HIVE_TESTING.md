@@ -5,7 +5,7 @@ For the v8 motion investigation and exact retest order, see [Hive auto diagnosti
 Intermittent tags? Start with the [automatic pipeline benchmark](POLLEN_HIVE_BENCHMARK.md).
 It records raw detections before calibration passes; the current confirmation rule is unchanged.
 
-Build **pollen-hive-v62**. Start fresh with the [rebuild sheet](drive-team/baseline.md). Read [match strategy](POLLEN_MATCH_STRATEGY.md) before testing pickup.
+Build **pollen-hive-v75**. Start fresh with the [rebuild sheet](drive-team/baseline.md). Read [match strategy](POLLEN_MATCH_STRATEGY.md) before testing pickup.
 
 If Beta Secondary Shooter - Angled cannot complete its first aim or settle at the
 shot spot, it keeps the four preloads, skips the flower and waits for its park deadline.
@@ -47,11 +47,28 @@ controls and checks in full; the patch kit README covers applying, building, ins
 | Beta Primary Shooter - Hero | LIVE | Runs the primary garden route with its own saved tuning profile. |
 | Beta Primary Shooter - Angled Left | LIVE | Primary garden plan with its own saved profile `primary-angled`: one straight leg from the start to a spot **Angled shot spot away from wall in** (8) and **left in** (8, toward the garden), flywheel spinning up on the way, then a turn in place to `PollenFieldGeometry.aimDegrees` (atan of left minus **Aim target in left of center** over 45.9 in minus away, to our cell's opening; the target defaults to -2 in, 2 in right of the middle, so about -14.8 deg at 8/8), both volleys there, a straight leg to the garden entry, the return to the same spot, and a park that skips PARK CLEAR. INIT checks the turned footprint against the wall. The launcher speed is unchanged although the shot is about 7 in shorter (38.7 in). Not field-tested. |
 | Beta Primary Shooter - Fast | LIVE | Primary garden plan with its own saved profile and faster defaults: garden entry 20.32 cm forward / 116 cm left (8 in off the end wall, about 3 in short of the side wall), 2.5 s feeds, and one nudge back onto the shot spot if the return stops 0.5-3 in off it (gives up after 1.5 s and parks as before). Why: [cycle-time research](research/cycle-time.md). |
-| Beta Primary - Angled Garden | LIVE | v74, not yet run on a robot. Same as the angled primary except the garden: after touching the side wall it moves about 2 in off it, goes in turned 11 degrees toward it, then straightens at the end wall. Rows **Garden entry angle deg** and **Corner gap to side wall in**. Count the balls: the one next to the side wall may stay behind. |
-| Beta Primary - Side Flower | LIVE | v74, not yet run on a robot. Same as the angled primary except it drains the flower on our side wall (on the left, looking at the hive) instead of the garden. First run: check that the drainer lines up with the flower; adjust **Side flower lineup forward cm** (along the wall) and **left cm** (toward the wall). |
+| Beta Primary - Angled Garden | LIVE | Untested on the robot. After touching the side wall it moves about 2 in off it, enters at 11 degrees, then straightens at the end wall. Check **Garden entry angle deg** and **Corner gap to side wall in**. Count the balls, especially the one next to the side wall. |
+| Beta Primary - Side Flower | LIVE | Untested on the robot. Drains the flower on the left when looking at the hive. Check drainer alignment. Adjust **Side flower lineup forward cm** along the wall and **Side flower lineup left cm** toward it. |
 | Beta Secondary Shooter - Out of the Way | LIVE | Wait for UP, shoot, move to the scoring-end/side-wall corner, and leave for the outer parking slot when the estimated park drive plus margin remains. Shares the secondary's saved settings. |
 
 **Match and Beta Test INIT:** First row, left = RED or right = BLUE. Check the target IDs before START.
+
+### v75 checks before using a beta
+
+- Both betas use the angled primary's shooting and parking plan. Until saved separately,
+  each inherits its non-pickup settings, including the saved first feed time. Check the
+  effective times at INIT. Count the load even if parking interrupts the return feed.
+- **Angled Garden** checks side clearance, inward travel and final heading. The default
+  **Largest end gap after entry in** is 5.75 measured by odometry from the starting wall.
+  A blocked or crooked entry can trigger one square retry with up to 3 in of backoff
+  when at least 3.5 s remain beyond the live park reserve. Look for `GARDEN_RETRY` and
+  the reason in the report. A failed retry or too little time ends pickup and starts the return.
+- **Side Flower** lines up at the same distance from its wall as the secondary. It uses
+  the same two left-right cycles and two forward-back cycles. Only Side Flower checks
+  travel from lineup to contact. Contact before **Minimum flower approach cm** (12)
+  or reaching **Maximum flower approach cm** (33) ends the attempt. The robot raises
+  the drainer and clears the site without shaking. Check `insertion_cm` or the out-of-range
+  distance in the report. These limits are initial estimates. Verify them on the field.
 
 The three isolated motor tests use the same controller/settings as the full autos. They still need
 Pinpoint READY and correct motor names. Each motor test starts LIVE. The table lists the outputs each test can run.
@@ -294,6 +311,7 @@ The Calibration Garden + Return route is about **6.48 s** by the existing drive 
 
 ## Timing and autonomous behavior
 
+- The angled secondary starts camera confirmation only after settling at the first shot spot, as on the v73 robot. Its return volley skips the camera check.
 - Primary preloads skip the Hive UP check. The primary return shot and the secondary's first volley require more than 1 s of continuous confirmed UP to latch permission. Before the latch, losing UP restarts the timer. After the latch, the camera continues reporting through the volley.
 - Primary can also start its first volley after the spin-up timeout. Once started, feeding continues through camera changes and speed dips for the configured duration.
 - In the latest field traces, the last clear velocity dip came 2.11 s into the primary preload and 1.68 s into the return volley. The 3 s settings shorten the feed window while leaving margin for those events. Count all balls on the next field run because velocity alone cannot confirm the last ball cleared.

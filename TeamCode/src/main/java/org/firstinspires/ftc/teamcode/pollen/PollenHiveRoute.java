@@ -382,13 +382,20 @@ public final class PollenHiveRoute {
         double travel=Math.max(clearOutSeconds(),planned(out,shotX(),shotY()));
         double back=parkApproachSeconds(collectionReturn(entry.x,entry.y),entry.x,entry.y,collectHeading());
         double firstPickup=flower?3.5:2.5;
+        if(pickup==Pickup.ANGLED_GARDEN) firstPickup+=gardenTurnSeconds();
         return travel+firstPickup+back;
+    }
+    // Desktop timing for leaving the side wall. Larger angles first move off it square.
+    private double gardenTurnSeconds() {
+        return values.get("collection.angleDeg")>11.5?1.5:.75;
     }
     double collectionEstimate() {
         // Approximate process time from field traces with the requested cycle counts. Flower: v72 traces,
         // less the 1.4 s saved in v73 (shorter push at the flower, intake finishes on the way back).
         double process=flower?6.9+(v[MATCH_FLOWER_SHAKES]-2)*1.4+(v[MATCH_FLOWER_CLEANUP]-1)*1.05
                 :5.5+(v[MATCH_GARDEN_PASSES]-1)*2;
+        // A recovery pass is optional and checks the live park reserve before it starts.
+        if(pickup==Pickup.ANGLED_GARDEN) process+=gardenTurnSeconds()+.75; // straighten
         PollenHiveSettings.Values tuning=collectionSettings();
         double exitX=secondary?(v[COLLECTION_ENTRY_FORWARD]-tuning.get("gap")+tuning.get("back"))/2.54:0;
         double exitY=secondary?v[COLLECTION_ENTRY_LEFT]/2.54:
@@ -401,6 +408,7 @@ public final class PollenHiveRoute {
                 +2*aimTurnSeconds()+.5;
     }
     PollenCollectionSequence.Kind collectionKind() {
+        if(pickup==Pickup.SIDE_FLOWER) return PollenCollectionSequence.Kind.SIDE_FLOWER;
         return flower?PollenCollectionSequence.Kind.FLOWER
                 :pickup==Pickup.ANGLED_GARDEN?PollenCollectionSequence.Kind.ANGLED_GARDEN:PollenCollectionSequence.Kind.GARDEN;
     }

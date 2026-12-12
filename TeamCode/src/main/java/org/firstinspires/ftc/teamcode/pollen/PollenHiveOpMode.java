@@ -436,7 +436,7 @@ public abstract class PollenHiveOpMode extends OpMode {
             }
             double[] pose = PollenFacing.routePose(p[0], p[1], p[2]); lastPose=pose;
             boolean ready = poseGuard.ready();
-            boolean checkingHive = auto.usesCamera();
+            boolean checkingHive = auto.checksHive();
             IsHiveReadyForShot.Frame frame = camera != null && checkingHive ? camera.read() : null;
             recentFrame=frame;
             // DRY predicts feed gating with a virtual flywheel; real motors stay zero.
