@@ -158,6 +158,7 @@ public final class PollenShootTuning {
     /** Every row's default: B's full route, or C's support route. */
     private void initialValues() {
         for (Field f : Field.values()) values[f.ordinal()] = f.initial;
+        if (!supporting) values[Field.FLYWHEEL.ordinal()] = PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY; // v78
         if (!supporting) fullRoute();
         if (supporting) {
             values[Field.START_DELAY.ordinal()] = SUPPORT_START_DELAY;

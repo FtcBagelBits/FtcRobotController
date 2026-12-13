@@ -128,10 +128,11 @@ public final class PollenTeleOpTuningTest {
         drainer.update(false, true, false, false, false); release(drainer);
         check(drainer.selected() == DRIVE, "v39: drive power is the second PollenBot row");
         drainer.update(false, true, false, false, false); release(drainer);
-        check(drainer.selected() == PollenTeleOpTuning.Row.AIM_LEFT, "v39: Circle aim target is the third row");
+        check(drainer.selected() == INTAKE_AGITATOR, "v76: intake agitator power is the third row");
+        select(drainer, PollenTeleOpTuning.Row.AIM_LEFT);
         check(java.util.Arrays.equals(drainer.rows(), new PollenTeleOpTuning.Row[]{LAUNCHER, DRIVE,
-                PollenTeleOpTuning.Row.AIM_LEFT, CIRCLE_FEED, CIRCLE_BASE, CIRCLE_SLOPE, CIRCLE_DISTANCE,
-                LIGHT_NEAR, LIGHT_FAR, SPINUP, AGITATOR, INTAKE_AGITATOR, BACKOFF, LAUNCHER_P, LAUNCHER_F, F_COMP,
+                INTAKE_AGITATOR, DRAIN_AGITATOR, DRAIN_REVERSE, PollenTeleOpTuning.Row.AIM_LEFT, CIRCLE_FEED, CIRCLE_BASE, CIRCLE_SLOPE, CIRCLE_DISTANCE,
+                LIGHT_NEAR, LIGHT_FAR, SPINUP, AGITATOR, BACKOFF, LAUNCHER_P, LAUNCHER_F, F_COMP,
                 DRAINER_UP, DRAINER_DOWN, DRAINER_STEP}),
                 "PollenBot rows to check first, Circle and light rows after the aim, launcher experiments, never-changed rows last");
         near(drainer.aimTargetLeftIn(), 2, "aim target defaults to 2 in left (v72)");
@@ -183,6 +184,7 @@ public final class PollenTeleOpTuningTest {
         near(savedDrainer.drainerStep(), 1, "drainer snapshots do not alias");
 
         launcherRows();
+        drainRows();
 
         PollenTeleOpTuning servoOnly = PollenTeleOpTuning.drainerOnly(null);
         check(servoOnly.selected() == DRAINER_UP, "servo-only menu starts on up");
@@ -208,6 +210,47 @@ public final class PollenTeleOpTuningTest {
         try { new PollenTeleOpTuning(1250, -1, 1, null); } catch (IllegalArgumentException expected) { rejected = true; }
         check(rejected, "negative spin-up rejected");
         System.out.println("PollenTeleOpTuningTest: " + checks + " checks passed");
+    }
+
+    /** Two drain options, ON by default since v77. Off must be exactly the v73 commands. */
+    private static void drainRows() {
+        PollenTeleOpTuning t = new PollenTeleOpTuning(1040, 3, 1, null, true);
+        check(t.drainAgitator() && t.drainReverse() && t.isDefault(), "drain options on by default");
+        select(t, DRAIN_AGITATOR); tap(t, -1, 1); select(t, DRAIN_REVERSE); tap(t, -1, 1);
+        check(!t.drainAgitator() && !t.drainReverse() && !t.isDefault(), "LEFT turns each off and marks settings changed");
+        double[] triggers = {-1, -.5, -.1, -.05, 0, .05, .5, 1}, speeds = {-300, 0, 299, 300, 1040, Double.NaN}, targets = {-300, 0, 1040};
+        boolean[] both = {false, true};
+        for (double trigger : triggers) for (boolean down : both) {
+            for (boolean feeding : both) {
+                double v73 = down ? 1.0 : Math.min(1.0, trigger + (feeding ? .5 : 0));
+                near(t.intakePower(trigger, down, feeding, .5), v73, "options off: roller = v73");
+            }
+            for (boolean l1 : both) for (double target : targets) for (double speed : speeds)
+                near(t.agitatorNotFeeding(trigger, down, l1, target, speed), trigger > 0 ? trigger * .25 : trigger, "options off: agitator = v73");
+        }
+        select(t, DRAIN_AGITATOR); tap(t, 1, 2);
+        check(t.drainAgitator() && !t.drainReverse() && !t.isDefault(), "RIGHT turns on only the drain agitator");
+        near(t.agitatorNotFeeding(0, true, false, 0, 0), .25, "draining turns the agitator without R2");
+        near(t.agitatorNotFeeding(.5, true, false, 0, 0), .25, "a half R2 does not slow it");
+        near(t.agitatorNotFeeding(0, false, false, 0, 0), 0, "drainer up: needs R2 as before");
+        near(t.agitatorNotFeeding(0, true, true, 0, 0), 0, "L1 blocks it");
+        near(t.agitatorNotFeeding(0, true, false, 1040, 0), 0, "spinning up blocks it");
+        near(t.agitatorNotFeeding(0, true, false, 0, 600), 0, "a coasting flywheel blocks it");
+        near(t.agitatorNotFeeding(0, true, false, 0, Double.NaN), 0, "a bad speed reading blocks it");
+        near(t.agitatorNotFeeding(-1, true, false, 0, 0), -1, "L2 still pushes out");
+        near(t.intakePower(-1, true, false, .5), 1, "the roller option is separate");
+        select(t, DRAIN_REVERSE); tap(t, 1, 1);
+        near(t.intakePower(-1, true, false, .5), -1, "L2 reverses the roller while draining");
+        near(t.intakePower(-.05, true, false, .5), 1, "a brushed L2 keeps draining");
+        near(t.intakePower(0, true, false, .5), 1, "no L2: full power in");
+        near(t.intakePower(-1, true, true, .5), 1, "feeding: as before");
+        near(t.intakePower(-1, false, false, .5), -1, "drainer up: as before");
+        PollenTeleOpTuning kept = new PollenTeleOpTuning(1040, 3, 1, t.snapshot(), true);
+        check(kept.drainAgitator() && kept.drainReverse(), "drain options remembered");
+        tap(t, -1, 1); check(!t.drainReverse() && t.drainAgitator(), "LEFT turns it off");
+        check(!new PollenTeleOpTuning(1040, 3, 1, t.snapshot(), true).drainReverse(), "OFF is remembered too");
+        t.update(false, false, false, false, true); release(t);
+        check(t.isDefault() && t.drainAgitator() && t.drainReverse(), "Triangle turns the drain options back on");
     }
 
     /** Back-off, launcher P and F, battery correction: same rows in Calibration Launcher and TeleOp. */

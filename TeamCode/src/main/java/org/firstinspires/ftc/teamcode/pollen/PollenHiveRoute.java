@@ -40,6 +40,7 @@ public final class PollenHiveRoute {
      * SIDE_FLOWER drains the flower on our side wall instead, with the secondary's flower moves. */
     public enum Pickup { STANDARD, ANGLED_GARDEN, SIDE_FLOWER }
     public final Pickup pickup;
+    static final double SIDE_FLOWER_PARK_CLOSER_CM=3*PollenFieldGeometry.INCH_TO_CM;
     /** Picks up from a flower (the drainer) rather than the garden. */
     public final boolean flower;
     /** Side flower: robot center this far from the side wall when the drainer comes down, the same
@@ -69,7 +70,11 @@ public final class PollenHiveRoute {
      * their field positions: their LEFT values are measured from a hive-centered start and
      * hiveLeftCm() is added when the nodes are built (PARK CLEAR, which only backs off the wall,
      * is not shifted). */
-    static final String START_GAP="startGapIn";
+    static final String START_GAP="startGapIn", PARK_INTAKE="parkIntake";
+    /** v84, primary only: 1 = on the way to park run the intake backwards and the agitator gently forwards. */
+    private static final PollenHiveSettings.Row PARK_INTAKE_ROW=new PollenHiveSettings.Row(PARK_INTAKE,
+            "Reverse intake while parking",1,1,1,0,1);
+    boolean parkIntake() { return !secondary&&values.get(PARK_INTAKE)!=0; }
     private static final PollenHiveSettings.Row START_GAP_ROW=new PollenHiveSettings.Row(START_GAP,
             "Start gap to center seam in",PollenFieldGeometry.PRIMARY_MIDLINE_GAP_INCHES,
             PollenFieldGeometry.PRIMARY_MIDLINE_GAP_INCHES,.25,0,8);
@@ -119,6 +124,12 @@ public final class PollenHiveRoute {
                     SIDE_FLOWER_FORWARD_CM,SIDE_FLOWER_FORWARD_CM,1,75,115));
             rows.set(COLLECTION_ENTRY_LEFT,new PollenHiveSettings.Row("collectionEntryLeft","Side flower lineup left cm",
                     SIDE_FLOWER_LEFT_CM,SIDE_FLOWER_LEFT_CM,1,60,95));
+            // v78: this mode only, park 3 in closer to the side wall (drive team, 2026-12-12).
+            for(int i=0;i<rows.size();i++) {
+                PollenHiveSettings.Row r=rows.get(i);
+                if(r.key.equals("park3Left")) rows.set(i,new PollenHiveSettings.Row(r.key,r.label,
+                        r.primary+SIDE_FLOWER_PARK_CLOSER_CM,r.secondary,r.step,r.min,r.max));
+            }
         }
         for(PollenHiveSettings.Row row:PollenCollectionSequence.rows(collectionKind())) {
             // Existing beta cycle rows already tune these counts and preserve saved settings.
@@ -126,7 +137,7 @@ public final class PollenHiveRoute {
             rows.add(new PollenHiveSettings.Row(COLLECTION_PREFIX+row.key,row.label,
                     row.primary,row.secondary,row.step,row.min,row.max));
         }
-        if(!secondary) rows.add(START_GAP_ROW);
+        if(!secondary) { rows.add(START_GAP_ROW); rows.add(PARK_INTAKE_ROW); }
         if(angled) rows.addAll(Arrays.asList(ANGLED_ROWS));
         rows.addAll(Arrays.asList(PollenHiveSettings.LAUNCHER_GAINS)); // v70: always last
         values=new PollenHiveSettings.Values(rows.toArray(new PollenHiveSettings.Row[0]),secondary); v=values.v;
@@ -135,7 +146,7 @@ public final class PollenHiveRoute {
      * mode doesn't have are skipped. Everything else follows, never-changed rows last. Execution is
      * never shown: every hive mode runs LIVE. */
     private static final String[] PRIMARY_FIRST={START_GAP,"startDelay","launcher","launcherP","launcherF","matchTravelPower","matchFirstFeed",
-        "matchSecondFeed","matchGardenPasses","parkActiveAt","clearOut",SHOT_LEFT,SHOT_AWAY,AIM_LEFT,"parkIdleAt","matchParkSeconds"};
+        "matchSecondFeed","matchGardenPasses",PARK_INTAKE,"parkActiveAt","clearOut",SHOT_LEFT,SHOT_AWAY,AIM_LEFT,"parkIdleAt","matchParkSeconds"};
     private static final String[] SECONDARY_FIRST={"launcher","launcherP","launcherF","matchFlowerShakes","matchFlowerCleanup",
         "collectionEntryLeft","matchTravelPower","matchFirstFeed","matchSecondFeed","parkActiveAt","clearOut","startDelay",
         SHOT_LEFT,SHOT_AWAY,AIM_LEFT,"parkIdleAt","matchParkSeconds"};
@@ -149,7 +160,7 @@ public final class PollenHiveRoute {
         "collectHold","feedIntake","clearForward","firstTurnLeft","gardenTurnLeft","pickupLeft","pickupForward",
         "transitHeading","pickupHeading","pickupPower","roomCornerForward","roomCornerLeft","roomParkSecondsLeft"};
     /** Rows the calibration (shot only, garden + return) modes never use, at the very end. */
-    private static final String[] PRACTICE_UNUSED={"launcherP","launcherF","roomCornerForward","roomCornerLeft","roomParkSecondsLeft",
+    private static final String[] PRACTICE_UNUSED={PARK_INTAKE,"launcherP","launcherF","roomCornerForward","roomCornerLeft","roomParkSecondsLeft",
         "collectionEntryForward","collectionEntryLeft","matchTravelPower","matchFirstFeed","matchSecondFeed",
         "matchGardenPasses","matchFlowerShakes","matchFlowerCleanup","matchFeedIntake","matchParkSeconds","clearOut",
         "park","park1Forward","park1Left","park2Forward","park2Left","park3Forward","park3Left","parkMargin"};
@@ -575,6 +586,10 @@ public final class PollenHiveRoute {
             }
             x=n.x; y=n.y; h=n.h;
         }
+    }
+    /** v82: driving these legs from (x, y) inches keeps the footprint off the walls and obstacles. */
+    boolean pathClear(Node[] legs,double x,double y) {
+        try { checkPark(legs,x,y); return true; } catch(IllegalArgumentException blocked) { return false; }
     }
     private void checkPark(Node[] nodes,double x,double y) {
         for(Node n:nodes) {

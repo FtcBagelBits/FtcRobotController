@@ -389,6 +389,12 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                 tuning.launcherVelocity(), LAUNCHER_TARGET_VELOCITY);
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRIVE) + "Drive power", "%.0f%% (default 100%%)",
                 tuning.driveScale() * 100);
+        telemetry.addData(marker(PollenTeleOpTuning.Row.INTAKE_AGITATOR) + "Agitator power during intake", "%.2f (default %.2f, 0 = off)",
+                tuning.intakeAgitatorPower(), PollenConfig.AGITATOR_INTAKE_POWER);
+        telemetry.addData(marker(PollenTeleOpTuning.Row.DRAIN_AGITATOR) + "Agitator on while draining", "%s (default ON, no R2 needed; LEFT = off)",
+                tuning.drainAgitator() ? "ON" : "OFF");
+        telemetry.addData(marker(PollenTeleOpTuning.Row.DRAIN_REVERSE) + "L2 reverses roller while draining", "%s (default ON; LEFT = off)",
+                tuning.drainReverse() ? "ON" : "OFF");
         telemetry.addData(marker(PollenTeleOpTuning.Row.AIM_LEFT) + "Circle aim target in left of center", "%.1f (default %.1f; - = right)",
                 tuning.aimTargetLeftIn(), PollenConfig.AIM_TARGET_LEFT_IN);
         telemetry.addData(marker(PollenTeleOpTuning.Row.CIRCLE_FEED) + "Circle feed s (0 = aim only)", "%.1f (default %.1f)",
@@ -409,8 +415,6 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                 tuning.spinupSeconds(), LAUNCHER_SPINUP_SECONDS);
         telemetry.addData(marker(PollenTeleOpTuning.Row.AGITATOR) + "Agitator power while feeding", "%.2f (default %.2f)",
                 tuning.agitatorPower(), PollenConfig.AGITATOR_FEED_POWER);
-        telemetry.addData(marker(PollenTeleOpTuning.Row.INTAKE_AGITATOR) + "Agitator power during intake", "%.2f (default %.2f, 0 = off)",
-                tuning.intakeAgitatorPower(), PollenConfig.AGITATOR_INTAKE_POWER);
         addLauncherRows();
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_UP) + "Drainer up position", "%.2f (+/- 0.01)", tuning.drainerUpPosition());
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_DOWN) + "Drainer down position", "%.2f (+/- 0.01)", tuning.drainerDownPosition());
@@ -551,11 +555,13 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         // L1 (unjam): the triggers may only push balls OUT, never feed toward the launcher.
         if (gamepad1.left_bumper) triggerPower = Math.min(triggerPower, 0);
         // Intake only (v67): slow, so it does not push balls past the flywheel. Full power when feeding.
-        agitatorPower = feeding ? tuning.agitatorPower() : tuning.agitatorFromTrigger(triggerPower);
+        agitatorPower = feeding ? tuning.agitatorPower() : tuning.agitatorNotFeeding(triggerPower, drainerDown,
+                gamepad1.left_bumper, launcherTargetNow, launcherMeasuredVelocity);
         // Back-off (INIT row, 0 s = off): agitator backwards for a moment at each new spin-up.
         agitatorPower = backOff.agitator(runTimer.seconds(), agitatorPower);
-        // Draining runs the intake roller at full inward power. The agitator still needs driver input.
-        intakePower = drainerDown ? 1.0 : Math.min(1.0, triggerPower + (feeding ? INTAKE_FEED_BOOST : 0));
+        // Draining runs the intake roller at full inward power. The agitator turns gently too and L2 reverses
+        // the roller, unless those two INIT rows are OFF (default ON since v77).
+        intakePower = tuning.intakePower(triggerPower, drainerDown, feeding, INTAKE_FEED_BOOST);
         agitator.setPower(agitatorPower);
         intake.setPower(intakePower);
 //        leftIntakeServo.setPower(intakePower);
@@ -647,6 +653,7 @@ public class BioBuzzStarterbotOpMode extends OpMode {
             String settings = "build=" + PollenConfig.BUILD + " installed=" + PollenHiveStore.installed()
                     + " opmode=" + (aimCalibration() ? "PollenAimCalibration" : "PollenBot") + " launcher=" + tuning.launcherVelocity()
                     + " spinup=" + tuning.spinupSeconds() + " agitator=" + tuning.agitatorPower() + " intake_agitator=" + tuning.intakeAgitatorPower()
+                    + " drain_agitator=" + tuning.drainAgitator() + " drain_reverse=" + tuning.drainReverse()
                     + " drive=" + tuning.driveScale() + " settings=" + (tuning.isDefault() ? "DEFAULTS" : "CHANGED")
                     + " reverse=" + LAUNCHER_REVERSE_VELOCITY + " feedBoost=" + INTAKE_FEED_BOOST
                     + " facing=" + PollenFacing.logName() + " pinpoint=" + (odometry == null ? "none" : sample.odometry.replace(' ', '_'))

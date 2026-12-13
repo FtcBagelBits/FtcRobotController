@@ -8,6 +8,7 @@ public final class PollenHiveMotion {
      * corrections pull the robot back while it turns; past this distance it stops rotating, drives
      * back to half of it, then goes on turning. Only the turn's time limit can fail it. */
     static final double TURN_DRIFT_IN = 1.0;
+    static final double TURN_PROGRESS_DEG = 1;
     static final double RECENTER_PROGRESS_IN = .1, RECENTER_STUCK_S = .3, TURN_ANYWAY_S = 1;
     /** Turn hold: drive power per inch off the spot, its cap, and the distance it ignores. The field
      * drift was about 2 in/s, which needs about 0.04 power, so it should hold within about 1/3 in. */
@@ -24,11 +25,16 @@ public final class PollenHiveMotion {
      * SQUARE_MAX_POWER; after SQUARE_GIVE_UP_S keep going with the heading it has. */
     static final double SQUARE_RETRY_S = .5, SQUARE_PROGRESS_DEG = .3, SQUARE_POWER_STEP = .05,
             SQUARE_MAX_POWER = .3, SQUARE_GIVE_UP_S = 3;
+    /** v82: on 2026-12-12 three autos stopped .55-.65 in short of a point, commanding too little power to
+     * move, and waited out the 12 s limit. This close and still for this long counts as arrived. */
+    static final double NEARLY_THERE_IN = 2, NEARLY_THERE_S = 1, STILL_IN = .25, STILL_DEG = 2;
     enum Contact { STRICT, ALLOWED, DRIVE_UNTIL_BLOCKED }
     public static final class Output {
         public double forward,strafe,turn;
         public boolean done,collect,contactLimit;
         public String phase="",fault,detail="";
+        /** Turns only: seconds since the heading last got closer to its target (0 on other legs). */
+        public double turnStuckSeconds;
     }
     private final PollenHiveRoute.Node[] nodes;
     private final Contact contact;
@@ -38,6 +44,9 @@ public final class PollenHiveMotion {
     private boolean newNode=true,recentering;
     private double contactSeconds=PollenOdometryDrive.NO_PROGRESS_SECONDS;
     private double recenterBest,recenterBestAt,turnAnywayUntil;
+    private double turnBest,turnBestAt;
+    private double stillX,stillY,stillH,stillAt,nearlyThereSeconds=NEARLY_THERE_S;
+    private boolean stoppedShort;
     private double squareAt=Double.NaN,squareBest,squareBestAt,squareBoost;
     private String fault,detail="";
     public PollenHiveMotion(PollenHiveRoute.Node[] nodes) { this(nodes,Contact.STRICT); }
@@ -46,12 +55,16 @@ public final class PollenHiveMotion {
     PollenHiveMotion(PollenHiveRoute.Node[] nodes,Contact contact) {
         this.nodes=nodes; this.contact=contact;
     }
+    /** Park legs: the points on the way only guide the drive, so wait less at one it cannot quite reach. */
+    PollenHiveMotion parking() { nearlyThereSeconds=.4; return this; }
+    /** This drive could not finish a move: it stopped within NEARLY_THERE_IN of a point. */
+    boolean stoppedShort() { return stoppedShort; }
     /** The legs not yet finished, current leg first; empty once done. */
     PollenHiveRoute.Node[] remaining() { return java.util.Arrays.copyOfRange(nodes,Math.min(index,nodes.length),nodes.length); }
     /** The control loop missed this many seconds (a stall, or no position): do not count them
      * against this leg's time limits. */
     void skip(double seconds) {
-        began+=seconds; progressAt+=seconds; squareAt+=seconds; squareBestAt+=seconds;
+        began+=seconds; progressAt+=seconds; turnBestAt+=seconds; stillAt+=seconds; squareAt+=seconds; squareBestAt+=seconds;
         previous=Double.NaN;
     }
     public Output tick(double now,double x,double y,double h) {
@@ -75,6 +88,8 @@ public final class PollenHiveMotion {
                         PollenOdometryDrive.timeoutSeconds(distance*PollenFieldGeometry.INCH_TO_CM,n.power));
             }
             began=progressAt=now; progressX=x; progressY=y; progressH=h;
+            turnBest=Double.POSITIVE_INFINITY; turnBestAt=now;
+            stillX=x; stillY=y; stillH=h; stillAt=now;
             progressDistance=remaining; newNode=false; recentering=false; turnAnywayUntil=Double.NEGATIVE_INFINITY; squareAt=Double.NaN; squareBoost=0;
         }
         double vx=dt>0?(x-px)/dt:0, vy=dt>0?(y-py)/dt:0;
@@ -98,6 +113,12 @@ public final class PollenHiveMotion {
         if(n.turn) {
             double timeout=PollenOdometryDrive.turnTimeoutSeconds(180,n.power);
             if(elapsed>timeout) return fail(n.name+" turn timeout");
+            // Only a new closest heading counts: a wedged robot swings back and forth (2026-12-12).
+            double off=Math.abs(Math.toDegrees(error));
+            if(off<turnBest-TURN_PROGRESS_DEG) { turnBest=off; turnBestAt=now; }
+            o.turnStuckSeconds=now-turnBestAt;
+            // v82: facing the right way but held off the spot: the turn itself is done.
+            if(off<=2&&settled&&o.turnStuckSeconds>=nearlyThereSeconds) return advance(o);
             if(distance>TURN_DRIFT_IN&&!recentering&&now>=turnAnywayUntil) { recentering=true; recenterBest=distance; recenterBestAt=now; }
             else if(distance<=TURN_DRIFT_IN/2) recentering=false;
             if(recentering) {
@@ -169,6 +190,17 @@ public final class PollenHiveMotion {
             }
             o.collect=n.collect;
             return o;
+        }
+        if(!n.turn) {
+            if(Math.hypot(x-stillX,y-stillY)>=STILL_IN||distance>NEARLY_THERE_IN
+                    ||Math.abs(PollenOdometryDrive.wrap(h-stillH))>=Math.toRadians(STILL_DEG)) {
+                stillX=x; stillY=y; stillH=h; stillAt=now;
+            } else if(distance>PollenOdometryDrive.POSITION_TOLERANCE_IN&&now-stillAt>=nearlyThereSeconds) {
+                stoppedShort=true;
+                detail+=String.format(java.util.Locale.US," stopped_short_in=%.2f",distance);
+                o.detail=detail;
+                return advance(o);
+            }
         }
         // A leg that is still far off its heading only rotates (no translation above): count that as progress.
         double turned=Math.abs(Math.toDegrees(PollenOdometryDrive.wrap(h-progressH)));

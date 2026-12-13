@@ -47,7 +47,8 @@ public final class PollenHiveSettings {
         row("secondFeed", "Second feed s", 4, 4, 0.5, 0, 20),
         row("firstWindow", "First shot window s", 5, 5, 0.5, 0, 20),
         // v58: 1060 (was 1140): weighted turret flywheel. v69: 1100. v70: 1040 with stronger gains. v72: 1060.
-        row("launcher", "Launcher ticks/s", 1060, 1060, 20, 500, 2500),
+        // v78: primary 1000, v80: 1020 (PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY), secondary still 1060.
+        row("launcher", "Launcher ticks/s", 1020, 1060, 20, 500, 2500),
         row("travelPower", "Travel power", 0.6, 0.6, 0.05, 0.1, 0.8),
         row("turnPower", "Turn power", 0.4, 0.4, 0.05, 0.1, 0.8),
         row("collectPower", "Collection intake power", 0.5, 0.5, 0.05, 0, 1),
@@ -238,6 +239,7 @@ public final class PollenHiveSettings {
         if (key.equals("execution")) return x == 0 ? "DRY (no motors)" : x == 1 ? "DRIVE (drivetrain only)" : "LIVE";
         if (key.equals("side")) return x == 1 ? "RED" : x == 2 ? "BLUE" : "AUTO (detect)";
         if (key.equals("park")) return x == 0 ? "no" : "yes";
+        if (key.equals(PollenHiveRoute.PARK_INTAKE)) return x == 0 ? "OFF" : "ON";
         if (Double.isNaN(x)) return "NOT SET";
         if (x == Math.rint(x) && Math.abs(x) < 1e6) return String.format(Locale.US, "%.0f", x);
         return String.format(Locale.US, "%.2f", x);

@@ -24,6 +24,12 @@ public final class PollenHiveAuto {
     static final double STEADY_LAUNCHER_FRACTION = .90;
     /** v62, match autos: a blocked park leg waits this long, then tries again at no more than this power.
      * A robot facing further than this from the hive turns back before its park legs. */
+    /** v81: on 2026-12-12 a ball stopped the turn away from the flower 6-8 degrees short, and the robot
+     * pushed at it until 30 s. On the way home or to park, a turn stuck this long is left unfinished:
+     * the robot drives off at the heading it has and straightens later. Further from done than
+     * LEAVE_TURN_MAX_DEG (only the garden's 180), it uses the normal retries instead. Still facing the
+     * flower (90) is fine: that is the drive out, backwards. */
+    static final double LEAVE_TURN_S = .6, LEAVE_TURN_MAX_DEG = 100, RETRY_TURN_S = 1;
     static final double TURN_BEFORE_PARK_DEG = 30, PARK_RETRY_WAIT_S = .5, PARK_RETRY_POWER = .6;
     public enum Run { MATCH, SHOT_ONLY, GARDEN_RETURN }
     /** ROOM = make room: driving to the corner; WAIT = parked in the corner until park time. */
@@ -68,7 +74,7 @@ public final class PollenHiveAuto {
     // v62: a match auto never quits while it can still drive. See motionFailed().
     private int legRetries,parkRetries;
     private double parkRetryAt=Double.NEGATIVE_INFINITY;
-    private boolean reaimed,havePose;
+    private boolean reaimed,havePose,leftTurn,spotBlocked,weakDrive;
     private double launcherOnAt=Double.NaN,launcherLastOn=Double.NEGATIVE_INFINITY;
     public PollenHiveAuto(PollenHiveRoute config,IsHiveReadyForShot hive) { this(config,hive,Run.MATCH); }
     public PollenHiveAuto(PollenHiveRoute config,IsHiveReadyForShot hive,Run run) {
@@ -166,16 +172,19 @@ public final class PollenHiveAuto {
         boolean idle=collectionKind!=null&&!volleyStarted&&now>=clearOutUntil
                 &&(phase==Phase.PARK_WAIT||waitingForSpeed||(checksHive()&&!hive.isHiveReadyForShot(now)));
         if(collectionKind!=null&&config.parkEnabled()&&phase!=Phase.PARK) {
-            // Already returning: finish the legs left, never rebuild the return from the collection site.
             // A robot that shot from near the spot parks from where it is (v53), not via the spot.
             double nearSpot=mustShoot()&&(phase==Phase.SETTLE||phase==Phase.ALIGN_SHOT||phase==Phase.SECOND
                     ||phase==Phase.PARK_WAIT)?MUST_SHOOT_ALIGN_IN:1.5;
-            PollenHiveRoute.Node[] approach=distanceFromShot<=nearSpot?null
-                    :phase==Phase.RETURN&&motion!=null?motion.remaining():homeLegs(x,y,h);
-            if(approach!=null&&approach.length==0) approach=null;
+            PollenHiveRoute.Node[] approach=parkApproach(nearSpot,x,y,h);
             parkReserve=collectionParkReserve;
             if(idle) parkReserve+=config.activeParkAt()-config.idleParkAt();
             if(approach!=null) parkReserve+=PollenHiveRoute.parkApproachSeconds(approach,x,y,h);
+            // v82: a drive that stops short of points needs longer for every leg. Leave earlier.
+            if(weakDrive) parkReserve+=WEAK_DRIVE_S_PER_LEG*((approach==null?0:approach.length)+config.collectionPark().length);
+            else if(!firstShotDone) { // v82: never reached the spot: the park drive starts from here instead
+                PollenHiveRoute.Node[] direct=config.collectionPark();
+                parkReserve+=Math.max(0,PollenHiveRoute.planned(direct,x,y)-PollenHiveRoute.planned(direct,shotX,shotY));
+            }
             if(remaining<=parkReserve) {
                 startBetaPark(now,String.format(Locale.US,"Park deadline during %s, %.2f s left, %s by %.1f",
                         phase,remaining,idle?"idle":"working",idle?config.idleParkAt():config.activeParkAt()),approach,x,y,h);
@@ -321,7 +330,7 @@ public final class PollenHiveAuto {
                     break;
                 }
                 if(now<parkRetryAt) { motionPhase="WAIT TO RETRY"; break; }
-                PollenHiveMotion.Output m=motion.tick(now,x,y,h); motionPhase=m.phase; decision+=" "+m.detail;
+                PollenHiveMotion.Output m=motion.tick(now,x,y,h); weakDrive|=motion.stoppedShort()&&!nudged; motionPhase=m.phase; decision+=" "+m.detail;
                 if(m.fault!=null) {
                     // Primary (v54): never lose the first volley; shoot from wherever the drive stopped.
                     if(phase==Phase.TO_SHOT&&mustShoot()&&!config.secondary) {
@@ -329,10 +338,18 @@ public final class PollenHiveAuto {
                         aimGivenUp=true; settledAt=Double.NaN; enter(Phase.FIRST,now);
                         break;
                     }
+                    if(phase==Phase.TO_SHOT&&mustShoot()&&legRetries>0&&distanceFromShot<=MUST_SHOOT_ALIGN_IN) {
+                        // Secondary (v82): close enough to aim and shoot. It still waits for its cell to be UP.
+                        reason=String.format(Locale.US,"Held %.2f in off the shot spot; shooting from here",distanceFromShot);
+                        settledAt=Double.NaN; enter(Phase.SETTLE,now);
+                        break;
+                    }
                     if(!match) return stop(m.fault);
                     motionFailed(now,m.fault,x,y,h);
                     break;
                 }
+                if(match&&(phase==Phase.RETURN||phase==Phase.PARK)&&!m.done&&m.turnStuckSeconds>=LEAVE_TURN_S
+                        &&turnIsStuck(now,m,x,y,h)) break;
                 if(m.done) {
                     if(phase==Phase.OUTBOUND) {
                         // Long clear-out or short route: wait here with the drainer up. No coast delay.
@@ -418,6 +435,11 @@ public final class PollenHiveAuto {
             if(collectionKind!=null) {
                 if(o.feed&&o.agitator>0&&velocity>0) o.intake=1;
                 if(phase==Phase.RETURN&&now<intakeUntil&&config.v[0]!=1) o.intake=1;
+                if(phase==Phase.PARK&&config.parkIntake()&&config.v[0]!=1) {
+                    o.intake=PollenConfig.PARK_INTAKE_POWER;
+                    // As when collecting: never push balls into a flywheel that is still turning.
+                    if(velocity<FLYWHEEL_SLOW_TPS) o.agitator=PollenConfig.PARK_AGITATOR_POWER;
+                }
             } else if(config.v[0]!=1)
                 o.intake=PollenConfig.autoIntakePower(o.forward,o.strafe,o.turn,
                         o.feed||now<clearOutUntil||o.intake!=0);
@@ -518,24 +540,85 @@ public final class PollenHiveAuto {
      * then give up the trip and park. A failed PARK leg waits a moment and tries again, gentler,
      * until time runs out; a park turn that fails twice is skipped and the robot parks crooked. */
     private void motionFailed(double now,String fault,double x,double y,double h) {
+        PollenHiveRoute.Node[] left=motion.remaining();
+        boolean toSpot=left.length>0&&!left[0].turn&&atSpot(left[0]);
         if(phase!=Phase.PARK) {
             if(legRetries++<1) {
                 reason=fault+"; trying this leg again";
-                motion=new PollenHiveMotion(motion.remaining());
-            } else parkNow(now,fault+" twice; parking",x,y,h);
+                motion=new PollenHiveMotion(left);
+            } else {
+                spotBlocked|=toSpot;
+                parkNow(now,fault+" twice; parking",x,y,h);
+            }
             return;
         }
-        PollenHiveRoute.Node[] left=motion.remaining();
-        if(++parkRetries>=2&&left.length>0&&left[0].turn) left=PollenHiveRoute.atHeading(left,h);
-        motion=new PollenHiveMotion(PollenHiveRoute.limitPower(left,PARK_RETRY_POWER));
+        // v82: something is in the way of a waypoint. Parking does not need it: go on to the next one.
+        boolean second=++parkRetries>=2;
+        if(left.length>1&&!left[0].turn) {
+            PollenHiveRoute.Node[] next=Arrays.copyOfRange(left,1,left.length);
+            if(toSpot||(second&&config.pathClear(next,x,y))) { spotBlocked|=toSpot; left=next; }
+        }
+        if(second&&left.length>0&&!left[0].turn) left=sidestep(left,x,y,h);
+        if(second&&left.length>0&&left[0].turn) left=PollenHiveRoute.atHeading(left,h);
+        motion=new PollenHiveMotion(PollenHiveRoute.limitPower(left,PARK_RETRY_POWER)).parking();
         parkRetryAt=now+PARK_RETRY_WAIT_S;
         reason=fault+" while parking; retry "+parkRetries;
+    }
+    /** v81: see LEAVE_TURN_S. Only the next leg keeps the current heading; the ones after it straighten up. */
+    private boolean turnIsStuck(double now,PollenHiveMotion.Output m,double x,double y,double h) {
+        PollenHiveRoute.Node[] left=motion.remaining();
+        double off=Math.abs(Math.toDegrees(PollenOdometryDrive.wrap(h-left[0].h)));
+        if(off>LEAVE_TURN_MAX_DEG) {
+            if(m.turnStuckSeconds<RETRY_TURN_S) return false;
+            motionFailed(now,m.phase+" blocked",x,y,h);
+            return true;
+        }
+        leftTurn=true;
+        reason=String.format(Locale.US,"%s blocked %.1f deg short; driving off at this heading",m.phase,off);
+        motion=new PollenHiveMotion(keepHeading(Arrays.copyOfRange(left,1,left.length),h));
+        if(phase==Phase.PARK) motion.parking();
+        return true;
+    }
+    private static PollenHiveRoute.Node[] keepHeading(PollenHiveRoute.Node[] legs,double h) {
+        if(legs.length==0||legs[0].turn) return legs;
+        PollenHiveRoute.Node[] out=legs.clone();
+        out[0]=PollenHiveRoute.atHeading(new PollenHiveRoute.Node[]{legs[0]},h)[0];
+        return out;
     }
     /** Park now from wherever the robot is. Also used by the OpMode after repeated errors. */
     void parkNow(double now,String why,double x,double y,double h) {
         if(collectionKind==null||phase==Phase.DONE||phase==Phase.PARK) return;
         if(!config.parkEnabled()) { stop(why); return; }
-        startBetaPark(now,why,Math.hypot(x-shotX,y-shotY)<=MUST_SHOOT_ALIGN_IN?null:homeLegs(x,y,h),x,y,h);
+        startBetaPark(now,why,parkApproach(MUST_SHOOT_ALIGN_IN,x,y,h),x,y,h);
+    }
+    static final double SIDESTEP_IN = 10, WEAK_DRIVE_S_PER_LEG = .5;
+    /** v82: still blocked, so go around: first move to one side, then try the other side,
+     * then each side with a step back. Each retry starts with the next choice; only clear paths are driven. */
+    private PollenHiveRoute.Node[] sidestep(PollenHiveRoute.Node[] legs,double x,double y,double h) {
+        PollenHiveRoute.Node n=legs[0];
+        double d=Math.hypot(n.x-x,n.y-y);
+        if(d<PollenHiveMotion.NEARLY_THERE_IN) return legs;
+        for(int i=0;i<4;i++) {
+            int choice=(parkRetries+i)%4;
+            double back=choice<2?SIDESTEP_IN/d:0, side=(choice%2==0?1:-1)*SIDESTEP_IN/d;
+            PollenHiveRoute.Node[] out=new PollenHiveRoute.Node[legs.length+1];
+            System.arraycopy(legs,0,out,1,legs.length);
+            out[0]=new PollenHiveRoute.Node("SIDESTEP",x-(n.y-y)*side-(n.x-x)*back,y+(n.x-x)*side-(n.y-y)*back,Math.toDegrees(h),n.power,false,false,0);
+            if(config.pathClear(out,x,y)) return out;
+        }
+        return legs;
+    }
+    private boolean atSpot(PollenHiveRoute.Node n) { return Math.hypot(n.x-shotX,n.y-shotY)<.1; }
+    /** Legs to drive before the park route, which starts at the shot spot; null = park straight from here.
+     * v82: missing the spot never costs the park, so a spot that cannot be reached is left out. */
+    private PollenHiveRoute.Node[] parkApproach(double nearSpot,double x,double y,double h) {
+        if(!firstShotDone||Math.hypot(x-shotX,y-shotY)<=nearSpot) return null;
+        PollenHiveRoute.Node[] left=motion==null?new PollenHiveRoute.Node[0]:motion.remaining();
+        // Already returning: finish the legs left, never rebuild the return from the collection site.
+        if(phase==Phase.OUTBOUND&&left.length>0&&atSpot(left[0])) return null; // it never left for the collection
+        PollenHiveRoute.Node[] legs=phase==Phase.RETURN&&motion!=null?left:homeLegs(x,y,h);
+        if(legs!=null&&spotBlocked&&legs.length>0&&atSpot(legs[legs.length-1])) legs=Arrays.copyOf(legs,legs.length-1);
+        return legs==null||legs.length==0?null:legs;
     }
     private void startBetaPark(double now,String why,PollenHiveRoute.Node[] approach,double x,double y,double h) {
         PollenHiveRoute.Node[] route=config.collectionPark();
@@ -547,12 +630,15 @@ public final class PollenHiveAuto {
         // Interrupted part way through a turnaround: face the hive again where there is room.
         boolean turns=false;
         for(PollenHiveRoute.Node n:route) turns|=n.turn;
-        if(!turns&&Math.abs(PollenOdometryDrive.wrap(h))>Math.toRadians(TURN_BEFORE_PARK_DEG))
+        // v81: a ball just stopped this turn. Get away from it first; do not try the same turn again.
+        if(leftTurn&&!turns&&approach!=null&&Math.abs(PollenOdometryDrive.wrap(h))<=Math.toRadians(LEAVE_TURN_MAX_DEG))
+            route=keepHeading(route,h);
+        else if(!turns&&Math.abs(PollenOdometryDrive.wrap(h))>Math.toRadians(TURN_BEFORE_PARK_DEG))
             route=config.turnFirst(route,x,y,h);
         collection=null;
         endClearOut(); // the park deadline wins over clearing
         reason=why;
-        motion=new PollenHiveMotion(route);
+        motion=new PollenHiveMotion(route).parking();
         enter(Phase.PARK,now);
     }
     private void park(double now,String why) {

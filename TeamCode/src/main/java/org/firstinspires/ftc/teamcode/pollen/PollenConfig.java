@@ -6,7 +6,7 @@ public final class PollenConfig {
 
     /** Shown in INIT by every Pollen and Odo autonomous mode and by PollenBot TeleOp, and written to
      * the robot log at START. Change it whenever the Pollen code changes. */
-    public static final String BUILD = "pollen-hive-v75";
+    public static final String BUILD = "pollen-hive-v84";
     /** Where Circle (TeleOp) and Beta Primary Shooter - Angled Left aim: this many inches LEFT of
      * the middle of our hive cell (negative = right). The robot shoots a little left and a miss
      * left of center costs more (drive team, 2026-11-19), so the default aimed 2 in right.
@@ -24,6 +24,9 @@ public final class PollenConfig {
      * the new gains (PollenLauncherPidf) reach the target. The first ball should leave as before.
      * v72: 1060 in the autos, drive team 2026-12-11; TeleOp and Circle stay at 1040. */
     public static final int LAUNCHER_TARGET_VELOCITY = 1060;
+    /** v78: every PRIMARY auto (hive, Odo and Timed) shoots at 1000, v80: 1020, drive team 2026-12-12. The
+     * secondary and supporting autos stay at LAUNCHER_TARGET_VELOCITY, TeleOp at its own 1040. */
+    public static final int PRIMARY_LAUNCHER_TARGET_VELOCITY = 1020;
     /** TeleOp launcher speed: the default in PollenBot TeleOp and Calibration Launcher. v50 kept
      * 1180 when the autos moved to 1140; v51: 1160 (2486 RPM), drive team 2026-11-21.
      * v58: 1060, the same as the autos (weighted turret flywheel, drive team 2026-12-11).
@@ -64,6 +67,9 @@ public final class PollenConfig {
     /** Agitator power while feeding the launcher, in auto and TeleOp. It replaced a windmill
      * servo that ran at full power while shooting; half power can stall the hopper. */
     public static final double AGITATOR_FEED_POWER = 1.0;
+    /** v83: primary match autos while driving to park: intake backwards, agitator gently forwards.
+     * INIT row "Reverse intake while parking" (v84), default ON. */
+    public static final double PARK_INTAKE_POWER = -1.0, PARK_AGITATOR_POWER = .25;
     /** v67: TeleOp agitator power at full right trigger while NOT feeding (it was 0.5). At 0.5 it pushed
      * balls past the flywheel during intake. INIT row in PollenBot; 0 = the agitator stays off. */
     public static final double AGITATOR_INTAKE_POWER = .25, AGITATOR_INTAKE_MAX = .5;

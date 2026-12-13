@@ -13,9 +13,9 @@ public final class PollenHiveRecoveryTest {
      * robot really turns about (inches forward, left), so a turn in place slides it. */
     private static final double[] FIELD_ARM = {-.79, .35};
 
-    private enum Trouble { NONE, BLOCKED, NO_POSITION, LOOP_GAP, BUMP, NO_TURN }
+    private enum Trouble { NONE, BLOCKED, NO_POSITION, LOOP_GAP, BUMP, NO_TURN, WEDGED, WEAK, SPOT_TAKEN, PARK_INTAKE_OFF }
     private static final class Result {
-        boolean parked, braked; double endOff, worstTurnOff; int feeds; String log = "", reason = ""; double doneAt = Double.NaN;
+        boolean parked, braked, parkAgitator; double endOff, worstTurnOff; int feeds; String log = "", reason = ""; double doneAt = Double.NaN;
     }
 
     private static final String[] MODES = {"primary-angled", "secondary-angled", "primary-garden-angled", "primary-side-flower"};
@@ -24,7 +24,10 @@ public final class PollenHiveRecoveryTest {
     }
     private static Result run(String mode, double[] arm, Trouble trouble, double from, double seconds, double launcherFraction) {
         PollenHiveRoute c = PollenRoutePlan.route(mode);
-        boolean secondary = c.secondary;
+        // WEDGED: `from` is the angle the turn stops at and `seconds` a longer first feed, so it happens later.
+        if (trouble == Trouble.WEDGED) c.v[c.values.index("matchFirstFeed")] += seconds;
+        boolean secondary = c.secondary, parkIntake = !secondary && trouble != Trouble.PARK_INTAKE_OFF;
+        if (trouble == Trouble.PARK_INTAKE_OFF) c.values.edit(c.values.index("parkIntake"), -1); // one D-pad press
         PollenHiveAuto a = new PollenHiveAuto(c, new IsHiveReadyForShot(PollenHiveTest.M, IsHiveReadyForShot.allowedCells(secondary, 1)[0]));
         a.start(0);
         PollenOdometryTest.SimRobot r = new PollenOdometryTest.SimRobot();
@@ -34,8 +37,8 @@ public final class PollenHiveRecoveryTest {
         Result result = new Result();
         PollenHiveAuto.Output o = null;
         PollenFlywheelBrake brake = new PollenFlywheelBrake();
-        boolean bumped = false, fedBefore = false, gapDone = false;
-        double wheel = 0, turnX = 0, turnY = 0;
+        boolean wedgeFree = false, bumped = false, fedBefore = false, gapDone = false;
+        double wheel = 0, turnX = 0, turnY = 0, wedgeX = Double.NaN, wedgeY = Double.NaN;
         String last = "";
         for (int i = 1; i <= 1501; i++) {
             double t = i * STEP;
@@ -64,14 +67,40 @@ public final class PollenHiveRecoveryTest {
             check(o.drainerShoot == (o.launcher > 0 && !collecting && !toFlower) && !(o.drainerShoot && o.drainerDown), "Drainer partly down exactly while the launcher runs, t=" + t);
             if (o.feed) check(o.drainerShoot, "Never feed with the drainer in the way, t=" + t);
             if (o.phase.startsWith("GARDEN")) check(!o.drainerShoot && !o.drainerDown, "Garden needs the drainer up, t=" + t);
+            if (o.phase.startsWith("PARK:")) { // v83: primaries only
+                check(o.intake == (parkIntake ? -1 : 0), mode + ": intake backwards on the primary's park drive, t=" + t);
+                check(o.agitator == (!parkIntake || wheel >= 300 ? 0 : .25), mode + ": agitator .25 once the flywheel is slow, t=" + t);
+                result.parkAgitator |= o.agitator > 0;
+            } else check(o.intake >= 0, mode + ": never backwards before parking, t=" + t);
+            if (o.finished) check(o.intake == 0 && o.agitator == 0, "All stopped once parked");
             if (o.feed && !fedBefore) result.feeds++;
             fedBefore = o.feed;
             if (!o.phase.equals(last)) { result.log += String.format(Locale.US, "%n  %.2f %s (%s)", t, o.phase, o.reason); last = o.phase; turnX = x; turnY = y; }
             if (o.phase.contains("TURN INTAKE") || o.phase.contains("TURN SHOOTER"))
                 result.worstTurnOff = Math.max(result.worstTurnOff, Math.hypot(x - turnX, y - turnY));
             if (o.finished) { result.doneAt = t; break; }
-            r.step(o.forward, o.strafe, o.turn, false, STEP);
+            // WEAK: a drive command below `from` does not move the robot (2026-12-12, back right wheel slipping).
+            boolean tooWeak = trouble == Trouble.WEAK && Math.hypot(o.forward, o.strafe) < from;
+            double oldX = r.x, oldY = r.y;
+            r.step(tooWeak ? 0 : o.forward, tooWeak ? 0 : o.strafe, o.turn, false, STEP);
+            // SPOT_TAKEN: from `seconds` on, another robot holds us `from` inches off the shot spot.
+            double toSpot = Math.hypot(r.x - c.shotX(), r.y - c.shotY());
+            if (trouble == Trouble.SPOT_TAKEN && t >= seconds && toSpot < from && toSpot < Math.hypot(oldX - c.shotX(), oldY - c.shotY())) {
+                r.x = oldX; r.y = oldY; r.vf = r.vl = 0;
+            }
             PollenRoutePlan.flowerStops(c, o, r);
+            if (trouble == Trouble.WEDGED) {
+                // A ball beside the robot: near the turn spot it cannot turn past `from` degrees, and the
+                // squeeze pushes it 1.8 in back and left, as traced in match 1797097274199.
+                if (Double.isNaN(wedgeX) && o.phase.contains("TURN SHOOTER")) { wedgeX = r.x; wedgeY = r.y; }
+                double squeeze = Math.toRadians(from) + .15 - r.h;
+                wedgeFree |= Math.hypot(r.x - wedgeX, r.y - wedgeY) >= 4; // driven clear: the loose ball no longer holds it
+                if (!wedgeFree && !Double.isNaN(wedgeX) && squeeze > 0) {
+                    r.h = Math.max(r.h, Math.toRadians(from));
+                    r.x = Math.min(r.x, wedgeX - 1.4 * Math.min(1, squeeze / .15));
+                    r.y = Math.max(r.y, wedgeY + 1.2 * Math.min(1, squeeze / .15));
+                }
+            }
         }
         result.reason = o.reason; result.parked = o.reason.equals("Finished departure");
         double cos = Math.cos(r.h), sin = Math.sin(r.h);
@@ -90,6 +119,7 @@ public final class PollenHiveRecoveryTest {
             Result r = run(secondary, new double[]{FIELD_ARM[0] * scale, FIELD_ARM[1] * scale}, Trouble.NONE, 0, 0, 1);
             String name = (secondary ? "secondary" : "primary") + " slide x" + scale;
             check(r.braked, name + ": the flywheel is braked after a volley");
+            check(r.parkAgitator != secondary, name + ": agitator runs on the way to park, primary only");
             check(r.parked && r.endOff < 1 && r.feeds == 2, name + ": both volleys and park: " + r.feeds + " " + r.endOff + " " + r.reason + r.log);
             if (scale <= 1) check(r.worstTurnOff < PollenHiveMotion.TURN_DRIFT_IN, name + ": stays within the turn's room: " + r.worstTurnOff);
             System.out.printf(Locale.US, "  %s: worst %.2f in off during turns, parked %.2f s%n", name, r.worstTurnOff, r.doneAt);
@@ -99,7 +129,7 @@ public final class PollenHiveRecoveryTest {
     private static void alwaysParks() {
         int runs = 0;
         for (String mode : MODES) for (Trouble trouble : Trouble.values()) {
-            if (trouble == Trouble.NONE) continue;
+            if (trouble == Trouble.NONE || trouble.ordinal() >= Trouble.WEDGED.ordinal()) continue; // their own tests
             for (double seconds : trouble == Trouble.BUMP || trouble == Trouble.LOOP_GAP ? new double[]{1} : new double[]{.04, 1, 3})
                 for (double from = .1; from < 22; from += .35) {
                     Result r = run(mode, FIELD_ARM, trouble, from, seconds, 1);
@@ -109,6 +139,59 @@ public final class PollenHiveRecoveryTest {
                 }
         }
         System.out.println("  parked in all " + runs + " runs with trouble injected");
+    }
+
+    /** 2026-12-12, match 1797097274199: a ball stopped the turn away from the flower 6-8 degrees short.
+     * The robot pushed, recentered and pushed again for 9.8 s and never parked. */
+    private static void ballStopsTheTurnHome() {
+        // 4.4 s later puts the turn at 20.4 s, as in the match.
+        for (double late : new double[]{0, 4.4}) for (double degrees : new double[]{4, 7, 15, 25, 40, 60, 80}) {
+            Result r = run("primary-side-flower", FIELD_ARM, Trouble.WEDGED, degrees, late, 1);
+            check(r.parked && r.endOff < 1, "Ball stops the turn home " + degrees + " degrees short: still park: "
+                    + r.reason + ", " + r.endOff + " in off" + r.log);
+            System.out.printf(Locale.US, "  turn stopped %.0f deg short, %.1f s late: parked at %.2f s, %d volleys%n", degrees, late, r.doneAt, r.feeds);
+        }
+    }
+
+    /** 2026-12-12: three autos stopped .55-.65 in short of the shot spot or a park waypoint, pushed too
+     * gently to move, and waited out 12 s limits. Missing the shot spot must never cost the park. */
+    private static void missedSpotStillParks() {
+        StringBuilder failed = new StringBuilder();
+        for (String mode : MODES) {
+            for (double power : new double[]{.12, .15, .17, .2}) {
+                Result r = run(mode, FIELD_ARM, Trouble.WEAK, power, 0, 1);
+                System.out.printf(Locale.US, "  %s, drive power under %.2f does nothing: %s %.2f s, %.1f in off, %d volleys%n", mode, power, r.reason, r.doneAt, r.endOff, r.feeds);
+                if (!r.parked || r.endOff > 2 || r.feeds < 1) failed.append(mode + " weak " + power + " " + r.reason + " " + r.endOff + r.log + "\n");
+            }
+            for (double late : new double[]{0, 9}) for (double off : new double[]{1.2, 2.5, 5, 8}) {
+                Result r = run(mode, FIELD_ARM, Trouble.SPOT_TAKEN, off, late, 1);
+                System.out.printf(Locale.US, "  %s, held %.1f in off the spot from %.0f s: %s %.2f s, %.1f in off, %d volleys%n", mode, off, late, r.reason, r.doneAt, r.endOff, r.feeds);
+                // Known limit: a primary blocked 5 in or more short at the start is boxed in by the end wall.
+                if (!mode.startsWith("secondary") && late == 0 && off >= 5) continue;
+                if (!r.parked || r.endOff > 2) failed.append(mode + " held " + off + " from " + late + " " + r.reason + " " + r.endOff + r.log + "\n");
+            }
+        }
+        check(failed.length() == 0, "Missed the spot: still park: " + failed);
+    }
+
+    /** v84: the primary's park intake is an INIT row, default ON; OFF drives and parks exactly the same. */
+    private static void parkIntakeRow() {
+        for (String mode : PollenRoutePlan.MODES) {
+            PollenHiveRoute c = PollenRoutePlan.route(mode);
+            boolean shown = false;
+            for (int i : c.menuOrder(PollenHiveAuto.Run.MATCH)) shown |= c.values.rows[i].key.equals("parkIntake");
+            check(shown == !c.secondary && c.parkIntake() == !c.secondary, mode + ": park intake row on primaries only, default ON");
+            if (c.secondary) continue;
+            int row = c.values.index("parkIntake");
+            check(c.values.line(row).equals("Reverse intake while parking: ON"), c.values.line(row));
+            c.values.edit(row, -1);
+            check(!c.parkIntake() && c.values.text(row).equals("OFF") && c.values.unsaved(row), "Turned off in INIT");
+            PollenHiveRoute saved = PollenRoutePlan.route(mode);
+            check(saved.values.load(c.values.overrides()).isEmpty() && !saved.parkIntake(), "Square keeps it off");
+            if (!java.util.Arrays.asList(MODES).contains(mode)) continue;
+            Result on = run(mode, FIELD_ARM, Trouble.NONE, 0, 0, 1), off = run(mode, FIELD_ARM, Trouble.PARK_INTAKE_OFF, 0, 0, 1);
+            check(on.parkAgitator && !off.parkAgitator && off.parked && on.log.equals(off.log), mode + ": same auto with the row off");
+        }
     }
 
     /** The weighted wheel held 95 % of its target on 2026-12-11; "ready" is 96 %. */
@@ -258,9 +341,17 @@ public final class PollenHiveRecoveryTest {
             for (int i = 0; i < base.v.length; i++) {
                 String key = base.values.rows[i].key;
                 if (key.startsWith("collection")) continue;
+                if (key.equals("park3Left") && c.pickup == PollenHiveRoute.Pickup.SIDE_FLOWER) continue; // v78, competitionDefaults()
                 check(c.values.get(key) == base.values.get(key), c.pickup + " keeps " + key);
             }
-            check(c.shotHeading() == base.shotHeading() && java.util.Arrays.equals(xy(c.collectionPark()), xy(base.collectionPark())), c.pickup + " keeps the shot and park");
+            check(c.shotHeading() == base.shotHeading(), c.pickup + " keeps the shot");
+            double[] park = xy(c.collectionPark()), basePark = xy(base.collectionPark());
+            int last = park.length - 1; // the parking spot's left value
+            if (c.pickup == PollenHiveRoute.Pickup.SIDE_FLOWER) {
+                check(Math.abs(park[last] - basePark[last] - 3) < 1e-9, "Side flower parks 3 in closer to the side wall");
+                park[last] = basePark[last];
+            }
+            check(java.util.Arrays.equals(park, basePark), c.pickup + " keeps the rest of the park route");
             Properties saved = new Properties();
             saved.setProperty("launcherF", "15.0"); saved.setProperty("collectionEntryForward", "40"); saved.setProperty("matchGardenPasses", "3");
             PollenHiveSettings.dropCollection(saved);
@@ -405,9 +496,24 @@ public final class PollenHiveRecoveryTest {
         c.beginMatchSetup(); check(c.needsMatchAlliance(), "The next INIT asks again");
     }
 
+    /** v78 (2026-12-12): every primary shoots at one speed (1020 since v80); only the side flower parks 3 in closer to the side wall. */
+    private static void competitionDefaults() {
+        for (String mode : PollenRoutePlan.MODES) {
+            PollenHiveRoute c = PollenRoutePlan.route(mode);
+            check(c.values.get("launcher") == (c.secondary ? 1060 : 1020), mode + " launcher speed");
+            if (!c.secondary) {
+                double closer = c.values.get("park3Left") - PollenRoutePlan.route("primary-angled").values.get("park3Left");
+                check(Math.abs(closer - (mode.equals("primary-side-flower") ? 7.62 : 0)) < 1e-9, mode + " park distance from the side wall");
+            }
+        }
+        check(new PollenShootTuning(null).value(PollenShootTuning.Field.FLYWHEEL) == 1020
+                && new PollenShootTuning(null, false, true, true).value(PollenShootTuning.Field.FLYWHEEL) == 1020
+                && new PollenShootTuning(null, true).value(PollenShootTuning.Field.FLYWHEEL) == 1060, "Odo and Timed autos: primary 1020, supporting 1060");
+    }
+
     public static void main(String[] args) {
-        flywheelBrake(); drainer(); poseGuard(); jamClear(); secondaryCamera(); newPickups(); betaTiming(); sideFlowerContact(); gardenRecovery(); angledGardenGeometry(); oldLauncherSpeed(); noAllianceStillRuns();
-        turnHoldsItsSpot(); launcherJustUnderReady(); alwaysParks();
+        flywheelBrake(); drainer(); poseGuard(); jamClear(); secondaryCamera(); newPickups(); betaTiming(); competitionDefaults(); sideFlowerContact(); gardenRecovery(); angledGardenGeometry(); oldLauncherSpeed(); noAllianceStillRuns();
+        turnHoldsItsSpot(); ballStopsTheTurnHome(); missedSpotStillParks(); parkIntakeRow(); launcherJustUnderReady(); alwaysParks();
         System.out.println("PASS PollenHiveRecoveryTest: " + checks + " checks");
     }
 }
