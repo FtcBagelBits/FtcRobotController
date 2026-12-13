@@ -1,0 +1,26 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.141,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.01,0.00,0.00
+0.219,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.01,0.00,360.00
+1.339,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -18.5 degrees,8.43,10.55,359.75
+2.307,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.76,10.54,340.97
+2.697,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,7.76,10.55,341.46
+2.757,FIRST,UNKNOWN,true,Feeding primary preload,7.76,10.55,341.47
+5.823,OUTBOUND:,UNKNOWN,false,First feed duration complete; starting collection trip,7.74,10.55,341.54
+5.893,OUTBOUND: ALIGN WITH GARDEN,UNKNOWN,false,First feed duration complete; starting collection trip,7.74,10.55,341.53
+7.733,GARDEN:,UNKNOWN,false,First feed duration complete; starting collection trip,13.53,45.37,359.83
+7.811,GARDEN: Find right wall,UNKNOWN,false,First feed duration complete; starting collection trip,13.56,45.36,359.78
+9.375,GARDEN: GARDEN_IN,UNKNOWN,false,First feed duration complete; starting collection trip,13.93,52.35,359.77
+9.461,GARDEN: Inward pass 1,UNKNOWN,false,First feed duration complete; starting collection trip,13.94,52.31,359.76
+11.473,RETURN:,UNKNOWN,false,Collection complete; returning to shooting position,4.40,51.75,353.76
+11.545,RETURN: CLEAR COLLECTION SITE,UNKNOWN,false,Collection complete; returning to shooting position,4.44,51.73,353.77
+12.645,RETURN: RETURN SHOOT POSITION,UNKNOWN,false,Collection complete; returning to shooting position,13.29,51.81,0.16
+14.289,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -18.5 degrees,7.03,10.46,1.25
+15.210,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.60,10.45,341.06
+15.591,SECOND,UNKNOWN,false,Heading corrected; settling for return shot,7.59,10.45,341.34
+15.826,SECOND,UP,false,Timing confirmed hive UP,7.59,10.45,341.34
+16.848,SECOND,UP,true,Feeding: hive UP latched,7.59,10.46,341.32
+19.856,PARK_WAIT,UP,false,Shot complete; waiting for park deadline,7.58,10.45,341.38
+19.936,PARK_WAIT,UNKNOWN,false,Shot complete; waiting for park deadline,7.58,10.45,341.39
+23.012,PARK: PARK CORNER,UNKNOWN,false,"Park deadline during PARK_WAIT, 7.02 s left",7.57,10.45,341.46
+24.488,PARK: PARK,UNKNOWN,false,"Park deadline during PARK_WAIT, 7.02 s left",3.86,27.39,359.86
+27.365,DONE,UNKNOWN,false,Finished departure,87.38,46.31,0.62

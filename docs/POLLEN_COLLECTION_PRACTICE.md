@@ -15,7 +15,7 @@ camera, launcher or agitator.
   four balls in the same positions each run.
 * **Flower.** With drive power off, find the chassis position at which the lowered drainer
   is centered and fully inserted without flexing. Mark a chassis edge on the tile there.
-  Mark a parallel start line **24 cm back from that seated mark**, away from the flower.
+  Mark a parallel start line **29 cm back from that seated mark**, away from the flower.
   Line up the same chassis edge on it, front intake and drainer facing straight into the
   opening. This assumes forward chassis travel inserts the drainer. The stand-off depends
   on the mounted arm, so measure it on the robot. A tape outline on a bare floor can test
@@ -45,7 +45,7 @@ camera, launcher or agitator.
 | Mode | Default sequence | INIT adjustments |
 | --- | --- | --- |
 | Garden | Run intake at 1.0. Strafe right at up to 0.30 until side contact, then drive forward at up to 0.25 until garden wall contact. Back off 3 in at up to 0.25 and return to garden wall contact once for two total inward passes. Stop in the corner. | Backoff and re-entry repeats (0–8), backoff distance in inches, strafe power, forward approach power, backoff power, intake power. |
-| Flower | Start intake at 1.0, lower to 0.02 and wait 0.4 s. Approach at up to 0.30, switching to 0.15 near the flower. After contact, swing 3.5 cm left and 3.5 cm right at up to 0.75 three times, center, then withdraw 18 cm. Drive 7 cm forward and back twice at up to 0.40 and dwell 1 s. Raise the drainer and stop the intake at DONE. | Stand-off, distance at which to switch to seating power, approach and seating power, lower dwell and position, cycle count (0–8), lateral amplitude and power, withdrawal, cleanup stroke/count/power, final dwell, and intake power. |
+| Flower | Start intake at 1.0, lower to 0.02 and wait 0.4 s. Approach at up to 0.40, switching to 0.15 near the flower. After contact, swing 3.5 cm left and 3.5 cm right at up to 0.90 three times, center, then withdraw 18 cm. Drive 7 cm forward and back twice at up to 0.40 and dwell 1 s. Raise the drainer and stop the intake at DONE. | Stand-off, distance at which to switch to seating power, approach and seating power, lower dwell and position, cycle count (0–8), lateral amplitude and power, withdrawal, cleanup stroke/count/power, final dwell, and intake power. |
 
 For a **first garden run**, use zero repeats to see the side-wall and garden-wall approaches
 once. The right strafe and forward passes have no programmed distance or time cutoff. Once
@@ -76,40 +76,14 @@ Saved intake, drive, and compatible flower adjustments still load at INIT. Retir
 placement, search distance, and pass settings and the old flower push timer are ignored. Set the garden
 repeat count and backoff distance at INIT to override the defaults.
 
-## Beta match autos
+## Full collection routes
 
-Primary Shooter + Garden uses one forward pass after right-wall contact and immediately
-starts its return after garden-wall contact. Secondary Shooter + Flower uses two left-right swings
-and one forward-back cleanup cycle. The **Beta garden total inward passes**, **Beta flower left-right
-cycles**, and **Beta flower forward-back cycles** INIT rows tune those counts.
-The garden or flower tuning rows follow **Alliance** and **Execution** in each beta INIT menu.
-In Secondary Shooter + Flower, **Swing sideways power** defaults to 0.75. D-pad left/right adjusts it by
-0.05, up to 0.90. It replaced the old **Sideways power** row in v35 (key `shakePower`, was
-`sidePower`, 0.50 at most), so an old saved swing power shows as IGNORED at INIT until the
-next Square save. Flower approach power is 0.30 and withdrawal/cleanup power 0.40 since v35;
-the flower practice mode keeps its own saved profile. **Intake power** during collection and **Beta shooting intake power** both
-default to 1.00. Press **Square** to save match edits or run them immediately after editing.
-After the first volley, each backs clear of the end wall and aligns with its collection lane.
-While it leaves, the **Clear-out s after volley** row (3 s) keeps the agitator and launcher running
-together to empty the robot; on the secondary both can still be running for the first part of the
-flower approach. The same clear-out runs after the return volley while the robot waits
-to park.
-The two **Match collection entry** rows tune where the match auto starts collection, in route
-coordinates measured from the shooting pose. In particular, adjust the secondary's lateral row
-to center the drainer in the flower opening. The default offsets come from the practice traces
-and field layout and need a field check.
+Use [the drive-team index](drive-team/README.md) for exact names. The pickup-only modes above start at the site and save their own settings. Full collection autos begin at a shooting wall and use **Alliance** first, with LIVE fixed. Check launcher, P/F, feeds, park targets and the [garden] or [flower] section. Match intake power is fixed. Square saves tuning.
 
-Each mode backs clear before crossing back to the original shooting pose. If the park deadline
-comes during that return, the park finishes only the return legs still left and then parks; it
-never drives back out to the collection site (v35). If it is in position
-and heading is more than 2° off, it turns toward 0° in place. It then settles and, for the primary, checks for fresh
-Hive UP before feeding again; the secondary feeds without a camera check (v40). Both pre-spin the flywheel during return. They interrupt the active
-phase when the measured parking duration plus the configured **Park margin s** remains. The margin defaults to 1.0 s and moves in 0.5 s steps. The **Match travel and park
-power** row defaults to 1.00 for the outbound, return,
-and park legs. The controller still ramps up and slows for target poses. Garden and flower
-contact and collection use the powers in the table above.
-Each beta saves its collection settings with its route. The isolated practice modes keep their
-own saved profiles and cycle defaults.
+- Standard garden uses one total inward pass. Primary entry is 34 cm forward, 108 cm left relative to the hive centerline. Fast uses 20.32 / 116 cm. Angled Garden adds 11° at entry and may retry square.
+- End flower entry is 41.58 cm forward and 34.06 cm right. Side Flower uses 96.89 cm forward, 82.48 cm left relative to the hive centerline. See [beta guard checks](drive-team/11-beta-pickups.md).
+- Full flower routes use two left-right and two cleanup cycles. Set forward-back cycles to zero to skip the entire trip. The last 1 s of intake can overlap return. A configured servo cannot prove motion.
+- All collection routes can overlap travel with 3 s of clear-out. Count real exits before loading a pickup lane. Allow room for the intake turn and the return turn. The 1.00 travel limit is separate from contact powers. Aim for a settled stop at 29 s while working or 27 s while idle. Parking may cut short the trip or feed.
 
 For the drive controller, the vinyl and tile test plan, and a proposed comparison with
 Pedro's full follower, see [Collection motion and Pedro Pathing](research/collection-motion-and-pedro.md).

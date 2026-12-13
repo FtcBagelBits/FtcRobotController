@@ -17,7 +17,7 @@ public final class PollenHiveRoute {
     public final boolean makeRoom;
     /** Rows used only by the make-room secondary (indices into v[]). */
     public static final int ROOM_FORWARD=28, ROOM_LEFT=29;
-    private static final double CORNER_SETTLE_PER_LEG = .4;
+    private static final double PARK_SETTLE_PER_LEG = .4;
     private static final int COLLECTION_ENTRY_FORWARD=31, COLLECTION_ENTRY_LEFT=32;
     private static final int MATCH_TRAVEL_POWER=33;
     private static final int MATCH_FIRST_FEED=34, MATCH_SECOND_FEED=35;
@@ -35,6 +35,22 @@ public final class PollenHiveRoute {
         {"collectionEntryForward","20.32"},{"collectionEntryLeft","116"},
         {"matchFirstFeed","2.5"},{"matchSecondFeed","2.5"}};
     private static final String COLLECTION_PREFIX="collection.";
+    /** v74, angled primary only: where and how it picks up.
+     * ANGLED_GARDEN goes into the garden turned, so the frame corner next to the side wall trails.
+     * SIDE_FLOWER drains the flower on our side wall instead, with the secondary's flower moves. */
+    public enum Pickup { STANDARD, ANGLED_GARDEN, SIDE_FLOWER }
+    public final Pickup pickup;
+    static final double SIDE_FLOWER_PARK_CLOSER_CM=3*PollenFieldGeometry.INCH_TO_CM;
+    /** Picks up from a flower (the drainer) rather than the garden. */
+    public final boolean flower;
+    /** Side flower: robot center this far from the side wall when the drainer comes down, the same
+     * distance the secondary uses from its wall (9 in + 41.58 cm). */
+    private static final double SIDE_FLOWER_STANDOFF_CM=PollenFieldGeometry.ROBOT_HALF_INCHES*PollenFieldGeometry.INCH_TO_CM+41.58;
+    /** Entry rows for the side flower: cm forward of the start, and cm left of the hive's center. */
+    static final double SIDE_FLOWER_FORWARD_CM=(PollenFieldGeometry.END_WALL_INCHES-PollenFieldGeometry.ROBOT_HALF_INCHES
+            -PollenFieldGeometry.SIDE_FLOWER_Z_INCHES)*PollenFieldGeometry.INCH_TO_CM;
+    static final double SIDE_FLOWER_LEFT_CM=(PollenFieldGeometry.END_WALL_INCHES+PollenFieldGeometry.RED_HIVE_X_INCHES)
+            *PollenFieldGeometry.INCH_TO_CM-SIDE_FLOWER_STANDOFF_CM;
     /** Beta Primary Shooter - Angled Left: shoot both volleys from a spot left of the cell (toward
      * the garden) and off the wall, turned to aim at the cell. Its own rows, after the garden rows. */
     public final boolean angled;
@@ -54,7 +70,11 @@ public final class PollenHiveRoute {
      * their field positions: their LEFT values are measured from a hive-centered start and
      * hiveLeftCm() is added when the nodes are built (PARK CLEAR, which only backs off the wall,
      * is not shifted). */
-    static final String START_GAP="startGapIn";
+    static final String START_GAP="startGapIn", PARK_INTAKE="parkIntake";
+    /** v84, primary only: 1 = on the way to park run the intake backwards and the agitator gently forwards. */
+    private static final PollenHiveSettings.Row PARK_INTAKE_ROW=new PollenHiveSettings.Row(PARK_INTAKE,
+            "Reverse intake while parking",1,1,1,0,1);
+    boolean parkIntake() { return !secondary&&values.get(PARK_INTAKE)!=0; }
     private static final PollenHiveSettings.Row START_GAP_ROW=new PollenHiveSettings.Row(START_GAP,
             "Start gap to center seam in",PollenFieldGeometry.PRIMARY_MIDLINE_GAP_INCHES,
             PollenFieldGeometry.PRIMARY_MIDLINE_GAP_INCHES,.25,0,8);
@@ -62,6 +82,9 @@ public final class PollenHiveRoute {
     double hiveLeftCm() {
         return secondary?0:PollenFieldGeometry.hiveLeftOfPrimaryStartInches(values.get(START_GAP))*PollenFieldGeometry.INCH_TO_CM;
     }
+    /** Launcher speed control for this run (INIT rows, v70). */
+    double launcherP() { return values.get("launcherP"); }
+    double launcherF() { return values.get("launcherF"); }
     /** Robot-center field X (red, inches) at the start. */
     double startXInches() {
         return secondary?PollenFieldGeometry.SUPPORT_START_X_INCHES:PollenFieldGeometry.primaryStartXInches(values.get(START_GAP));
@@ -71,15 +94,42 @@ public final class PollenHiveRoute {
     public PollenHiveRoute(boolean secondary,boolean makeRoom) { this(secondary,makeRoom,false); }
     public PollenHiveRoute(boolean secondary,boolean makeRoom,boolean fast) { this(secondary,makeRoom,fast,false); }
     public PollenHiveRoute(boolean secondary,boolean makeRoom,boolean fast,boolean angled) {
+        this(secondary,makeRoom,fast,angled,Pickup.STANDARD);
+    }
+    public PollenHiveRoute(boolean secondary,boolean makeRoom,boolean fast,boolean angled,Pickup pickup) {
+        if(pickup!=Pickup.STANDARD&&(secondary||!angled)) throw new IllegalArgumentException("This pickup is for the angled primary");
         if(makeRoom&&!secondary) throw new IllegalArgumentException("Make room is a secondary mode");
         if(fast&&secondary) throw new IllegalArgumentException("Fast mode is a primary mode");
         if(angled&&(makeRoom||fast)) throw new IllegalArgumentException("Angled is its own mode (primary or secondary)");
         this.secondary=secondary; this.makeRoom=makeRoom; this.fast=fast; this.angled=angled;
+        this.pickup=pickup; this.flower=secondary||pickup==Pickup.SIDE_FLOWER;
         List<PollenHiveSettings.Row> rows=new ArrayList<>(Arrays.asList(PollenHiveSettings.ROUTE));
+        // Make Room shares the straight secondary file. Preserve its idle row on save.
+        rows.add(new PollenHiveSettings.Row("parkIdleAt","Park by (idle) s",27,27,.5,20,30));
+        if(!makeRoom) {
+            // Arrival times from START. Keep the old margin slot and every other fixed index.
+            rows.set(PARK_MARGIN,new PollenHiveSettings.Row("parkActiveAt","Park by (working) s",29,29,.5,20,30));
+            // Angled skips legs on the way to park. Starting estimates from the desktop
+            // model only. Re-time from the first PARK command through the settled stop.
+            rows.set(MATCH_PARK_SECONDS,new PollenHiveSettings.Row("matchParkSeconds","Park drive estimate s",
+                    angled?4.1:5.46,angled?2.0:3.47,.1,.5,20));
+        }
         if(fast) for(String[] d:FAST_DEFAULTS) for(int i=0;i<rows.size();i++) {
             PollenHiveSettings.Row r=rows.get(i);
             if(r.key.equals(d[0])) rows.set(i,new PollenHiveSettings.Row(r.key,r.label,
                     Double.parseDouble(d[1]),r.secondary,r.step,r.min,r.max));
+        }
+        if(pickup==Pickup.SIDE_FLOWER) {
+            rows.set(COLLECTION_ENTRY_FORWARD,new PollenHiveSettings.Row("collectionEntryForward","Side flower lineup forward cm",
+                    SIDE_FLOWER_FORWARD_CM,SIDE_FLOWER_FORWARD_CM,1,75,115));
+            rows.set(COLLECTION_ENTRY_LEFT,new PollenHiveSettings.Row("collectionEntryLeft","Side flower lineup left cm",
+                    SIDE_FLOWER_LEFT_CM,SIDE_FLOWER_LEFT_CM,1,60,95));
+            // v78: this mode only, park 3 in closer to the side wall (drive team, 2026-12-12).
+            for(int i=0;i<rows.size();i++) {
+                PollenHiveSettings.Row r=rows.get(i);
+                if(r.key.equals("park3Left")) rows.set(i,new PollenHiveSettings.Row(r.key,r.label,
+                        r.primary+SIDE_FLOWER_PARK_CLOSER_CM,r.secondary,r.step,r.min,r.max));
+            }
         }
         for(PollenHiveSettings.Row row:PollenCollectionSequence.rows(collectionKind())) {
             // Existing beta cycle rows already tune these counts and preserve saved settings.
@@ -87,20 +137,21 @@ public final class PollenHiveRoute {
             rows.add(new PollenHiveSettings.Row(COLLECTION_PREFIX+row.key,row.label,
                     row.primary,row.secondary,row.step,row.min,row.max));
         }
-        if(!secondary) rows.add(START_GAP_ROW);
+        if(!secondary) { rows.add(START_GAP_ROW); rows.add(PARK_INTAKE_ROW); }
         if(angled) rows.addAll(Arrays.asList(ANGLED_ROWS));
+        rows.addAll(Arrays.asList(PollenHiveSettings.LAUNCHER_GAINS)); // v70: always last
         values=new PollenHiveSettings.Values(rows.toArray(new PollenHiveSettings.Row[0]),secondary); v=values.v;
     }
     /** Match 2 (v39) INIT order, after Alliance/side: the rows a driver checks or might change. Keys a
      * mode doesn't have are skipped. Everything else follows, never-changed rows last. Execution is
      * never shown: every hive mode runs LIVE. */
-    private static final String[] PRIMARY_FIRST={START_GAP,"startDelay","launcher","matchTravelPower","matchFirstFeed",
-        "matchSecondFeed","matchGardenPasses","parkMargin","clearOut",SHOT_LEFT,SHOT_AWAY,AIM_LEFT};
-    private static final String[] SECONDARY_FIRST={"launcher","matchFlowerShakes","matchFlowerCleanup",
-        "collectionEntryLeft","matchTravelPower","matchFirstFeed","matchSecondFeed","parkMargin","clearOut","startDelay",
-        SHOT_LEFT,SHOT_AWAY,AIM_LEFT};
-    private static final String[] MAKE_ROOM_FIRST={"launcher","firstFeed","parkMargin","startDelay"};
-    private static final String[] SHOT_FIRST={START_GAP,"launcher","firstFeed","firstWindow","feedAgitator",
+    private static final String[] PRIMARY_FIRST={START_GAP,"startDelay","launcher","launcherP","launcherF","matchTravelPower","matchFirstFeed",
+        "matchSecondFeed","matchGardenPasses",PARK_INTAKE,"parkActiveAt","clearOut",SHOT_LEFT,SHOT_AWAY,AIM_LEFT,"parkIdleAt","matchParkSeconds"};
+    private static final String[] SECONDARY_FIRST={"launcher","launcherP","launcherF","matchFlowerShakes","matchFlowerCleanup",
+        "collectionEntryLeft","matchTravelPower","matchFirstFeed","matchSecondFeed","parkActiveAt","clearOut","startDelay",
+        SHOT_LEFT,SHOT_AWAY,AIM_LEFT,"parkIdleAt","matchParkSeconds"};
+    private static final String[] MAKE_ROOM_FIRST={"launcher","launcherP","launcherF","firstFeed","parkMargin","startDelay"};
+    private static final String[] SHOT_FIRST={START_GAP,"launcher","launcherP","launcherF","firstFeed","firstWindow","feedAgitator",
         "feedPausePct","startDelay"};
     private static final String[] GARDEN_FIRST={START_GAP,"travelPower","pickupPower","collectHold",
         "clearForward","pickupLeft","pickupForward"};
@@ -109,7 +160,7 @@ public final class PollenHiveRoute {
         "collectHold","feedIntake","clearForward","firstTurnLeft","gardenTurnLeft","pickupLeft","pickupForward",
         "transitHeading","pickupHeading","pickupPower","roomCornerForward","roomCornerLeft","roomParkSecondsLeft"};
     /** Rows the calibration (shot only, garden + return) modes never use, at the very end. */
-    private static final String[] PRACTICE_UNUSED={"roomCornerForward","roomCornerLeft","roomParkSecondsLeft",
+    private static final String[] PRACTICE_UNUSED={PARK_INTAKE,"launcherP","launcherF","roomCornerForward","roomCornerLeft","roomParkSecondsLeft",
         "collectionEntryForward","collectionEntryLeft","matchTravelPower","matchFirstFeed","matchSecondFeed",
         "matchGardenPasses","matchFlowerShakes","matchFlowerCleanup","matchFeedIntake","matchParkSeconds","clearOut",
         "park","park1Forward","park1Left","park2Forward","park2Left","park3Forward","park3Left","parkMargin"};
@@ -122,12 +173,16 @@ public final class PollenHiveRoute {
         o.add(values.index("side"));
         String[] first=!match?(run==PollenHiveAuto.Run.SHOT_ONLY?SHOT_FIRST:GARDEN_FIRST)
                 :makeRoom?MAKE_ROOM_FIRST:secondary?SECONDARY_FIRST:PRIMARY_FIRST;
-        for(String k:first) addKey(o,k);
+        for(String k:first) {
+            if(flower&&!secondary&&k.equals("matchGardenPasses")) { addKey(o,"matchFlowerShakes"); addKey(o,"matchFlowerCleanup"); }
+            else addKey(o,k);
+        }
         List<String> unused=new ArrayList<>(Arrays.asList(match?MATCH_UNUSED:PRACTICE_UNUSED));
         if(match&&makeRoom) unused.clear();
+        if(!match) unused.addAll(Arrays.asList("parkActiveAt","parkIdleAt"));
         // The other collection mode's cycle counts do nothing in this mode.
         if(match&&!makeRoom)
-            unused.addAll(secondary?Arrays.asList("matchGardenPasses"):Arrays.asList("matchFlowerShakes","matchFlowerCleanup"));
+            unused.addAll(flower?Arrays.asList("matchGardenPasses"):Arrays.asList("matchFlowerShakes","matchFlowerCleanup"));
         if(match&&!makeRoom) for(int i=0;i<n;i++)
             if(values.rows[i].key.startsWith(COLLECTION_PREFIX)&&!o.contains(i)) o.add(i);
         for(int i=0;i<n;i++) {
@@ -138,18 +193,22 @@ public final class PollenHiveRoute {
         // Keep the old settings keys readable for saved profiles, but intake power is fixed in auto.
         o.removeIf(i -> Arrays.asList("collectPower", "feedIntake", "matchFeedIntake", "collection.intake")
                 .contains(values.rows[i].key));
+        if(makeRoom) o.remove(Integer.valueOf(values.index("parkIdleAt")));
         int[] a=new int[o.size()]; for(int i=0;i<a.length;i++) a[i]=o.get(i); return a;
     }
     private void addKey(List<Integer> o,String key) {
         for(int i=0;i<values.rows.length;i++) if(values.rows[i].key.equals(key)&&!o.contains(i)) { o.add(i); return; }
     }
     // Calibration uses the saved side row. Each match starts with a fresh driver choice.
-    private static final int USE_PROFILE = -1;
+    private static final int USE_PROFILE = -1, DETECT = -2;
     private int matchAlliance = USE_PROFILE;
     public void beginMatchSetup() { matchAlliance = 0; }
     public void selectMatchAlliance(boolean blue) { matchAlliance = blue ? 2 : 1; }
     public boolean needsMatchAlliance() { return matchAlliance == 0; }
-    public int side() { return matchAlliance == USE_PROFILE ? (int)v[1] : matchAlliance; }
+    /** v62: START was pressed with no alliance chosen. Sitting still scores nothing, so let the
+     * camera pick our cell, as calibration's Side AUTO does. INIT still asks for the choice. */
+    public void detectMatchAlliance() { matchAlliance = DETECT; }
+    public int side() { return matchAlliance == USE_PROFILE ? (int)v[1] : matchAlliance == DETECT ? 0 : matchAlliance; }
     public static final class Node {
         public final String name;
         public final double x,y,h,power,seconds;
@@ -202,44 +261,167 @@ public final class PollenHiveRoute {
         // Secondary (v41): its start is 1 in from the flower, so it backs straight off the wall
         // first (clear of the flower at about 5 in), then slides to the spot.
         if(secondary) return new Node[]{transit("CLEAR END WALL",shotX()*2.54,0,v[MATCH_TRAVEL_POWER]),
-                transit("TO SHOT SPOT",shotX()*2.54,shotY()*2.54,v[MATCH_TRAVEL_POWER])};
+                heading(transit("TO SHOT SPOT",shotX()*2.54,shotY()*2.54,v[MATCH_TRAVEL_POWER]),aimOnTheWay())};
         return new Node[]{transit("TO SHOT SPOT",shotX()*2.54,shotY()*2.54,v[MATCH_TRAVEL_POWER])};
+    }
+    /** v73: the secondary turns to its shot heading while it slides to the spot, not after it. A leg
+     * further than 12 degrees off its heading only turns, so a bigger aim still turns at the spot. */
+    static final double AIM_ON_THE_WAY_DEG=11;
+    private double aimOnTheWay() {
+        return secondary&&angled&&Math.abs(Math.toDegrees(shotHeading()))<=AIM_ON_THE_WAY_DEG?shotHeading():0;
     }
     /** Seconds to turn between the shot heading and straight (0 when not angled). */
     double aimTurnSeconds() {
         return angled?PollenOdometryDrive.turnPlannedSeconds(Math.toDegrees(shotHeading()),v[8]):0;
     }
-    /** Back clear of the end wall, then line up with the correct collection entry. */
+    /** Route heading (radians) with the intake toward what it picks up: the end wall, or for the side
+     * flower a quarter turn from there, toward the side wall on the left. */
+    public double collectHeading() {
+        return pickup==Pickup.SIDE_FLOWER?PollenFacing.COLLECT_HEADING_RAD-Math.PI/2:PollenFacing.COLLECT_HEADING_RAD;
+    }
+    private String entryName() { return flower?"ALIGN WITH FLOWER":"ALIGN WITH GARDEN"; }
+    /** Back clear of the end wall, then line up with the correct collection entry.
+     * v58: when the intake faces the hive at the start (PollenFacing.turnsToCollect), the robot also
+     * turns around in place, intake toward the end wall, at the first point of this trip where the
+     * turning footprint clears the walls, the center seam and the field obstacles (TURN INTAKE TO
+     * WALL); the legs after the turn keep the turned heading. */
     public Node[] collectionOutbound() {
         double clear=v[COLLECTION_ENTRY_FORWARD], left=v[COLLECTION_ENTRY_LEFT]+hiveLeftCm();
         double power=v[MATCH_TRAVEL_POWER];
         // Angled: already off the wall at the shot spot; one straight leg to the garden entry.
-        if(angled) return new Node[]{transit(secondary?"ALIGN WITH FLOWER":"ALIGN WITH GARDEN",clear,left,power)};
-        return new Node[]{transit("CLEAR END WALL",clear,0,power),
-                transit(secondary?"ALIGN WITH FLOWER":"ALIGN WITH GARDEN",clear,left,power)};
+        Node[] legs=angled?new Node[]{transit(entryName(),clear,left,power)}
+                :new Node[]{transit("CLEAR END WALL",clear,0,power),
+                transit(entryName(),clear,left,power)};
+        if(collectHeading()==0) return legs;
+        return withTurn(legs,shotX(),shotY(),shotHeading(),0,collectHeading(),"TURN INTAKE TO WALL",0);
     }
-    /** Back clear on the current lane before crossing to the original shooting pose. */
-    public Node[] collectionReturn(double x,double y) {
+    /** Back clear on the current lane before crossing to the original shooting pose. The robot is
+     * at (x, y) inches with its collection heading. */
+    public Node[] collectionReturn(double x,double y) { return collectionReturn(x,y,collectHeading()); }
+    /** Same, from a robot whose route heading is h (radians). v58: a robot turned around to collect
+     * backs clear of the collection site still turned, then turns back (TURN SHOOTER TO HIVE) at the
+     * first later point where the turning footprint fits. */
+    public Node[] collectionReturn(double x,double y,double h) {
         double clear=Math.max(x*2.54,v[COLLECTION_ENTRY_FORWARD]);
         double power=v[MATCH_TRAVEL_POWER];
-        if(angled) return new Node[]{transit("CLEAR COLLECTION SITE",clear,y*2.54,power),
-                transit("RETURN SHOOT POSITION",shotX()*2.54,shotY()*2.54,power)};
-        return new Node[]{transit("CLEAR COLLECTION SITE",clear,y*2.54,power),
+        // The side flower is on our left: back straight off the side wall, not off the end wall.
+        Node[] legs=pickup==Pickup.SIDE_FLOWER
+                ?new Node[]{transit("CLEAR COLLECTION SITE",x*2.54,Math.min(y*2.54,v[COLLECTION_ENTRY_LEFT]+hiveLeftCm()),power),
+                transit("RETURN SHOOT POSITION",shotX()*2.54,shotY()*2.54,power)}
+                :angled?new Node[]{transit("CLEAR COLLECTION SITE",clear,y*2.54,power),
+                transit("RETURN SHOOT POSITION",shotX()*2.54,shotY()*2.54,power)}
+                :new Node[]{transit("CLEAR COLLECTION SITE",clear,y*2.54,power),
                 transit("RETURN ACROSS",clear,0,power),transit("RETURN SHOOT POSITION",0,0,power)};
+        boolean turned=collectHeading()!=0
+                &&Math.abs(PollenOdometryDrive.wrap(h-collectHeading()))<Math.abs(collectHeading())/2;
+        if(!turned) return legs;
+        return withTurn(legs,x,y,h,collectHeading(),aimOnTheWay(),"TURN SHOOTER TO HIVE",1);
+    }
+    /** v58 turnaround: legs before the turn keep heading fromH, the turn happens in place, the legs
+     * after it use toH. The turn goes at the first point along the legs (every inch, from the start of
+     * leg firstLeg; the start of leg 0 is (x0, y0)) where a full turn's footprint fits. A leg that is
+     * cut there ends at that point and goes on after the turn. Refuse an impossible turn at INIT
+     * or stop on a live route fault. Never append an unchecked turn at the end of a leg.
+     * A turn at (x0, y0) itself first settles exactly there (TO TURN SPOT, heading h0): a robot that
+     * shot from up to 3 in off the spot would otherwise fail the turn's 1 in position check. */
+    private Node[] withTurn(Node[] legs,double x0,double y0,double h0,double fromH,double toH,String name,int firstLeg) {
+        List<Node> out=new ArrayList<>();
+        double px=x0,py=y0;
+        boolean turned=false;
+        for(int i=0;i<legs.length;i++) {
+            Node n=legs[i];
+            if(!turned&&i>=firstLeg) {
+                double length=Math.hypot(n.x-px,n.y-py);
+                int steps=Math.max(1,(int)Math.ceil(length));
+                for(int j=0;j<=steps&&!turned;j++) {
+                    double t=(double)j/steps, tx=px+(n.x-px)*t, ty=py+(n.y-py)*t;
+                    if(!turnFits(tx,ty)) continue;
+                    if(j>0) out.add(new Node(n.name,tx,ty,Math.toDegrees(fromH),n.power,false,n.collect,0,n.swing));
+                    else if(i==0) out.add(new Node("TO TURN SPOT",tx,ty,Math.toDegrees(h0),n.power,false,false,0));
+                    out.add(new Node(name,tx,ty,Math.toDegrees(toH),turnAroundPower(),true,false,0));
+                    turned=true;
+                    if(j==steps) { px=n.x; py=n.y; n=null; }
+                }
+            }
+            if(n!=null) out.add(heading(n,turned?toH:fromH));
+            if(n!=null||!turned) { px=legs[i].x; py=legs[i].y; }
+        }
+        if(!turned) throw new IllegalArgumentException(name+": no room to turn with drift allowance");
+        return out.toArray(new Node[0]);
+    }
+    /** v58: the collection turnarounds cost about two 180 degree turns per trip, so they turn at least
+     * this hard (the Turn power row, if higher). A GUESS: watch the first turnarounds. */
+    static final double TURN_AROUND_MIN_POWER=.6;
+    double turnAroundPower() { return Math.max(v[8],TURN_AROUND_MIN_POWER); }
+    /** Legs that all face the hive, for a robot now facing h (radians): turn at the first point along
+     * them with room (TURN TO PARK). With no room anywhere, keep facing h and drive them anyway:
+     * a crooked park beats none. */
+    Node[] turnFirst(Node[] legs,double x,double y,double h) {
+        if(legs.length==0) return legs;
+        try { return withTurn(legs,x,y,h,h,0,"TURN TO PARK",0); }
+        catch(IllegalArgumentException noRoom) { return atHeading(legs,h); }
+    }
+    static Node[] atHeading(Node[] legs,double h) {
+        List<Node> out=new ArrayList<>();
+        for(Node n:legs) if(!n.turn) out.add(heading(n,h));
+        return out.toArray(new Node[0]);
+    }
+    static Node[] limitPower(Node[] legs,double power) {
+        Node[] out=new Node[legs.length];
+        for(int i=0;i<legs.length;i++) { Node n=legs[i];
+            out[i]=new Node(n.name,n.x,n.y,Math.toDegrees(n.h),Math.min(n.power,power),n.turn,n.collect,n.seconds,n.swing); }
+        return out;
+    }
+    private static Node heading(Node n,double h) {
+        return new Node(n.name,n.x,n.y,Math.toDegrees(h),n.power,n.turn,n.collect,n.seconds,n.swing);
+    }
+    /** A full turn in place at (x, y) inches from START keeps the footprint off every wall, the seam
+     * and the field obstacles (the same checker as the routes). */
+    boolean turnFits(double x,double y) {
+        // The corners of an 18 in square sweep a circle. Allow the entire permitted drift too.
+        double radius=PollenFieldGeometry.ROBOT_HALF_INCHES*Math.sqrt(2)+PollenHiveMotion.TURN_DRIFT_IN;
+        try { checkRouteExtent(x,y,radius,"TURN AROUND"); return true; }
+        catch(IllegalArgumentException ex) { return false; }
+    }
+    /** Budget to reach the first pickup and get back to the park route. Even a partial
+     * collection helps TeleOp. No charge for a complete drain, aim or second volley.
+     * Allow time to reach the first flower shake or garden pass. These are simulation
+     * estimates to check against the first field traces with the new robot. */
+    double pickupTripSeconds() {
+        Node[] out=collectionOutbound();
+        Node entry=out[out.length-1];
+        double travel=Math.max(clearOutSeconds(),planned(out,shotX(),shotY()));
+        double back=parkApproachSeconds(collectionReturn(entry.x,entry.y),entry.x,entry.y,collectHeading());
+        double firstPickup=flower?3.5:2.5;
+        if(pickup==Pickup.ANGLED_GARDEN) firstPickup+=gardenTurnSeconds();
+        return travel+firstPickup+back;
+    }
+    // Desktop timing for leaving the side wall. Larger angles first move off it square.
+    private double gardenTurnSeconds() {
+        return values.get("collection.angleDeg")>11.5?1.5:.75;
     }
     double collectionEstimate() {
-        // Approximate process time from v28 field traces with the requested cycle counts.
-        double process=secondary?8.3+(v[MATCH_FLOWER_SHAKES]-2)*1.4+(v[MATCH_FLOWER_CLEANUP]-1)*1.05
+        // Approximate process time from field traces with the requested cycle counts. Flower: v72 traces,
+        // less the 1.4 s saved in v73 (shorter push at the flower, intake finishes on the way back).
+        double process=flower?6.9+(v[MATCH_FLOWER_SHAKES]-2)*1.4+(v[MATCH_FLOWER_CLEANUP]-1)*1.05
                 :5.5+(v[MATCH_GARDEN_PASSES]-1)*2;
+        // A recovery pass is optional and checks the live park reserve before it starts.
+        if(pickup==Pickup.ANGLED_GARDEN) process+=gardenTurnSeconds()+.75; // straighten
         PollenHiveSettings.Values tuning=collectionSettings();
         double exitX=secondary?(v[COLLECTION_ENTRY_FORWARD]-tuning.get("gap")+tuning.get("back"))/2.54:0;
         double exitY=secondary?v[COLLECTION_ENTRY_LEFT]/2.54:
                 PollenFieldGeometry.END_WALL_INCHES-PollenFieldGeometry.ROBOT_HALF_INCHES+startXInches();
+        if(pickup==Pickup.SIDE_FLOWER) {
+            exitX=v[COLLECTION_ENTRY_FORWARD]/2.54;
+            exitY=(v[COLLECTION_ENTRY_LEFT]+hiveLeftCm()+tuning.get("gap")-tuning.get("back"))/2.54;
+        }
         return planned(collectionOutbound(),shotX(),shotY())+process+planned(collectionReturn(exitX,exitY),exitX,exitY)
                 +2*aimTurnSeconds()+.5;
     }
     PollenCollectionSequence.Kind collectionKind() {
-        return secondary?PollenCollectionSequence.Kind.FLOWER:PollenCollectionSequence.Kind.GARDEN;
+        if(pickup==Pickup.SIDE_FLOWER) return PollenCollectionSequence.Kind.SIDE_FLOWER;
+        return flower?PollenCollectionSequence.Kind.FLOWER
+                :pickup==Pickup.ANGLED_GARDEN?PollenCollectionSequence.Kind.ANGLED_GARDEN:PollenCollectionSequence.Kind.GARDEN;
     }
     PollenHiveSettings.Values collectionSettings() {
         PollenHiveSettings.Values settings=PollenCollectionSequence.settings(collectionKind());
@@ -248,7 +430,7 @@ public final class PollenHiveRoute {
             String key=values.rows[i].key.substring(COLLECTION_PREFIX.length());
             settings.v[settings.index(key)]=v[i];
         }
-        if(secondary) {
+        if(flower) {
             settings.v[settings.index("shakes")]=v[MATCH_FLOWER_SHAKES];
             settings.v[settings.index("repeats")]=v[MATCH_FLOWER_CLEANUP];
         } else {
@@ -268,7 +450,7 @@ public final class PollenHiveRoute {
     }
     void validateCollection() {
         double forward=v[COLLECTION_ENTRY_FORWARD], left=v[COLLECTION_ENTRY_LEFT];
-        if(forward<20.32||forward>75||(secondary?(left>=0||left< -150):(left<=0||left>150)))
+        if(forward<20.32||forward>(pickup==Pickup.SIDE_FLOWER?115:75)||(secondary?(left>=0||left< -150):(left<=0||left>150)))
             throw new IllegalArgumentException("Invalid match collection entry");
         if(v[MATCH_TRAVEL_POWER]<.1||v[MATCH_TRAVEL_POWER]>1)
             throw new IllegalArgumentException("Invalid match travel power");
@@ -285,26 +467,29 @@ public final class PollenHiveRoute {
             checkPark(collectionPark(),shotX(),shotY());
         }
         checkPark(collectionOutbound(),shotX(),shotY());
+        collectionEstimate(); // validate the nominal return turn too
     }
     public Node[] park() { return park(v[7]); }
     boolean parkEnabled() { return v[21]!=0; }
-    /** Use the field measurement as a floor. Slower settings may need more drive time. */
+    /** Time from shot spot to settled park, including heading recovery during travel. */
     double collectionParkSeconds() {
-        return Math.max(v[MATCH_PARK_SECONDS], planned(collectionPark(), shotX(), shotY()));
+        return Math.max(v[MATCH_PARK_SECONDS], planned(collectionPark(), shotX(), shotY())+aimTurnSeconds());
     }
-    double parkMargin() { return v[PARK_MARGIN]; }
-    /** Secondary with "Beta flower forward-back cycles" = 0: no flower trip at all. After its first
+    double parkMargin() { return makeRoom?v[PARK_MARGIN]:30-v[PARK_MARGIN]; }
+    double activeParkAt() { return 30-parkMargin(); }
+    double idleParkAt() { return Math.min(activeParkAt(),values.get("parkIdleAt")); }
+    /** Flower modes with "Beta flower forward-back cycles" = 0: no flower trip at all. After its first
      * volley the robot stays at its shooting position until the park deadline, then parks. */
-    boolean flowerDrainOff() { return secondary&&values.get("matchFlowerCleanup")==0; }
+    boolean flowerDrainOff() { return flower&&values.get("matchFlowerCleanup")==0; }
     double cornerParkReserve(double x,double y) {
         Node[] park=cornerPark();
-        return planned(park,x,y)+park.length*CORNER_SETTLE_PER_LEG+parkMargin();
+        return planned(park,x,y)+park.length*PARK_SETTLE_PER_LEG+parkMargin();
     }
     double cornerDepartureReserve() {
         Node[] approach=corner();
         Node end=approach[approach.length-1];
         // The base estimate understates braking and settling at the corner waypoints in simulation.
-        return planned(approach)+approach.length*CORNER_SETTLE_PER_LEG+cornerParkReserve(end.x,end.y);
+        return planned(approach)+approach.length*PARK_SETTLE_PER_LEG+cornerParkReserve(end.x,end.y);
     }
     /** Angled: parks from the shot spot, already off the wall, so it skips PARK CLEAR. */
     public Node[] collectionPark() {
@@ -336,7 +521,14 @@ public final class PollenHiveRoute {
     }
     /** Estimated seconds for nodes that start at (x, y) inches from START. */
     public static double planned(Node[] nodes,double startX,double startY) {
-        double x=startX,y=startY,h=0,total=0;
+        return planned(nodes,startX,startY,0);
+    }
+    /** Include time to settle each remaining leg, including a turn already in progress. */
+    static double parkApproachSeconds(Node[] legs,double x,double y,double h) {
+        return planned(legs,x,y,h)+legs.length*PARK_SETTLE_PER_LEG;
+    }
+    private static double planned(Node[] nodes,double startX,double startY,double h) {
+        double x=startX,y=startY,total=0;
         for(Node n:nodes) {
             if(n.seconds>0) total+=n.seconds;
             else if(n.turn) total+=PollenOdometryDrive.turnPlannedSeconds(Math.toDegrees(PollenOdometryDrive.wrap(n.h-h)),n.power);
@@ -358,6 +550,8 @@ public final class PollenHiveRoute {
     void validate(boolean collectionMatch) {
         for(double d:v) if(!Double.isFinite(d)) throw new IllegalArgumentException("Nonfinite setting");
         if(parkMargin()<0||parkMargin()>PollenConfig.MAX_PARK_MARGIN) throw new IllegalArgumentException("Invalid park margin");
+        if(collectionMatch&&!makeRoom&&(values.get("parkIdleAt")<20||values.get("parkIdleAt")>30))
+            throw new IllegalArgumentException("Invalid idle park time");
         if(v[0]<0||v[0]>2||v[1]<0||v[1]>2||v[6]<500||v[6]>2500)
             throw new IllegalArgumentException("Invalid execution/side/velocity");
         for(int i:new int[]{7,8,20}) if(v[i]<.1||v[i]>.8) throw new IllegalArgumentException("Invalid drive power");
@@ -393,25 +587,29 @@ public final class PollenHiveRoute {
             x=n.x; y=n.y; h=n.h;
         }
     }
+    /** v82: driving these legs from (x, y) inches keeps the footprint off the walls and obstacles. */
+    boolean pathClear(Node[] legs,double x,double y) {
+        try { checkPark(legs,x,y); return true; } catch(IllegalArgumentException blocked) { return false; }
+    }
     private void checkPark(Node[] nodes,double x,double y) {
         for(Node n:nodes) {
             int steps=Math.max(1,(int)Math.ceil(Math.hypot(n.x-x,n.y-y)/.1));
             for(int j=0;j<=steps;j++) {
                 double t=(double)j/steps, f=x+(n.x-x)*t, l=y+(n.y-y)*t;
-                double fieldX=secondary?PollenFieldGeometry.SUPPORT_START_X_INCHES+l:startXInches()-l;
-                double fieldZ=secondary?PollenFieldGeometry.supportStartZInches()+f:PollenFieldGeometry.END_WALL_INCHES-9-f;
-                checkFieldFootprint(fieldX,fieldZ,0,n.name);
+                checkFootprint(f,l,0,n.name);
             }
             x=n.x; y=n.y;
         }
     }
     private void checkFootprint(double f,double l,double h,String label) {
+        checkRouteExtent(f,l,9*(Math.abs(Math.cos(h))+Math.abs(Math.sin(h))),label);
+    }
+    private void checkRouteExtent(double f,double l,double extent,String label) {
         double x=secondary?PollenFieldGeometry.SUPPORT_START_X_INCHES+l:startXInches()-l;
         double z=secondary?PollenFieldGeometry.supportStartZInches()+f:PollenFieldGeometry.END_WALL_INCHES-9-f;
-        checkFieldFootprint(x,z,h,label);
+        checkExtent(x,z,extent,label);
     }
-    private static void checkFieldFootprint(double x,double z,double h,String label) {
-        double extent=9*(Math.abs(Math.cos(h))+Math.abs(Math.sin(h)));
+    private static void checkExtent(double x,double z,double extent,String label) {
         if(x-extent< -70.585-1e-7 || x+extent>1e-7 || z+extent>70.585+1e-7 || z-extent< -70.585)
             throw new IllegalArgumentException(label+": footprint crosses wall/midline");
         // Conservative axis-aligned bounding box of the rotated robot against saved CAD envelopes.

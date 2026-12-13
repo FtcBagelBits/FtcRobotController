@@ -15,12 +15,14 @@ public final class PollenHiveTest {
         return new IsHiveReadyForShot.Tag(id,(sideIn-m.sidewaysCorrectionIn)*.0254,d*Math.sin(a)-rise*Math.cos(a),d*Math.cos(a)+rise*Math.sin(a));
     }
     /** Red primary view: our cell 34-37 straight behind, plus one blue tag 25 in to the side. */
-    private static IsHiveReadyForShot.Frame frame(double stamp,boolean up) { return frame(stamp,up?49.7:35.6,M); }
+    static IsHiveReadyForShot.Frame frame(double stamp,boolean up) { return frame(stamp,up?49.7:35.6,M); }
     private static IsHiveReadyForShot.Frame frame(double stamp,double h,IsHiveReadyForShot.Mount m) {
         return new IsHiveReadyForShot.Frame(stamp,tag(34,h,-6.9,40,m),tag(35,h,-2.3,40,m),tag(36,h,2.3,40,m),
             tag(37,h,6.9,40,m),tag(42,49.7,25,40,m));
     }
-    private static IsHiveReadyForShot hive() { return new IsHiveReadyForShot(M); }
+    static IsHiveReadyForShot hive() { return new IsHiveReadyForShot(M); }
+    /** A launcher still spinning up, whatever the default target is. */
+    private static final double SLOW=.9*PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY;
     private static void classifier() {
         check(IsHiveReadyForShot.clusterOf(30)==30&&IsHiveReadyForShot.clusterOf(37)==34&&IsHiveReadyForShot.clusterOf(45)==42
             &&IsHiveReadyForShot.clusterOf(29)<0&&IsHiveReadyForShot.clusterOf(46)<0,"Tag IDs map to cells");
@@ -28,6 +30,18 @@ public final class PollenHiveTest {
         check(Math.abs(M.heightIn(t)-49.7)<1e-9,"Height formula inverts");
         check(Math.abs(IsHiveReadyForShot.solveTiltDeg(t,49.7,14)-35)<1e-9,"Tilt solve inverts");
         for(double d:new double[]{25,40,60}) check(Math.abs(M.heightIn(tag(35,49.7,0,d,M))-49.7)<1e-9,"Height does not depend on distance");
+        // v57: camera raised from 11.75 to 15.5 in, same tilt. With the new lens default, the raised
+        // camera reads the same tag heights and camera distance the old mount read.
+        IsHiveReadyForShot.Mount oldM=new IsHiveReadyForShot.Mount(11.75,31.6,0,50.7,35.6,3,12.5),
+            newM=IsHiveReadyForShot.Mount.from(new PollenHiveSettings.Values(PollenHiveSettings.CAMERA,false));
+        check(newM.lensHeightIn==15.5&&newM.tiltUpDeg==oldM.tiltUpDeg,"Lens default 15.5 in, tilt unchanged");
+        for(double d:new double[]{30,50,80}) {
+            IsHiveReadyForShot.Tag seenOld=tag(35,50.7,-2,d,oldM),seenNew=tag(35,50.7,-2,d,newM);
+            IsHiveReadyForShot.Frame fo=new IsHiveReadyForShot.Frame(1,seenOld),fn=new IsHiveReadyForShot.Frame(1,seenNew);
+            check(Math.abs(newM.heightIn(seenNew)-oldM.heightIn(seenOld))<1e-9,"Raised camera: same tag height");
+            check(Math.abs(oldM.heightIn(seenNew)-(50.7-3.75))<1e-9,"Old lens setting would read 3.75 in low");
+            check(Math.abs(PollenHiveAim.bearing(fn,newM).distanceIn-PollenHiveAim.bearing(fo,oldM).distanceIn)<1e-9,"Raised camera: same distance");
+        }
         check(M.classify(51)==IsHiveReadyForShot.State.UP&&M.classify(37)==IsHiveReadyForShot.State.DOWN
             &&M.classify(42.6)==IsHiveReadyForShot.State.UNKNOWN,"Bands: UP, DOWN, between = UNKNOWN");
         IsHiveReadyForShot h=hive();
@@ -172,14 +186,14 @@ public final class PollenHiveTest {
         PollenHiveAuto a=new PollenHiveAuto(c,h,PollenHiveAuto.Run.SHOT_ONLY); a.start(0);
         PollenHiveAuto.Output o=null;
         for(int i=1;i<=100;i++) {
-            o=a.tick(i*.02,new IsHiveReadyForShot.Frame(i,tag(41,54.1,14,60,M)),0,0,0,1000,true);
+            o=a.tick(i*.02,new IsHiveReadyForShot.Frame(i,tag(41,54.1,14,60,M)),0,0,0,SLOW,true);
             check(!o.feed&&o.intake==0,"Wait for the launcher without feeding");
         }
         check(o.decision.contains("hive_up_latched=true"),"High UP tag completes auto confirmation");
-        o=a.tick(2.02,new IsHiveReadyForShot.Frame(101,tag(41,58,14,60,M)),0,0,0,1000,true);
+        o=a.tick(2.02,new IsHiveReadyForShot.Frame(101,tag(41,58,14,60,M)),0,0,0,SLOW,true);
         check(o.decision.contains("hive_up_latched=true"),"One odd frame during spin-up keeps the latch");
-        o=a.tick(2.04,new IsHiveReadyForShot.Frame(102,tag(41,40,14,60,M)),0,0,0,1000,true);
-        o=a.tick(2.06,new IsHiveReadyForShot.Frame(103,tag(41,40,14,60,M)),0,0,0,1000,true);
+        o=a.tick(2.04,new IsHiveReadyForShot.Frame(102,tag(41,40,14,60,M)),0,0,0,SLOW,true);
+        o=a.tick(2.06,new IsHiveReadyForShot.Frame(103,tag(41,40,14,60,M)),0,0,0,SLOW,true);
         o=a.tick(2.08,new IsHiveReadyForShot.Frame(104,tag(41,40,14,60,M)),0,0,0,1180,true);
         check(!o.feed,"A latch earned during spin-up cannot start feeding after permission is lost");
         for(int i=105;i<=200;i++) {
@@ -222,7 +236,7 @@ public final class PollenHiveTest {
                 drifted=true;
             }
             if(o.phase.equals("ALIGN_SHOT")) {
-                check(!a.checksHive()&&o.launcher==PollenConfig.LAUNCHER_TARGET_VELOCITY&&!o.feed&&o.intake==(o.turn==0?0:1)&&o.agitator==0
+                check(!a.checksHive()&&o.launcher==PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY&&!o.feed&&o.intake==0&&o.agitator==0
                         &&o.forward==0&&o.strafe==0,"Turn in place while pre-spinning and holding feed off");
                 if(!turned&&o.turn!=0) {
                     check(Math.signum(o.turn)==Math.signum(degrees),"Turn toward zero from either side");
@@ -230,7 +244,7 @@ public final class PollenHiveTest {
                 }
             }
             if(o.phase.equals("SECOND")&&o.feed) {
-                check(turned&&Math.abs(robot.h)<Math.toRadians(2),"Correct heading before second feed");
+                check(turned&&Math.abs(PollenOdometryDrive.wrap(robot.h))<Math.toRadians(2),"Correct heading before second feed");
                 return;
             }
             robot.step(o.forward,o.strafe,o.turn,false,.02);
@@ -366,16 +380,16 @@ public final class PollenHiveTest {
     private static void collectionTuning() {
         PollenHiveRoute primary=new PollenHiveRoute(false), secondary=new PollenHiveRoute(true);
         int sideways=secondary.values.index("collection.shakePower");
-        secondary.values.edit(sideways,1);
+        secondary.values.edit(sideways,-1);
         secondary.v[secondary.values.index("collection.down")]=.06;
         secondary.v[secondary.values.index("collection.intake")]=.85;
         PollenHiveRoute loaded=new PollenHiveRoute(true);
         check(loaded.values.load(secondary.values.overrides()).isEmpty(),"Saved flower settings reload");
         loaded.validate(true);
         PollenHiveSettings.Values flower=loaded.collectionSettings();
-        check(flower.get("shakePower")==.80&&flower.get("down")==.06&&flower.get("intake")==.85&&flower.get("shakes")==2,
+        check(Math.abs(flower.get("shakePower")-.85)<1e-9&&flower.get("down")==.06&&flower.get("intake")==.85&&flower.get("shakes")==2,
                 "The collection sequence receives saved flower tuning and the beta cycle count");
-        check(PollenCollectionSequence.settings(PollenCollectionSequence.Kind.FLOWER).get("shakePower")==.75,
+        check(PollenCollectionSequence.settings(PollenCollectionSequence.Kind.FLOWER).get("shakePower")==.90,
                 "Beta tuning leaves the isolated flower profile independent");
         primary.v[primary.values.index("collection.backoffIn")]=5;
         primary.v[primary.values.index("matchGardenPasses")]=2;
@@ -392,7 +406,7 @@ public final class PollenHiveTest {
         }
         PollenHiveAuto.Output o=null;
         for(int i=101;i<=140;i++) {
-            o=a.tick(i*.02,frame(i,true),0,0,0,1000,true);
+            o=a.tick(i*.02,frame(i,true),0,0,0,SLOW,true);
             check(!o.feed,"Must reach launcher speed to start");
         }
         check(o.decision.contains("hive_up_latched=true"),"Stable UP latches while spinning up");
@@ -400,7 +414,7 @@ public final class PollenHiveTest {
         check(o.feed,"Secondary starts once the launcher is ready");
         for(int i=142;i<=343;i++) {
             double now=i*.02;
-            o=a.tick(now,i<180?frame(i,false):null,0,0,0,1050,true);
+            o=a.tick(now,i<180?frame(i,false):null,0,0,0,SLOW,true);
             check(o.feed==!o.finished,"Active volley continues through off-band readings, camera loss and low speed");
             check(o.finished?now-2.82>=4:now-2.82<4.000001,"Volley ends on the first tick after four seconds");
             if(o.finished) break;
@@ -428,10 +442,13 @@ public final class PollenHiveTest {
     private static boolean clearOutOnly(PollenHiveAuto.Output o,double t,double end,boolean driveOnly) {
         if(o.feed) return false;
         if(driveOnly||Double.isNaN(end)) return o.launcher==0&&o.agitator==0;
-        return (o.launcher==0||t<end+3-1e-9)&&(o.agitator==0||t<end+3-1e-9);
+        // v73: collecting runs the agitator gently, launcher off.
+        boolean gentle=o.agitator==PollenConfig.AGITATOR_INTAKE_POWER&&o.launcher==0&&o.intake>0
+                &&(o.phase.startsWith("GARDEN")||o.phase.startsWith("FLOWER"));
+        return (o.launcher==0||t<end+3-1e-9)&&(o.agitator==0||gentle||t<end+3-1e-9);
     }
     /** After each match volley the agitator and launcher both run 3 s more and stop together, while
-     * the robot drives on; intake and wheels are untouched; the park deadline cancels it; 0 disables it. */
+     * the robot drives on; the pickup roller stays off; the park deadline cancels it; 0 disables it. */
     private static void clearOutAfterVolley() {
         for(boolean secondary:new boolean[]{false,true}) {
             PollenHiveRoute c=new PollenHiveRoute(secondary); c.v[0]=2;
@@ -451,10 +468,10 @@ public final class PollenHiveTest {
                         &&!ph.equals("PARK")&&!ph.equals("DONE")) {
                     double since=t-end;
                     check(o.agitator==(since<3-1e-9?1:0),"Agitator clears for 3 s after the volley ("+ph+" +"+since+")");
-                    check(o.launcher==(since<3-1e-9?PollenConfig.LAUNCHER_TARGET_VELOCITY:0),"Launcher clears for 3 s after the volley ("+ph+" +"+since+")");
+                    check(o.launcher==(since<3-1e-9?c.values.get("launcher"):0),"Launcher clears for 3 s after the volley ("+ph+" +"+since+")");
                     check(o.agitator==0||o.launcher>0,"Agitator never runs into a stopped launcher");
                     check(!o.feed,"Clear-out is not a feed");
-                    if(since<3-1e-9) check(o.intake==1,"Clear-out runs full intake");
+                    if(since<3-1e-9) check(o.intake==0,"Clear-out must not pick up new pollen");
                     movedWhileClearing|=since<3&&(o.forward!=0||o.strafe!=0);
                 }
                 if(ph.equals("PARK")) check(o.launcher==0&&o.agitator==0,"No clear-out while parking");
@@ -469,7 +486,9 @@ public final class PollenHiveTest {
         // The park deadline cancels a clear-out still running; 0 s turns it off.
         PollenHiveRoute c=new PollenHiveRoute(false); c.v[0]=2;
         c.v[c.values.index("clearOut")]=6;
-        c.v[c.values.index("matchSecondFeed")]=5;
+        // v58: 1 s (was 5): the two turnarounds for collection take about 6 s, so a 5 s volley now
+        // meets the park deadline before PARK_WAIT. The point is a clear-out still running at the deadline.
+        c.v[c.values.index("matchSecondFeed")]=1;
         PollenHiveAuto a=new PollenHiveAuto(c,hive()); a.start(0);
         PollenOdometryTest.SimRobot robot=new PollenOdometryTest.SimRobot(); robot.leftLimit=48.84;
         boolean sawTailBeforePark=false,parked=false; String previous="";
@@ -530,7 +549,9 @@ public final class PollenHiveTest {
         f.selectMatchAlliance(false); m.selectMatchAlliance(false); f.v[0]=2; m.v[0]=2;
         double[] fast=simulatePrimary(f), match=simulatePrimary(m);
         check(fast[2]==2&&fast[3]==1&&match[2]==2&&match[3]==1,"Both simulate two volleys and park: "+fast[2]+" "+match[2]);
-        check(fast[0]<match[0]-1,"Fast mode's second volley ends over 1 s earlier in simulation: "+fast[0]+" vs "+match[0]);
+        // v58: the turnarounds for collection (about 6 s) bring both second volleys up to the park
+        // deadline, which cuts them, so Fast can no longer finish a whole second earlier.
+        check(fast[0]<=match[0],"Fast mode's second volley ends no later in simulation: "+fast[0]+" vs "+match[0]);
         System.out.printf(Locale.US,"Fast mode simulated (assumed robot): second volley ends %.2f s vs %.2f s Match%n",fast[0],match[0]);
     }
     /** Fast mode: stopped 0.5-3 in off the spot after the return, it nudges back once and shoots;
@@ -569,14 +590,15 @@ public final class PollenHiveTest {
             int held=0,fed=0; boolean resumedBeforeReady=false; double feedStart=Double.NaN,feedEnd=Double.NaN;
             for(int i=1;i<=400;i++) {
                 double t=i*.02;
-                // Launcher: full speed, then a ball dips it to 1000 at 1.0 s and it climbs 20 ticks/s per tick.
-                double since=t-(Double.isNaN(feedStart)?99:feedStart);
-                double v=since>=.5&&since<.5+.02*9?1000+20*((since-.5)/.02):1180;
+                // Launcher: full speed (target + 40), then a ball dips it to target - 140 (1000 at the
+                // v49-v57 target 1140) and it climbs 20 ticks/s per tick.
+                double since=t-(Double.isNaN(feedStart)?99:feedStart), T=PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY;
+                double v=since>=.5&&since<.5+.02*9?T-140+20*((since-.5)/.02):T+40;
                 PollenHiveAuto.Output o=a.tick(t,frame(i,true),0,0,0,v,true);
                 if(o.feed&&Double.isNaN(feedStart)) feedStart=t;
                 if(!o.phase.equals("FIRST")) { feedEnd=t; break; }
                 if(o.feed) { if(o.agitator==0) held++; else fed++; }
-                if(o.feed&&o.agitator>0&&v<PollenConfig.LAUNCHER_TARGET_VELOCITY*.96&&since>.5) resumedBeforeReady|=held>0;
+                if(o.feed&&o.agitator>0&&v<PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY*.96&&since>.5) resumedBeforeReady|=held>0;
             }
             if(pct==0) check(held==0,"0 % feeds continuously through the dip");
             else check(held>0&&!resumedBeforeReady,"92 % holds the agitator through the dip and restarts at 96 %: held "+held);
@@ -598,8 +620,8 @@ public final class PollenHiveTest {
             boolean up=!tipped;
             if(!phases.contains("RETURN")) check(!a.checksHive(),"Primary must skip Hive UP before returning");
             o=a.tick(t,up?frame(i,true):new IsHiveReadyForShot.Frame(i),robot.x,robot.y,robot.h,velocity,true);
-            if(!driveOnly&&(o.forward!=0||o.strafe!=0||o.turn!=0||o.feed))
-                check(o.intake==1,"Full intake whenever live auto drives, turns or feeds");
+            if(!o.feed&&!o.phase.startsWith("GARDEN"))
+                check(o.intake==(o.phase.startsWith("PARK:")&&!driveOnly?-1:0),"No incidental pickup while driving or waiting; backwards to park (v83): "+o.phase);
             phases.add(o.phase.split(":")[0]);
             if(o.phase.startsWith("OUTBOUND")&&Double.isNaN(firstEnd)) firstEnd=t;
             if(o.phase.equals("PARK_WAIT")&&Double.isNaN(secondEnd)) secondEnd=t;
@@ -609,18 +631,18 @@ public final class PollenHiveTest {
                 check(!o.phase.contains("Back off")&&!o.phase.contains("Inward pass 2"),"One forward garden pass");
                 wallContact|=o.decision.contains("CONTACT LIMIT: node=Inward pass 1");
             }
-            if(o.phase.startsWith("PARK:")) check(o.launcher==0&&o.agitator==0,"No shooting while parking");
+            if(o.phase.startsWith("PARK:")) check(o.launcher==0&&o.agitator==(driveOnly||velocity>=300?0:.25),"No shooting while parking; gentle agitator once the flywheel is slow (v83)");
             if(o.phase.equals("PARK_WAIT")) check(clearOutOnly(o,t,secondEnd,driveOnly),"Only the clear-out runs while waiting to park");
             if(o.phase.startsWith("OUTBOUND")||o.phase.startsWith("GARDEN")) check(clearOutOnly(o,t,firstEnd,driveOnly),
                     "Only the post-volley clear-out runs launcher/agitator on the trip, at "+t);
-            if(o.phase.startsWith("RETURN")) check(o.launcher==(driveOnly?0:PollenConfig.LAUNCHER_TARGET_VELOCITY)&&o.agitator==0&&!o.feed,
+            if(o.phase.startsWith("RETURN")) check(o.launcher==(driveOnly?0:PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY)&&o.agitator==0&&!o.feed,
                     "Pre-spin all the way back, with feed off");
             if(o.phase.equals("FIRST")&&o.feed) {
                 check(!a.checksHive()&&h.lastTagCount==0,"Primary preload never classifies a camera frame");
                 firstFeed=true;
             }
             if(o.phase.equals("SECOND")&&o.feed) secondFeed=true;
-            if(o.feed) check(o.intake==1&&Math.hypot(robot.x,robot.y)<=.5&&Math.abs(robot.h)<=Math.toRadians(2),
+            if(o.feed) check(o.intake==1&&Math.hypot(robot.x,robot.y)<=.5&&Math.abs(PollenOdometryDrive.wrap(robot.h))<=Math.toRadians(2),
                     "Feed at full intake only at restored shot pose");
             robot.step(o.forward,o.strafe,o.turn,false,.02);
             if(o.finished) {
@@ -640,10 +662,10 @@ public final class PollenHiveTest {
     }
     /** v46: "Beta flower forward-back cycles" = 0 turns the flower trip off. The secondary waits
      * for UP, shoots, then stays at its start (drainer up, wheels still) until the park deadline,
-     * then parks. With the default 1 the flower trip still runs. */
+     * then parks. With the default 2 the flower trip still runs. */
     private static void secondaryFlowerOff() {
         PollenHiveRoute on=new PollenHiveRoute(true);
-        check(on.values.get("matchFlowerCleanup")==1&&!on.flowerDrainOff(),"Default: flower drain on");
+        check(on.values.get("matchFlowerCleanup")==2&&!on.flowerDrainOff(),"Default: flower drain on");
         PollenHiveRoute primary=new PollenHiveRoute(false);
         primary.v[primary.values.index("matchFlowerCleanup")]=0;
         check(!primary.flowerDrainOff(),"The switch is secondary-only");
@@ -651,7 +673,7 @@ public final class PollenHiveTest {
         c.v[c.values.index("matchFlowerCleanup")]=0;
         check(c.flowerDrainOff(),"Forward-back cycles 0 = flower drain off");
         c.validate(true);
-        double deadline=30-c.collectionParkSeconds()-c.parkMargin();
+        double deadline=c.idleParkAt()-c.collectionParkSeconds();
         PollenHiveAuto a=new PollenHiveAuto(c,hive()); a.start(0);
         PollenOdometryTest.SimRobot robot=new PollenOdometryTest.SimRobot();
         Set<String> phases=new HashSet<>();
@@ -683,7 +705,10 @@ public final class PollenHiveTest {
         c.v[c.values.index("collection.shakePower")]=.15;
         check(c.feedDuration(false,true)==3&&c.feedDuration(true,true)==3&&c.feedDuration(false,false)==5,
                 "The beta uses three-second feeds and preserves the calibration override");
-        c.v[c.values.index("matchFirstFeed")]=5; // Reproduce the long first volley from the field trace
+        // v58: the default 3 s (was 5 s, the long first volley from a field trace): with the two
+        // collection turnarounds (about 6 s) a 5 s volley after a 6 s partner wait reaches 30 s before
+        // the return volley.
+        c.v[c.values.index("matchFirstFeed")]=3;
         PollenHiveAuto a=new PollenHiveAuto(c,hive()); a.start(0);
         PollenOdometryTest.SimRobot robot=new PollenOdometryTest.SimRobot();
         Set<String> phases=new HashSet<>();
@@ -718,7 +743,7 @@ public final class PollenHiveTest {
         }
         // v39: the cell needs about 8 balls to tip, so it is still UP after our 4 preloads. The return
         // volley fires whatever the camera sees after the return (upAfterReturn false = hidden).
-        check(o.finished&&firstFeed&&seated&&cleanup.size()==1&&swings.size()==4&&phases.contains("SECOND")&&secondFeed,
+        check(o.finished&&firstFeed&&seated&&cleanup.size()==2&&swings.size()==4&&phases.contains("SECOND")&&secondFeed,
                 "Secondary drains, returns and fires without a camera check (camera UP="+upAfterReturn+"): "
                 +phases+" "+cleanup+" "+swings+" "+o.reason);
     }
@@ -739,19 +764,18 @@ public final class PollenHiveTest {
             fed|=o.feed;
             if(o.phase.startsWith("OUTBOUND")) break;
         }
-        // The first volley completes past the former preload window. The trip estimate still
-        // exceeds the available time, but the first commanded drive leg should be outbound.
+        // Keep shooting late, but don't leave if we cannot even reach pickup and park.
         o=a.tick(19.02,frame(951,true),0,0,0,1180,true);
         check(fed&&o.phase.equals("FIRST")&&o.feed,"Late first volley continues feeding");
         for(int i=952;i<=1010;i++) {
             o=a.tick(i*.02,frame(i,true),0,0,0,1180,true);
             if(o.phase.startsWith("OUTBOUND")) break;
         }
-        check(o.phase.startsWith("OUTBOUND"),"Late first volley still starts collection");
+        check(o.phase.equals("PARK_WAIT")&&o.agitator>0&&o.intake==0,"Late preload clears in place before parking");
 
         c.v[c.values.index("startDelay")]=0;
         c.v[c.values.index("matchSecondFeed")]=12;
-        c.values.edit(c.values.index("parkMargin"),1);
+        c.values.edit(c.values.index("parkActiveAt"),-1);
         check(c.parkMargin()==1.5,"Park margin defaults to one second and advances by half a second");
         a=new PollenHiveAuto(c,hive()); a.start(0);
         PollenOdometryTest.SimRobot robot=new PollenOdometryTest.SimRobot();
@@ -764,7 +788,7 @@ public final class PollenHiveTest {
             if(!startedPark&&o.phase.startsWith("PARK:")) {
                 check(secondFeed&&o.reason.contains("deadline during SECOND")&&Math.abs(t-23.04)<.03,
                         "Measured primary park time plus the tuned margin interrupts second feed: "+t+" "+o.reason);
-                check(o.launcher==0&&o.intake==1&&o.agitator==0&&!o.feed&&(o.forward!=0||o.strafe!=0),
+                check(o.launcher==0&&o.intake==-1&&o.agitator==0&&!o.feed&&(o.forward!=0||o.strafe!=0),
                         "First park tick stops shooting and starts driving");
                 startedPark=true;
             }
@@ -776,10 +800,12 @@ public final class PollenHiveTest {
 
         a=new PollenHiveAuto(c,hive()); a.start(0);
         o=a.tick(.02,frame(1,true),0,0,0,1180,false);
-        check(o.finished&&o.launcher==0&&o.intake==0,"Pinpoint not READY latches a stop");
+        check(!o.finished&&o.launcher==0&&o.intake==0&&o.forward==0&&o.strafe==0&&o.turn==0,"Pinpoint not READY holds still (v62)");
+        check(a.tick(.04,frame(2,true),0,0,0,1180,true).reason.startsWith("No position")==false,"and the auto goes on when it returns");
         double[] actual=PollenFacing.wheelPowers(.3,.1,.2);
-        double[] expected=PollenSequence.wheelPowers(-.3,-.1,.2);
-        for(int i=0;i<4;i++) check(actual[i]==expected[i],"Rear-facing conversion matches legacy boundary");
+        // v58: front (turret) to the hive, so the conversion passes the powers straight through.
+        double[] expected=PollenFacing.START_BACK_TO_HIVE?PollenSequence.wheelPowers(-.3,-.1,.2):PollenSequence.wheelPowers(.3,.1,.2);
+        for(int i=0;i<4;i++) check(actual[i]==expected[i],"Facing conversion matches the PollenFacing boundary");
     }
     private static void slowMatchPark(boolean secondary, double power) {
         PollenHiveRoute route = new PollenHiveRoute(secondary);
@@ -813,7 +839,7 @@ public final class PollenHiveTest {
     }
     private static void parkFromCollectionLane() {
         PollenHiveRoute c=new PollenHiveRoute(false);
-        c.v[c.values.index("matchFirstFeed")]=17;
+        c.v[c.values.index("matchFirstFeed")]=9;
         PollenHiveAuto a=new PollenHiveAuto(c,hive()); a.start(0);
         PollenOdometryTest.SimRobot robot=new PollenOdometryTest.SimRobot();
         robot.leftLimit=PollenFieldGeometry.END_WALL_INCHES-9+PollenFieldGeometry.PRIMARY_START_X_INCHES; // side wall, v43 start
@@ -823,7 +849,7 @@ public final class PollenHiveTest {
             if(o.phase.startsWith("PARK:")) {
                 check(t<23.54&&o.phase.contains("CLEAR COLLECTION SITE")&&Math.hypot(robot.x,robot.y)>1.5,
                         "An away pose budgets the clearance route before parking: "+o.phase+" at "+t);
-                check(o.intake==1&&o.launcher==0&&!o.drainerDown,"Departure raises the drainer and keeps full intake while driving");
+                check(o.intake==-1&&o.launcher==0&&!o.drainerDown,"Departure raises the drainer and stops pickup");
                 return;
             }
             robot.step(o.forward,o.strafe,o.turn,false,.02);
@@ -835,7 +861,7 @@ public final class PollenHiveTest {
      * the legs left instead. */
     private static void parkFinishesReturnLegs() {
         int lastLeg=0;
-        for(double feed=3;feed<=9;feed+=.25) {
+        for(double feed=0;feed<=9;feed+=.25) {
             PollenHiveRoute c=new PollenHiveRoute(true);
             c.v[c.values.index("matchFirstFeed")]=feed;
             PollenHiveAuto a=new PollenHiveAuto(c,hive()); a.start(0);
@@ -844,7 +870,7 @@ public final class PollenHiveTest {
             double parkX=Double.NaN, maxX=Double.NEGATIVE_INFINITY;
             boolean clear=false;
             for(int i=1;i<=1501;i++) {
-                PollenHiveAuto.Output o=a.tick(i*.02,i*.02>=6.1?frame(i,true):new IsHiveReadyForShot.Frame(i),robot.x,robot.y,robot.h,1180,true);
+                PollenHiveAuto.Output o=a.tick(i*.02,i*.02>=3.0?frame(i,true):new IsHiveReadyForShot.Frame(i),robot.x,robot.y,robot.h,1180,true);
                 if(o.phase.startsWith("PARK:")) {
                     if(Double.isNaN(parkX)) {
                         if(!before.equals("RETURN: RETURN SHOOT POSITION")) break;
@@ -860,7 +886,9 @@ public final class PollenHiveTest {
                 }
                 if(o.finished) break;
                 before=o.phase;
-                robot.step(o.forward,o.strafe,o.turn,false,.02);
+                // Simulate drag on this leg so the new return allowance expires here.
+                double traction=before.equals("RETURN: RETURN SHOOT POSITION")?.25:1;
+                robot.step(o.forward*traction,o.strafe*traction,o.turn,false,.02);
                 if(o.phase.startsWith("FLOWER")&&robot.x<5.1) { robot.x=5.1; robot.vf=0; }
             }
             if(!Double.isNaN(parkX)) check(maxX<=parkX+.5,
@@ -904,8 +932,8 @@ public final class PollenHiveTest {
                 "v43: cell middle 2.74 in left of the primary start (1 in from the seam), 2.71 in right of the secondary start");
         PollenHiveRoute c=new PollenHiveRoute(false,false,false,true);
         check(c.values.get("shotLeftIn")==10.5&&c.values.get("shotAwayIn")==8,"Angled spot defaults to 10.5 in left of the v43 start, 8 in away");
-        int aimRow=c.values.index("aimTargetLeftIn"); c.values.edit(aimRow,-1);
-        check(c.values.get("aimTargetLeftIn")==-2.5,"Aim target moves in 0.5 in steps and can go further negative");
+        int aimRow=c.values.index("aimTargetLeftIn"); c.values.edit(aimRow,1);
+        check(c.values.get("aimTargetLeftIn")==2.5,"Aim target moves in 0.5 in steps");
         c.values.reset(aimRow);
         check(c.collectionSettings().get("intake")==1,"Angled rows do not disturb the garden settings");
         c.validate(true);
@@ -919,13 +947,13 @@ public final class PollenHiveTest {
         check(rejected,"A spot too close to the wall for the aim turn fails INIT");
         double aim=Math.toRadians(PollenFieldGeometry.aimDegrees(8,10.5,PollenConfig.AIM_TARGET_LEFT_IN,
                 PollenFieldGeometry.cellLeftOfStartInches(false)));
-        {   // v43: the LAUNCHER's line (2.74 in left of center) passes 2 in right of the cell's middle.
+        {   // v43: the LAUNCHER's line (2.74 in left of center) passes 2 in left of the cell's middle (v72).
             double L=PollenFieldGeometry.LAUNCHER_LEFT_OF_CENTER_INCHES;
             double lf=8-L*Math.sin(aim), ll=10.5+L*Math.cos(aim);
-            double cf=PollenFieldGeometry.hiveOpeningForwardInches()-lf, cl=PollenFieldGeometry.cellLeftOfStartInches(false)-2-ll;
-            check(c.values.get("aimTargetLeftIn")==-2&&Math.abs(cf*Math.sin(aim)-cl*Math.cos(aim))<1e-9&&Math.abs(c.shotHeading()-aim)<1e-12
-                    &&Math.toDegrees(aim)<-14&&Math.toDegrees(aim)>-20,
-                    "Angled primary aims the launcher 2 in right of the cell's middle: "+Math.toDegrees(aim));
+            double cf=PollenFieldGeometry.hiveOpeningForwardInches()-lf, cl=PollenFieldGeometry.cellLeftOfStartInches(false)+2-ll;
+            check(c.values.get("aimTargetLeftIn")==2&&Math.abs(cf*Math.sin(aim)-cl*Math.cos(aim))<1e-9&&Math.abs(c.shotHeading()-aim)<1e-12
+                    &&Math.toDegrees(aim)<-9&&Math.toDegrees(aim)>-16,
+                    "Angled primary aims the launcher 2 in left of the cell's middle: "+Math.toDegrees(aim));
         }
         IsHiveReadyForShot h=hive(); PollenHiveAuto a=new PollenHiveAuto(c,h); a.start(0);
         PollenOdometryTest.SimRobot robot=new PollenOdometryTest.SimRobot();
@@ -938,7 +966,7 @@ public final class PollenHiveTest {
             o=a.tick(t,frame(i,true),robot.x,robot.y,robot.h,o==null?0:o.launcher,true);
             String phase=o.phase.split(":")[0];
             if(order.isEmpty()||!order.get(order.size()-1).equals(phase)) order.add(phase);
-            if(phase.equals("TO_SHOT")&&o.launcher==PollenConfig.LAUNCHER_TARGET_VELOCITY) spunUp=true;
+            if(phase.equals("TO_SHOT")&&o.launcher==PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY) spunUp=true;
             if(o.phase.startsWith("GARDEN")&&o.intake>0) collect=true;
             if(o.feed) {
                 check(Math.hypot(robot.x-8,robot.y-10.5)<=(o.phase.equals("FIRST")?.5:PollenHiveAuto.RETURN_SHOT_TOLERANCE_IN)
@@ -1007,8 +1035,8 @@ public final class PollenHiveTest {
             boolean firstFeed=false; double feedAt=Double.NaN; PollenHiveAuto.Output o=null;
             for(int i=1;i<=1501&&!firstFeed;i++) {
                 double t=i*.02;
-                // Slow launcher: it reads 1000 ticks/s, below 96 % of the target, the whole run.
-                o=a.tick(t,frame(i,true),robot.x,robot.y,robot.h,slowLauncher?1000:(o==null?0:o.launcher),true);
+                // Slow launcher: it reads SLOW ticks/s, below 96 % of the target, the whole run.
+                o=a.tick(t,frame(i,true),robot.x,robot.y,robot.h,slowLauncher?SLOW:(o==null?0:o.launcher),true);
                 if(o.finished) break;
                 if(o.phase.equals("FIRST")&&o.feed) { firstFeed=true; feedAt=t; }
                 // Blocked: the robot cannot move at all, so the drive to the spot fails.
@@ -1081,9 +1109,9 @@ public final class PollenHiveTest {
         PollenHiveRoute c=new PollenHiveRoute(true,false,false,true);
         check(c.values.get("shotLeftIn")==-10.5&&c.values.get("shotAwayIn")==8,"Secondary angled spot: 10.5 in right, 8 in away");
         c.validate(true);
-        double aim=Math.toRadians(PollenFieldGeometry.aimDegrees(8,-10.5,-2,PollenFieldGeometry.cellLeftOfStartInches(true)));
-        check(Math.abs(c.shotHeading()-aim)<1e-12&&Math.toDegrees(aim)>4.3&&Math.toDegrees(aim)<4.9,
-                "v43: secondary angled turns the launcher about 4.6 deg left toward the cell: "+Math.toDegrees(aim));
+        double aim=Math.toRadians(PollenFieldGeometry.aimDegrees(8,-10.5,PollenConfig.AIM_TARGET_LEFT_IN,PollenFieldGeometry.cellLeftOfStartInches(true)));
+        check(Math.abs(c.shotHeading()-aim)<1e-12&&Math.toDegrees(aim)>8&&Math.toDegrees(aim)<12,
+                "v43: secondary angled turns the launcher about 10 deg left toward the cell: "+Math.toDegrees(aim));
         check(c.collectionOutbound()[0].name.equals("ALIGN WITH FLOWER")&&c.collectionPark().length==1
                 &&c.collectionPark()[0].name.equals("PARK"),"One leg to the flower; park straight from the spot");
         PollenHiveRoute bad=new PollenHiveRoute(true,false,false,true);
@@ -1092,7 +1120,7 @@ public final class PollenHiveTest {
         check(rejected,"A secondary spot across the alliance midline fails INIT");
         int[] order=c.menuOrder(PollenHiveAuto.Run.MATCH);
         java.util.List<String> keys=new java.util.ArrayList<>();
-        for(int i=0;i<14;i++) keys.add(c.values.rows[order[i]].key);
+        for(int i=0;i<16;i++) keys.add(c.values.rows[order[i]].key);
         check(keys.contains("shotLeftIn")&&keys.contains("shotAwayIn")&&keys.contains("aimTargetLeftIn")&&keys.get(1).equals("launcher"),
                 "Secondary angled: spot and aim rows with the rows to check: "+keys);
         PollenHiveAuto a=new PollenHiveAuto(c,new IsHiveReadyForShot(M,38)); a.start(0);
@@ -1111,8 +1139,8 @@ public final class PollenHiveTest {
             if(phases.isEmpty()||!phases.get(phases.size()-1).equals(phase)) phases.add(phase);
             boolean moving=o.forward!=0||o.strafe!=0||o.turn!=0;
             if(phase.equals("TO_SHOT")||phase.equals("RETURN")||phase.equals("ALIGN_SHOT"))
-                check(o.launcher==PollenConfig.LAUNCHER_TARGET_VELOCITY&&!o.drainerDown&&(!moving||o.intake==1),
-                        "Angled secondary pre-spins with scoop up and full intake on each moving approach");
+                check(o.launcher==PollenConfig.LAUNCHER_TARGET_VELOCITY&&!o.drainerDown&&(o.intake==0||phase.equals("RETURN")&&o.agitator==0),
+                        "Angled secondary pre-spins with scoop up, and only finishes its pickup on the way back");
             if(phase.equals("TO_SHOT")&&moving) spunUp=true;
             if(phase.equals("RETURN")&&moving) returning=true;
             if(o.phase.startsWith("FLOWER")&&o.drainerDown) drained=true;
@@ -1134,6 +1162,8 @@ public final class PollenHiveTest {
     /** A failed first aim must not send a still-loaded secondary to the flower. */
     private static void angledSecondaryMissesPreload(boolean failTurn) {
         PollenHiveRoute c = new PollenHiveRoute(true, false, false, true);
+        // v73: the default aim is turned to on the drive. A bigger one still turns at the spot.
+        if (failTurn) c.v[c.values.index("aimTargetLeftIn")] = 4;
         c.beginMatchSetup();
         c.selectMatchAlliance(false);
         IsHiveReadyForShot detector = new IsHiveReadyForShot(M, IsHiveReadyForShot.allowedCells(true, c.side()));
@@ -1181,7 +1211,7 @@ public final class PollenHiveTest {
             PollenHiveAuto.Output o=null; boolean fed=false;
             for(int i=1;i<=1351;i++) {
                 double t=i*.02;
-                double velocity=secondary||t>=.8?1180:1000;
+                double velocity=secondary||t>=.8?1180:SLOW;
                 o=a.tick(t,secondary&&t>1?frame(i,true):null,0,0,0,velocity,true);
                 check(o.forward==0&&o.strafe==0&&o.turn==0,"Shot-only never drives");
                 check(!o.phase.startsWith("PARK")&&!o.phase.startsWith("GARDEN"),"Shot-only never enters route");
@@ -1206,7 +1236,7 @@ public final class PollenHiveTest {
                 if(o.finished) break;
             }
             check(o.finished&&o.reason.equals("Garden returned and settled at S"),"Garden-only returns: "+o.reason);
-            check(Math.hypot(robot.x,robot.y)<=.5&&Math.abs(robot.h)<=Math.toRadians(2),"Garden ends settled at original S");
+            check(Math.hypot(robot.x,robot.y)<=.5&&Math.abs(PollenOdometryDrive.wrap(robot.h))<=Math.toRadians(2),"Garden ends settled at original S");
             check(collected==(execution==2),"Only LIVE garden test runs collection intake");
         }
     }
@@ -1234,7 +1264,7 @@ public final class PollenHiveTest {
             if(o.phase.startsWith("GARDEN")||o.phase.startsWith("OUTBOUND")) {
                 check(clearOutOnly(o,i*.02,firstEnd,false),"Garden powers launcher or agitator only for the post-volley clear-out");
                 collected|=o.intake>0;
-                if(previous.equals("FIRST")) check(o.forward==0&&o.strafe==0&&o.turn==0&&o.intake==1,
+                if(previous.equals("FIRST")) check(o.forward==0&&o.strafe==0&&o.turn==0&&o.intake==0,
                         "Shot exit starts the clear-out before path motion");
             }
             previous=o.phase;
@@ -1338,7 +1368,7 @@ public final class PollenHiveTest {
             String mode=run+(sec?" secondary":" primary")+(room?" make-room":"")+(m[2].equals(true)?" fast":"")+(m[3].equals(true)?" angled":"");
             int[] hidden=java.util.stream.IntStream.range(0,r.values.rows.length).filter(i -> {
                 String key=r.values.rows[i].key;
-                return key.equals("execution")||key.equals("collectPower")||key.equals("feedIntake")
+                return (room&&key.equals("parkIdleAt"))||key.equals("execution")||key.equals("collectPower")||key.equals("feedIntake")
                         ||key.equals("matchFeedIntake")||key.equals("collection.intake");
             }).toArray();
             check(o.length==r.values.rows.length-hidden.length,mode+": legacy rows hidden");
@@ -1355,13 +1385,202 @@ public final class PollenHiveTest {
         }
         PollenHiveRoute primary=new PollenHiveRoute(false);
         int[] o=primary.menuOrder(M);
-        String[] want={"side","startGapIn","startDelay","launcher","matchTravelPower","matchFirstFeed","matchSecondFeed",
-            "matchGardenPasses","parkMargin","clearOut"};
+        String[] want={"side","startGapIn","startDelay","launcher","launcherP","launcherF","matchTravelPower","matchFirstFeed","matchSecondFeed",
+            "matchGardenPasses","parkIntake","parkActiveAt","clearOut","parkIdleAt","matchParkSeconds"};
         for(int i=0;i<want.length;i++) check(primary.values.rows[o[i]].key.equals(want[i]),"primary row "+(i+1)+" is "+want[i]);
         check(primary.values.rows[o[want.length]].key.startsWith("collection."),"garden tuning follows the checks");
     }
 
+    /** v58: the intake is on the turret end, which faces the hive at the start, so every collection
+     * trip turns around once on the way out (intake to the end wall) and once on the way back, each
+     * at a spot where the turning footprint clears the walls, seam and obstacles. */
+    private static void collectionTurnaround() {
+        check(PollenFacing.turnsToCollect(),"v58 build turns around to collect");
+        Object[][] modes={{"primary",new PollenHiveRoute(false)},{"primary angled",new PollenHiveRoute(false,false,false,true)},
+            {"primary fast",new PollenHiveRoute(false,false,true)},{"secondary",new PollenHiveRoute(true)},
+            {"secondary angled",new PollenHiveRoute(true,false,false,true)},{"hero",new PollenHiveRoute(false)}};
+        for(Object[] m:modes) {
+            String name=(String)m[0]; PollenHiveRoute c=(PollenHiveRoute)m[1];
+            c.selectMatchAlliance(false);
+            c.validateForStart(true); // the outbound turnaround fits with the defaults
+            PollenHiveRoute.Node[] out=c.collectionOutbound();
+            int turns=0; boolean after=false;
+            for(PollenHiveRoute.Node n:out) {
+                if(n.turn) {
+                    turns++; after=true;
+                    check(Math.abs(PollenOdometryDrive.wrap(n.h-Math.PI))<1e-9,name+": outbound turn ends intake to the wall");
+                    check(c.turnFits(n.x,n.y),name+": outbound turn has room at "+n.x+","+n.y);
+                } else check(Math.abs(PollenOdometryDrive.wrap(n.h-(after?Math.PI:n==out[0]&&n.name.equals("TO TURN SPOT")?c.shotHeading():0)))<1e-9,
+                        name+": "+n.name+" heading "+Math.toDegrees(n.h));
+            }
+            check(turns==1&&!out[out.length-1].turn,name+": one turn, and the trip still ends at the entry: "+turns);
+            PollenHiveRoute.Node last=out[out.length-1];
+            check(Math.abs(last.x*2.54-c.values.get("collectionEntryForward"))<1e-9,name+": entry forward unchanged");
+            // Back: from the collection entry, still turned around.
+            PollenHiveRoute.Node[] back=c.collectionReturn(last.x-6,last.y,Math.PI);
+            // v73: the angled secondary turns straight to its shot heading.
+            double home=name.equals("secondary angled")?c.shotHeading():0;
+            turns=0; after=false;
+            for(int i=0;i<back.length;i++) {
+                PollenHiveRoute.Node n=back[i];
+                if(n.turn) {
+                    turns++; after=true;
+                    check(i>0&&Math.abs(n.h-home)<1e-9&&c.turnFits(n.x,n.y),name+": return turn after clearing, with room, to the shot heading");
+                } else check(Math.abs(PollenOdometryDrive.wrap(n.h-(after?home:Math.PI)))<1e-9,name+": return "+n.name+" heading");
+            }
+            check(turns==1&&back[0].name.equals("CLEAR COLLECTION SITE")&&!back[back.length-1].turn
+                    &&back[back.length-1].name.equals("RETURN SHOOT POSITION"),name+": return clears, turns once, ends at the shot spot");
+            // A robot that never turned (deadline before the outbound turn) gets the plain return.
+            for(PollenHiveRoute.Node n:c.collectionReturn(last.x,last.y,0)) check(!n.turn&&n.h==0,name+": no turn for an unturned robot");
+            check(PollenHiveRoute.planned(back,last.x-6,last.y)>PollenOdometryDrive.turnPlannedSeconds(180,c.turnAroundPower()),
+                    name+": the estimate includes the turn");
+        }
+    }
+
+    private static void turnClearanceAndDrift() {
+        PollenHiveRoute primary=new PollenHiveRoute(false,false,false,true);
+        PollenHiveRoute secondary=new PollenHiveRoute(true,false,false,true);
+        check(!primary.turnFits(12.86,47.82)&&!secondary.turnFits(8.80,-10.86),
+                "Reject the old tight turn spots by the side wall and flower");
+        check(primary.turnFits(12.86,46.8)&&secondary.turnFits(10.4,-11.59),
+                "Turns farther from the obstacles have the extra inch");
+        for(double offset:new double[]{.65,1,1.01}) {
+            PollenHiveRoute.Node turn=new PollenHiveRoute.Node("TURN",8,10,180,.6,true,false,0);
+            PollenHiveMotion m=new PollenHiveMotion(new PollenHiveRoute.Node[]{turn});
+            m.tick(.02,8,10,0);
+            m.tick(.04,8+offset,10,Math.PI);
+            m.tick(.06,8+offset,10,Math.PI);
+            PollenHiveMotion.Output o=m.tick(.08,8+offset,10,Math.PI);
+            // v62: past the allowance it drives back (robot faces 180 deg: too far from the wall = drive forward).
+            check(o.fault==null&&(offset<=1?o.done:!o.done&&o.forward>0&&o.turn==0),"Turn drift "+offset);
+        }
+    }
+
+    /** Partial pickup is useful even if we park loaded. Simulate contact at the flower
+     * as in angledSecondary, and check motor commands, not just the feed flag. */
+    private static void pickupForTeleOp() {
+        for(double tip:new double[]{4,6,10,18,19,20,32}) {
+            PollenHiveRoute c=new PollenHiveRoute(true,false,false,true);
+            if(tip==6) c.v[c.values.index("clearOut")]=6; // longer than the outbound trip
+            PollenHiveAuto a=new PollenHiveAuto(c,new IsHiveReadyForShot(M,38));
+            a.start(0);
+            PollenOdometryTest.SimRobot r=new PollenOdometryTest.SimRobot();
+            PollenHiveAuto.Output o=null;
+            boolean fired=false,trip=false,shake=false,second=false,waited=false;
+            double feedEnd=Double.NaN,returnAt=Double.NaN;
+            for(int i=1;i<=1501;i++) {
+                double t=i*.02;
+                IsHiveReadyForShot.Frame f=t>=tip?new IsHiveReadyForShot.Frame(i,tag(41,54.1,10,60,M)):null;
+                o=a.tick(t,f,r.x,r.y,r.h,o==null?0:o.launcher,true);
+                fired|=o.phase.equals("FIRST")&&o.agitator>0;
+                if(fired&&Double.isNaN(feedEnd)&&!o.phase.equals("FIRST")) feedEnd=t;
+                trip|=o.phase.startsWith("OUTBOUND");
+                waited|=o.phase.contains("WAIT FOR CLEAR-OUT");
+                shake|=o.phase.startsWith("FLOWER: Left")&&o.drainerDown&&o.intake==1;
+                second|=o.phase.equals("SECOND")&&o.agitator>0;
+                if(o.phase.startsWith("RETURN")&&Double.isNaN(returnAt)) returnAt=t;
+                // v73: the intake finishes its last second while the robot turns back, agitator off.
+                boolean finishing=o.phase.startsWith("RETURN")&&t<=returnAt+1.001&&!o.drainerDown&&o.agitator==0;
+                if((o.drainerDown||(!o.feed&&o.intake>0))&&!finishing)
+                    check(o.phase.startsWith("FLOWER")&&t>=feedEnd+c.clearOutSeconds()-1e-8
+                            &&(o.agitator==0||o.agitator==PollenConfig.AGITATOR_INTAKE_POWER)&&o.launcher==0,"Premature or incidental pickup at "+t);
+                if(o.finished) break;
+                r.step(o.forward,o.strafe,o.turn,false,.02);
+                if(o.phase.startsWith("FLOWER")&&r.x<5.1) { r.x=5.1; r.vf=0; }
+            }
+            check(o.finished&&o.reason.equals("Finished departure"),"Park after tip at "+tip+": "+o.reason);
+            check(fired==(tip<30)&&trip==(tip<=10)&&shake==trip,"Preload and useful pickup at "+tip);
+            if(tip==6) check(waited,"Short trip must wait for long clear-out");
+            if(tip==10) check(!second,"Keep the load for TeleOp when there is no second shot");
+        }
+        for(boolean stalled:new boolean[]{false,true}) {
+            PollenHiveRoute c=new PollenHiveRoute(false);
+            if(!stalled) c.v[c.values.index("feedAgitator")]=0;
+            PollenHiveAuto a=new PollenHiveAuto(c,hive()); a.start(0);
+            PollenHiveAuto.Output o=null;
+            for(int i=1;i<=400;i++) {
+                o=a.tick(i*.02,null,0,0,0,stalled?0:PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY,true);
+                check(o.intake==0,"No pickup roller with a stalled launcher or disabled agitator");
+                if(!o.phase.equals("FIRST")) break;
+            }
+            check(o.phase.equals("PARK_WAIT")&&o.intake==0,"No pickup without evidence of preload feed");
+        }
+    }
+
+    private static void parkTargets() {
+        PollenHiveRoute c=PollenRoutePlan.route("secondary-angled");
+        check(c.activeParkAt()==29&&c.idleParkAt()==27,"Default arrival goals");
+        PollenHiveRoute straight=new PollenHiveRoute(true);
+        PollenHiveAuto stalled=new PollenHiveAuto(straight,hive());
+        stalled.start(0);
+        double departure=Double.NaN;
+        for(int i=1;i<=1500;i++) {
+            PollenHiveAuto.Output o=stalled.tick(i*.02,frame(i,true),0,0,0,0,true);
+            if(o.phase.startsWith("PARK")) { departure=i*.02; break; }
+        }
+        check(Math.abs(departure+straight.collectionParkSeconds()-27)<.03,
+                "UP but no launcher speed after spin-up uses the idle park target");
+        Properties old=new Properties();
+        old.setProperty("parkMargin","1.5");
+        check(c.values.load(old).isEmpty()&&c.activeParkAt()==28.5,"Honor legacy park margin");
+        c.values.edit(c.values.index("parkActiveAt"),-1);
+        c.values.edit(c.values.index("parkIdleAt"),-2);
+        PollenHiveRoute back=PollenRoutePlan.route("secondary-angled");
+        check(back.values.load(c.values.overrides()).isEmpty()&&back.activeParkAt()==28
+                &&back.idleParkAt()==26,"Both arrival rows survive profile save and reload");
+        PollenHiveRoute room=new PollenHiveRoute(true,true);
+        check(room.values.load(back.values.overrides()).isEmpty()&&room.parkMargin()==2,
+                "Make Room reads a shared working target as margin");
+        check(straight.values.load(room.values.overrides()).isEmpty()&&straight.activeParkAt()==28
+                &&straight.idleParkAt()==26,"Saving Make Room preserves shared secondary arrival targets");
+        PollenRoutePlan.Run idle=PollenRoutePlan.oneTip(back,Double.POSITIVE_INFINITY);
+        PollenRoutePlan.Run work=PollenRoutePlan.oneTip(back,4); // v72: 2 flower cycles need the cell UP earlier
+        check(idle.parked&&idle.plan.equals("idle")&&Math.abs(idle.parkStart+back.collectionParkSeconds()-26)<.03,
+                "No tip uses idle arrival minus park drive time");
+        check(work.parked&&work.plan.equals("work")&&Math.abs(work.parkStart+back.collectionParkSeconds()-28)<.03
+                &&work.secondFeed>0,"A return feed can continue past the idle deadline");
+        back.v[back.values.index("parkIdleAt")]=29;
+        check(back.idleParkAt()==28,"Idle time never extends the working deadline");
+        back.v[back.values.index("parkActiveAt")]=31;
+        boolean rejected=false;
+        try { back.validateForStart(true); } catch(IllegalArgumentException e) { rejected=true; }
+        check(rejected,"No arrival after the match");
+        for(String mode:new String[]{"primary-angled","secondary-angled"}) {
+            PollenRoutePlan.Run a=PollenRoutePlan.oneTip(mode,mode.startsWith("primary")?6:Double.POSITIVE_INFINITY);
+            PollenRoutePlan.Run b=PollenRoutePlan.oneTip(mode,mode.startsWith("primary")?Double.POSITIVE_INFINITY:4);
+            check(a.parked&&a.done<=27&&a.done>26.5&&a.plan.equals("idle"),mode+" idle park");
+            check(b.parked&&b.done<=29&&b.done>28.5&&b.plan.equals("work"),mode+" active park");
+        }
+        for(int tip=8;tip<=10;tip++) {
+            PollenRoutePlan.Run r=PollenRoutePlan.oneTip("secondary",tip);
+            check(r.parked&&r.done<=29,"Emergency Secondary finishes the park after a tip at "+tip);
+        }
+    }
+    private static void routePlanner() {
+        PollenRoutePlan.Run never=PollenRoutePlan.oneTip("secondary-angled",Double.POSITIVE_INFINITY);
+        check(never.parked&&Double.isNaN(never.first)&&Double.isNaN(never.pickup)
+                &&never.secondFeed==0,"No tip, no feed or pickup for Secondary");
+        PollenRoutePlan.Run early=PollenRoutePlan.oneTip("secondary-angled",4);
+        check(early.parked&&early.first>4&&early.first<early.pickup&&early.pickup<early.second
+                &&early.secondFeed>0&&early.second+early.secondFeed<=early.done,"Report actual return feed");
+        PollenRoutePlan.Run load=PollenRoutePlan.oneTip("secondary-angled",10);
+        check(load.parked&&load.first>10&&load.pickup>load.first&&Double.isNaN(load.second)
+                &&load.secondFeed==0,"A pickup can help TeleOp without a return feed");
+        PollenRoutePlan.Run late=PollenRoutePlan.oneTip("secondary-angled",19);
+        check(late.parked&&late.first>19&&Double.isNaN(late.pickup)&&late.secondFeed==0,
+                "Stationary feed assist does not count as pickup");
+        PollenRoutePlan.Run primary=PollenRoutePlan.oneTip("primary-angled",6);
+        check(primary.parked&&primary.first<6&&primary.pickup>6&&primary.secondFeed==0,
+                "One tip takes Primary's cell down on return");
+        check(PollenRoutePlan.oneTip("primary-angled",Double.POSITIVE_INFINITY).secondFeed>0,
+                "Without a tip Primary can still feed on return");
+    }
     public static void main(String[] args) {
+        parkTargets();
+        routePlanner();
+        turnClearanceAndDrift();
+        pickupForTeleOp();
+        collectionTurnaround();
         menuOrder();
         secondaryFlowerOff();
         matchAllianceSetup();

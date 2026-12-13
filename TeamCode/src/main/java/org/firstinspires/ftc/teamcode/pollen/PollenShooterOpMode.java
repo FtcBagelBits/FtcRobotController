@@ -27,6 +27,7 @@ package org.firstinspires.ftc.teamcode.pollen;
 import com.pedropathing.math.Pose;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -71,9 +72,12 @@ public abstract class PollenShooterOpMode extends OpMode {
     private PollenSequence sequence;
     private String blocked, fallback;
     private boolean shooterAvailable;
+    private Servo drainer;
+    private PollenFlywheelBrake flywheelBrake = new PollenFlywheelBrake(); // v69
 
     @Override public final void init() {
-        PollenDrainerHold.holdUp(hardwareMap); // autos never lower the drainer
+        PollenDrainerHold.holdUp(hardwareMap);
+        drainer = hardwareMap.tryGet(Servo.class, PollenDrainerHold.SERVO_NAME);
         blocked = fallback = null;
         sequence = null;
         shooterAvailable = true;
@@ -124,13 +128,13 @@ public abstract class PollenShooterOpMode extends OpMode {
     }
 
     private void mapShooter() {
-        // Team's BioBuzzStarterbotOpMode / LauncherTestOpMode mapping and goBILDA PIDF.
+        // Team's BioBuzzStarterbotOpMode / LauncherTestOpMode mapping and the shared PIDF (PollenLauncherPidf).
         launcher = hardwareMap.get(DcMotorEx.class, "pollenLauncher");
         launcher.setPower(0);
         launcher.setDirection(DcMotorSimple.Direction.REVERSE);
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
-                new PIDFCoefficients(40, 0, 0, 12.5));
+                new PIDFCoefficients(PollenLauncherPidf.P, PollenLauncherPidf.I, PollenLauncherPidf.D, PollenLauncherPidf.F));
         if (intake == null) throw new IllegalStateException("No intake motor configured");
         agitator = hardwareMap.get(DcMotor.class, "agitator");
         agitator.setPower(0);
@@ -322,7 +326,12 @@ public abstract class PollenShooterOpMode extends OpMode {
             // 3. ACT: stop the launcher and agitator before commanding parking drive.
             if (out.zeroOdometry && localizer != null) localizer.setPose(Pose.zero());
             if (shooterAvailable) {
-                launcher.setVelocity(out.launcherVelocity);
+                // v69: when shooting is done, brake the flywheel while the robot parks.
+                PollenHiveHardware.driveLauncher(launcher, out.launcherVelocity,
+                        flywheelBrake.autoPower(now, out.launcherVelocity, launcherMeasured));
+                String braked = flywheelBrake.note();
+                if (braked != null) RobotLog.ii(PollenAutoLog.TAG, "FLYWHEEL %s", braked);
+                if (drainer != null) drainer.setPosition(PollenTeleOpTuning.autoDrainer(out.launcherVelocity > 0)); // v63
                 agitator.setPower(agitatorPower);
             }
             if (intake != null) intake.setPower(intakePower);

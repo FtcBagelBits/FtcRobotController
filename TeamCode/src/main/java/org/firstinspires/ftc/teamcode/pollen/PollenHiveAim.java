@@ -26,7 +26,10 @@ import java.util.Locale;
  * wherever the camera is mounted, because a clockwise turn moves every direction to its right.
  */
 public final class PollenHiveAim {
-    public enum Source { CAMERA, ODOMETRY }
+    /** CAMERA: the Limelight sees our cell now. ODOMETRY: calibration mode, Pinpoint zeroed at the
+     * primary start. ANCHOR (v55): the camera cannot see the cell, but saw it earlier in this run,
+     * so the Pinpoint knows where it is (PollenHiveAnchor); camera frames still nudge the turn. */
+    public enum Source { CAMERA, ODOMETRY, ANCHOR }
 
     /** Done when within TOLERANCE_DEG and turning slower than SETTLED_DEG_S for SETTLE_S. */
     public static final double TOLERANCE_DEG = .4, SETTLED_DEG_S = 8, SETTLE_S = .15;
@@ -120,6 +123,7 @@ public final class PollenHiveAim {
     private int[] cells = IsHiveReadyForShot.ALL_CELLS.clone();
     public void setCells(int[] cells) { this.cells = cells == null || cells.length == 0 ? IsHiveReadyForShot.ALL_CELLS.clone() : cells.clone(); }
     public double targetLeftIn() { return targetLeftIn; }
+    public int[] cells() { return cells.clone(); }
 
     public static final class Output {
         public double turn;
@@ -134,10 +138,29 @@ public final class PollenHiveAim {
     private double target, startHeading, began, push, settledSince = Double.NaN, firstBearing, odoTarget, lastStamp = Double.NaN;
     private int updates, count;
     private String last = "Circle = aim at the hive";
+    /** How the last aim ended ("done", "turn_timeout") and how far off it ended, degrees. */
+    private String finishReason = "";
+    private double finishOffDeg = Double.NaN;
 
     public boolean active() { return running; }
     public String lastResult() { return last; }
     public int count() { return count; }
+    public String finishReason() { return finishReason; }
+    public double finishOffDeg() { return finishOffDeg; }
+
+    /** Odometry aim from what the camera saw earlier (Source.ANCHOR): turn to this route heading.
+     * detail goes into the AIM_START row. */
+    public String startAnchor(double now, double h, double targetHeadingRad, String detail) {
+        if (!Double.isFinite(h) || !Double.isFinite(targetHeadingRad)) {
+            last = "NO AIM: no Pinpoint heading";
+            return "AIM_REFUSED source=ANCHOR reason=no_heading " + detail;
+        }
+        source = Source.ANCHOR; count++; updates = 0; began = now; startHeading = h; running = true;
+        push = KS; settledSince = Double.NaN; lastStamp = Double.NaN; firstBearing = Double.NaN;
+        odoTarget = Double.NaN; target = targetHeadingRad;
+        return String.format(Locale.US, "AIM_START n=%d source=ANCHOR target_deg=%.2f turn_right_deg=%.2f heading_deg=%.2f target_left_in=%.1f ",
+                count, Math.toDegrees(target), Math.toDegrees(PollenOdometryDrive.wrap(h - target)), Math.toDegrees(h), targetLeftIn) + detail;
+    }
 
     /**
      * Circle pressed. h = route heading (radians); x/y = route position (inches) or NaN;
@@ -188,7 +211,7 @@ public final class PollenHiveAim {
         if (!running) { o.screen = last; return o; }
         double rateDeg = Double.isFinite(rate) ? Math.toDegrees(rate) : 0;
         // Camera: a NEW frame while turning slowly nudges the target toward what it now sees.
-        if (source == Source.CAMERA && frame != null && frameAgeS <= MAX_FRAME_AGE_S && frame.stamp != lastStamp
+        if (source != Source.ODOMETRY && frame != null && frameAgeS <= MAX_FRAME_AGE_S && frame.stamp != lastStamp
                 && Math.abs(rateDeg) <= UPDATE_MAX_DEG_S) {
             lastStamp = frame.stamp;
             Bearing b = bearing(frame, mount, targetLeftIn, cells);
@@ -220,6 +243,8 @@ public final class PollenHiveAim {
                           IsHiveReadyForShot.Mount mount, String why) {
         running = false;
         o.turn = 0; o.active = false;
+        finishReason = why;
+        finishOffDeg = Math.toDegrees(PollenOdometryDrive.wrap(h - target));
         Bearing after = frameAgeS <= MAX_FRAME_AGE_S ? bearing(frame, mount, targetLeftIn, cells) : null;
         double turned = -Math.toDegrees(PollenOdometryDrive.wrap(h - startHeading));
         double odoAfter = Double.isFinite(odoTarget) ? Math.toDegrees(PollenOdometryDrive.wrap(h - odoTarget)) : Double.NaN;

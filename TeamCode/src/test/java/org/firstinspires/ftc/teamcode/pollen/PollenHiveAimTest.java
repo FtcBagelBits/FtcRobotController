@@ -115,14 +115,14 @@ public final class PollenHiveAimTest {
         check(ev.get(0).contains(String.format(java.util.Locale.US, "odo_target_deg=%.2f", PollenFieldGeometry.aimDegrees(8, 8))),
                 "Odometry target recorded: " + ev.get(0));
 
-        // Aim 2 in right of the middle (the default): the middle ends up 2 in left, about 2.9 deg at 40 in.
+        // Aim 2 in left of the middle (the default, v72): the middle ends up 2 in right, about 2.9 deg at 40 in.
         ev.clear();
         h = run(PollenHiveAim.Source.CAMERA, 0, Math.toRadians(-12), .12, Double.NaN, Double.NaN, false, ev, PollenConfig.AIM_TARGET_LEFT_IN);
         double middle = Math.toDegrees(PollenOdometryDrive.wrap(h - Math.toRadians(-12)));
-        check(Math.abs(middle + Math.toDegrees(Math.atan2(2, 40))) <= PollenHiveAim.TOLERANCE_DEG + .1,
-                "Default aims 2 in right of the cell's middle: " + middle);
-        check(ev.get(0).contains("target_left_in=-2.0"), "Offset recorded: " + ev.get(0));
-        check(PollenConfig.AIM_TARGET_LEFT_IN == -2 && new PollenHiveAim().targetLeftIn() == -2, "Default target is 2 in right");
+        check(Math.abs(middle - Math.toDegrees(Math.atan2(2, 40))) <= PollenHiveAim.TOLERANCE_DEG + .1,
+                "Default aims 2 in left of the cell's middle: " + middle);
+        check(ev.get(0).contains("target_left_in=2.0"), "Offset recorded: " + ev.get(0));
+        check(PollenConfig.AIM_TARGET_LEFT_IN == 2 && new PollenHiveAim().targetLeftIn() == 2, "Default target is 2 in left");
         {   // v43: aims put the LAUNCHER's line (2.74 in left of the robot's center) through the target.
             double t = Math.toRadians(PollenFieldGeometry.aimDegrees(8, 8, -2)), L = PollenFieldGeometry.LAUNCHER_LEFT_OF_CENTER_INCHES;
             double cf = PollenFieldGeometry.hiveOpeningForwardInches() - (8 - L * Math.sin(t));

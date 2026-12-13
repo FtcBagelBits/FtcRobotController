@@ -47,7 +47,9 @@ can also call `bash /absolute/path/to/FtcRobotController/tools/ftc.sh ...` from 
 | --- | --- | --- |
 | Inspect setup | `bash tools/ftc.sh doctor` | Checkout/branch/status, Java, SDK discovery, ADB path/version, device list; nonzero for missing prerequisites |
 | Reconnect | `bash tools/ftc.sh connect` | Check the target, attempt connection, restart ADB once if necessary, retry and verify |
-| Computer tests | `bash tools/ftc.sh test` | Existing Java/Python suite plus desktop-tool regression tests; no robot |
+| Computer tests | `bash tools/ftc.sh test` | Existing Java/Python suite plus desktop-tool regression tests, and SDK-touching helpers against the stand-ins in `TeamCode/src/test/standins`; no robot |
+| Hive auto plan | `bash tools/ftc.sh routes [MODE] [TIP_S]` | For each hive auto (or one MODE: `primary-angled`, `secondary-angled`, `primary`, `secondary`, `primary-fast`, `primary-garden-angled`, `primary-side-flower`): the collection trip out and back with where the turnarounds land, the time budgets, and a simulated run with our cell UP from TIP_S seconds. Uses default INIT rows and a simulated 10 Hz camera. Reports commanded second feed time, which can be shorter than requested |
+| Compare first tip times | `bash tools/ftc.sh routes secondary-angled sweep` | Substitute any mode above. Append working and idle park arrival times, e.g. `28 26`, to override both in the model only. One tip flips Primary DOWN and Secondary UP. Shows simulated feed commands, pickup motion, return feed duration and park completion. See [match strategy](POLLEN_MATCH_STRATEGY.md). |
 | Android unit tests and build | `bash tools/ftc.sh gradle :TeamCode:testDebugUnitTest :TeamCode:assembleDebug` | Gradle uses an explicit full JDK; no robot |
 | Build | `bash tools/ftc.sh build` | Fresh debug APK; no install |
 | Deploy | `bash tools/ftc.sh deploy` | Build, then connect and install only on the selected hub |
@@ -56,6 +58,7 @@ can also call `bash /absolute/path/to/FtcRobotController/tools/ftc.sh ...` from 
 | Hub storage | `bash tools/ftc.sh storage` | Read-only: free space and each recording folder against its budget |
 | Free hub storage | `bash tools/ftc.sh prune FOLDER` then `... prune FOLDER --delete` | Lists, then removes from the hub only recordings whose checksum matches the copy in a downloaded FOLDER. Settings stay. See [recordings and storage](POLLEN_LOGGING.md) |
 | Rehearsals to waypoints | `python3 tools/teleop-rehearsal.py FOLDER --out FOLDER/rehearsals` | Draft autonomous waypoints from the Circle/Triangle marks in TeleOp recordings; `logs` already runs it |
+| Shot chart | `python3 tools/shot-chart.py FOLDER_ZIP_OR_runs --out FOLDER/shots` | Balls scored per TeleOp shot (D-pad marks) by distance band, `shots.csv` and `shot-chart.svg` (distance vs flywheel speed with the Circle line); `logs` already runs it |
 | Inspect hub model | `bash tools/ftc.sh adb shell getprop ro.product.model` | Explicitly targeted ADB call; no reconnect |
 | Stop a stuck Gradle daemon | `bash tools/ftc.sh gradle --stop` | Stops project Gradle daemons using the selected JDK |
 | Apply a later mail patch | `bash tools/ftc.sh patch "$HOME/Downloads/change.patch"` | Clean-tree/branch checks, backup branch, `git am`; no tests or push |
@@ -124,7 +127,7 @@ FTC_OFFLINE=1 bash tools/ftc.sh deploy
 
 Offline mode works only after the Gradle distribution and dependencies have been cached.
 Installation restarts the RC app. The operator controls INIT/START and checks the Build line on the
-Driver Hub against the expected build (`pollen-hive-v10` since TeleOp recording was added). Source Git
+Driver Hub against the expected build (`pollen-hive-v75` on meet_3_mods). Source Git
 HEAD is not proof of what is installed. Signing errors are reported; nothing is uninstalled.
 
 ### Save and analyze data

@@ -25,6 +25,8 @@ public abstract class PollenHiveOpMode extends OpMode {
     /** Beta Primary Shooter - Angled Left / Beta Secondary Shooter - Angled: both volleys from an
      * angled spot (own saved files, primary-angled and secondary-angled). */
     protected boolean angled() { return false; }
+    /** v74 beta primaries: a different pickup, everything else as the angled primary. */
+    protected PollenHiveRoute.Pickup pickup() { return PollenHiveRoute.Pickup.STANDARD; }
     protected PollenHiveAuto.Run run() { return PollenHiveAuto.Run.MATCH; }
     /** Match 2 (v39): every hive mode, calibration included, always runs LIVE. The Execution row is
      * no longer on the INIT menu (PollenHiveRoute.menuOrder); DRY/DRIVE stay in the controller code. */
@@ -55,13 +57,24 @@ public abstract class PollenHiveOpMode extends OpMode {
     private PollenHiveAuto auto;
     private PollenHiveAuto.Output last;
     private String fault, logged = "";
+    // v62 match autos: keep going through a moved robot, a sensor gap or a hardware error.
+    private final PollenPoseGuard poseGuard = new PollenPoseGuard();
+    private final PollenGyroDrift gyroDrift = new PollenGyroDrift();
+    private final PollenFlywheelBrake flywheelBrake = new PollenFlywheelBrake(); // v69
+    private final PollenJamClear jamClear = new PollenJamClear();
+    private boolean autoStarted, wasReady = true;
+    private int errorsInRow, reanchors;
+    private String lastError = "", zeroLine = "";
+    private double[] initMark = {0, 0, 0};
+    private double initMarkAt;
     private int row;
     private boolean up, down, left, right, lb, rb, square, triangle, circle;
     /** Alliance last written to alliance.properties by this OpMode (0 = not yet). */
     private int savedAlliance;
     private double displayAt = -1, hiveLogAt = -1, hiveLogStamp = Double.NaN;
 
-    private String fileName() { return fast() ? "primary-fast" : angled() ? (secondary() ? "secondary-angled" : "primary-angled") : hero() ? "primary-hero" : secondary() ? PollenHiveStore.SECONDARY : PollenHiveStore.PRIMARY; }
+    private String fileName() { return pickup() == PollenHiveRoute.Pickup.ANGLED_GARDEN ? "primary-garden-angled"
+            : pickup() == PollenHiveRoute.Pickup.SIDE_FLOWER ? "primary-side-flower" : fast() ? "primary-fast" : angled() ? (secondary() ? "secondary-angled" : "primary-angled") : hero() ? "primary-hero" : secondary() ? PollenHiveStore.SECONDARY : PollenHiveStore.PRIMARY; }
     /** Screen order of the route rows (PollenHiveRoute.menuOrder): checks first, Execution hidden in matches. */
     private int[] order;
     private int routeRows() { return order.length; }
@@ -83,9 +96,10 @@ public abstract class PollenHiveOpMode extends OpMode {
 
     @Override public final void init() {
         PollenDrainerHold.holdUp(hardwareMap);
-        settings = new PollenHiveRoute(secondary(), makeRoom(), fast(), angled());
+        settings = new PollenHiveRoute(secondary(), makeRoom(), fast(), angled(), pickup());
         cameraSettings = new PollenHiveSettings.Values(PollenHiveSettings.CAMERA, false);
-        loadMessage = "Auto: " + PollenHiveStore.load(fileName(), settings.values)
+        loadMessage = "Auto: " + (pickup() == PollenHiveRoute.Pickup.STANDARD ? PollenHiveStore.load(fileName(), settings.values)
+                        : PollenHiveStore.load(fileName(), "primary-angled", settings.values))
                 + ". Camera: " + PollenHiveStore.load(PollenHiveStore.CAMERA, cameraSettings) + ".";
         settings.v[0] = defaultExecution();
         order = settings.menuOrder(run());
@@ -99,7 +113,7 @@ public abstract class PollenHiveOpMode extends OpMode {
         try { PollenRunLog.Storage storage = PollenHiveStore.storage(); storageLine = storage.line(); storageWarning = storage.warning(); }
         catch (Exception ex) { storageLine = "unknown (" + ex + ")"; }
         try {
-            drainer = matchCollection() && secondary() ? hardwareMap.tryGet(Servo.class, PollenDrainerHold.SERVO_NAME) : null;
+            drainer = hardwareMap.tryGet(Servo.class, PollenDrainerHold.SERVO_NAME);
             for (int i = 0; i < 4; i++) {
                 drive[i] = hardwareMap.get(DcMotor.class, PollenConfig.DRIVE_NAMES[i]); drive[i].setPower(0);
                 drive[i].setDirection(PollenConfig.DRIVE_REVERSED[i] ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
@@ -109,7 +123,8 @@ public abstract class PollenHiveOpMode extends OpMode {
             launcher = hardwareMap.get(DcMotorEx.class, "pollenLauncher"); launcher.setPower(0);
             launcher.setDirection(DcMotorSimple.Direction.REVERSE);
             launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
+            launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(
+                    PollenLauncherPidf.P, PollenLauncherPidf.I, PollenLauncherPidf.D, PollenLauncherPidf.F));
             intake = hardwareMap.get(DcMotor.class, "intake"); intake.setPower(0);
             intake.setDirection(DcMotorSimple.Direction.FORWARD);
             agitator = hardwareMap.get(DcMotor.class, "agitator"); agitator.setPower(0);
@@ -129,11 +144,17 @@ public abstract class PollenHiveOpMode extends OpMode {
 
     @Override public final void init_loop() {
         menu();
-        try { if (localizer != null) localizer.update(); } catch (Exception ex) { fault = ex.toString(); }
+        try { if (localizer != null) { localizer.update(); zeroAgainIfMoved(); } }
+        catch (Exception ex) { if (matchCollection()) zeroLine = "Pinpoint read failed: " + ex; else fault = ex.toString(); }
         try { if (camera != null && camera.pipeline() != (int) cameraSettings.get("pipeline")) camera.setPipeline((int) cameraSettings.get("pipeline")); }
         catch (Exception ex) { cameraProblem = ex.toString(); }
         String validation = "READY";
-        try { validateForStart(); } catch (Exception ex) { validation = "BLOCKED: " + ex.getMessage(); }
+        try { validateForStart(); }
+        catch (Exception ex) {
+            validation = !matchCollection() ? "BLOCKED: " + ex.getMessage()
+                    : settings.needsMatchAlliance() ? "CHOOSE ALLIANCE: LEFT = RED, RIGHT = BLUE (without it START lets the camera pick our cell)"
+                    : "FIX THIS: " + ex.getMessage() + " (START would use the default settings)";
+        }
         IsHiveReadyForShot.Mount mount = IsHiveReadyForShot.Mount.from(cameraSettings);
         int changed = settings.values.changedCount() + cameraSettings.changedCount();
         int unsaved = settings.values.unsavedCount() + cameraSettings.unsavedCount();
@@ -141,7 +162,7 @@ public abstract class PollenHiveOpMode extends OpMode {
         telemetry.addData("Status", fault == null ? validation : fault);
         for (int r = Math.max(0, Math.min(row - 3, rows() - 7)); r <= Math.min(rows() - 1, Math.max(row + 3, 6)); r++)
             telemetry.addLine((r == row ? "> " : "   ") + (r + 1) + "/" + rows() + "  "
-                    + (r == routeRows() ? "[camera] " : matchCollection() && r == firstCollectionRow() ? secondary() ? "[flower] " : "[garden] " : "")
+                    + (r == routeRows() ? "[camera] " : matchCollection() && r == firstCollectionRow() ? settings.flower ? "[flower] " : "[garden] " : "")
                     + (matchSetup() && r == 0 ? "Alliance: " + allianceLine() : table(r).line(index(r))));
         telemetry.addLine("D-pad row/value, LB/RB jump 5. Triangle: row to default. Circle: ROUTE defaults (keeps execution/camera). Square: save.");
         telemetry.addLine(message.isEmpty() ? loadMessage : message);
@@ -153,7 +174,9 @@ public abstract class PollenHiveOpMode extends OpMode {
                 : makeRoom() ? "SECONDARY OUT OF THE WAY: wait for UP, shoot, wait in corner, park at deadline"
                 : angled() ? String.format(Locale.US, secondary()
                         ? "SECONDARY ANGLED: drive to %.1f in away / %.1f in left, turn %.1f deg, wait for UP, shoot, flower, return there, shoot, park"
-                        : "PRIMARY ANGLED: drive to %.1f in away / %.1f in left, turn %.1f deg, shoot, garden, return there, shoot, park",
+                        : "PRIMARY ANGLED: drive to %.1f in away / %.1f in left, turn %.1f deg, shoot, "
+                                + (pickup() == PollenHiveRoute.Pickup.SIDE_FLOWER ? "SIDE FLOWER" : pickup() == PollenHiveRoute.Pickup.ANGLED_GARDEN ? "garden AT AN ANGLE" : "garden")
+                                + ", return there, shoot, park",
                         settings.values.get("shotAwayIn"), settings.values.get("shotLeftIn"),
                         Math.toDegrees(settings.shotHeading()))
                 : secondary() ? (settings.flowerDrainOff()
@@ -163,7 +186,7 @@ public abstract class PollenHiveOpMode extends OpMode {
         telemetry.addData("SETTINGS", changed == 0 ? "all defaults" : "*** " + changed + " CHANGED FROM DEFAULT: "
                 + join(settings.values.changedSummary(), cameraSettings.changedSummary()) + " ***");
         if (unsaved > 0) telemetry.addData("UNSAVED", unsaved + " edit(s): Square saves, Circle = route defaults");
-        telemetry.addData("Hive cell behind robot", hiveView(mount));
+        telemetry.addData("Hive cell camera sees", hiveView(mount));
         telemetry.addData("Camera calibration", mount.problem().isEmpty() ? String.format(Locale.US,
                 "tilt %.1f deg, lens %.2f in", mount.tiltUpDeg, mount.lensHeightIn) : "NOT CALIBRATED - hive-gated feed disabled");
         if (makeRoom()) {
@@ -171,20 +194,68 @@ public abstract class PollenHiveOpMode extends OpMode {
             PollenHiveRoute.Node c = corner[corner.length - 1];
             telemetry.addData("Estimated to corner / corner to park s", "%.1f / %.1f",
                     PollenHiveRoute.planned(corner), PollenHiveRoute.planned(settings.cornerPark(), c.x, c.y));
-        } else if (matchCollection()) telemetry.addData("Estimated collection trip / park s", "%.1f / %.1f",
-                settings.collectionEstimate(), settings.collectionParkSeconds());
+        } else if (matchCollection()) {
+            telemetry.addData("Park by working / idle (s from START)", settings.parkEnabled()
+                    ? String.format(Locale.US,"%.1f / %.1f (drive %.2f s)", settings.activeParkAt(),
+                            settings.idleParkAt(),settings.collectionParkSeconds()) : "OFF");
+            telemetry.addData("Estimated collection trip s", "%.1f",settings.collectionEstimate());
+        }
         else telemetry.addData("Estimated garden / park s", "%.1f / %.1f",
                 PollenHiveRoute.planned(settings.garden()), PollenHiveRoute.planned(settings.park()));
         telemetry.addData("Odometry", PollenOdometryHardware.status(pinpoint));
         if (localizer != null) PollenOdometryHardware.showPose(telemetry, localizer.pose());
+        if (!zeroLine.isEmpty()) telemetry.addData("Start position", zeroLine);
         telemetry.addData("Hub storage", storageLine);
         if (!storageWarning.isEmpty()) telemetry.addData("STORAGE WARNING", storageWarning);
         telemetry.update();
     }
 
+    /** v62: the robot was moved after INIT (or its gyro drifts because it was moved DURING INIT).
+     * Once it has been still for a second, calibrate and zero again. */
+    private void zeroAgainIfMoved() {
+        Pose p = localizer.pose();
+        double now = clock.seconds();
+        if (gyroDrift.update(now, p.heading()) && "READY".equals(PollenOdometryHardware.status(pinpoint))) {
+            zeroNow("gyro was drifting: calibrated again, keep the robot still");
+            return;
+        }
+        if (Math.hypot(p.x() - initMark[0], p.y() - initMark[1]) > .2
+                || Math.abs(PollenOdometryDrive.wrap(p.heading() - initMark[2])) > Math.toRadians(1)) {
+            initMark = new double[]{p.x(), p.y(), p.heading()}; initMarkAt = now;
+        }
+        boolean away = Math.hypot(p.x(), p.y()) > .5 || Math.abs(PollenOdometryDrive.wrap(p.heading())) > Math.toRadians(2);
+        if (!away) return;
+        zeroLine = "MOVED since INIT: hold it still and it zeroes itself";
+        if (now - initMarkAt < 1 || !"READY".equals(PollenOdometryHardware.status(pinpoint))) return;
+        zeroNow("zeroed again after the robot was moved");
+    }
+    private void zeroNow(String why) {
+        localizer = PollenOdometryHardware.openZeroed(hardwareMap, pinpoint);
+        initMark = new double[3]; initMarkAt = clock.seconds(); gyroDrift.reset();
+        zeroLine = why;
+    }
+
+    /** v62, match autos: a setup mistake must not cost the whole autonomous. Fix it and log it. */
+    private void fixForStart() {
+        if (settings.needsMatchAlliance()) {
+            settings.detectMatchAlliance();
+            record("WARNING no alliance chosen: the camera picks our cell; TeleOp Circle keeps the last saved alliance");
+        }
+        if (settings.flower && drainer == null) {
+            settings.values.v[settings.values.index("matchFlowerCleanup")] = 0;
+            record("WARNING no drainer servo: shoot and park, no flower trip");
+        }
+        try { validateForStart(); }
+        catch (IllegalArgumentException ex) {
+            record("WARNING settings refused (" + ex.getMessage() + "): using the default settings");
+            settings.values.resetExceptExecution();
+            if (settings.flower && drainer == null) settings.values.v[settings.values.index("matchFlowerCleanup")] = 0;
+        }
+    }
+
     private void validateForStart() {
         settings.validateForStart(matchCollection());
-        if (matchCollection() && secondary() && settings.v[0] == 2 && drainer == null)
+        if (matchCollection() && settings.flower && settings.v[0] == 2 && drainer == null && !settings.flowerDrainOff())
             throw new IllegalStateException("LIVE flower drain requires servo " + PollenDrainerHold.SERVO_NAME);
     }
 
@@ -273,12 +344,14 @@ public abstract class PollenHiveOpMode extends OpMode {
                     "camera_status","tags_id_xyz_m_height_in","battery_v","launcher_current_a",
                     "frontLeft","frontRight","backLeft","backRight","pollenLauncher","intake","agitator","drainer_down");
         } catch(Exception ex) { reportError=ex.toString(); }
+        if (fault == null && matchCollection()) fixForStart();
         record("START build="+PollenConfig.BUILD+" opmode="+getClass().getSimpleName()+" wall_ms="+System.currentTimeMillis()
                 +" run="+run()+" secondary="+secondary()+" makeRoom="+makeRoom()+" settings="+settings+" camera="+cameraSettings.overrides()
                 +" unsaved_route="+settings.values.unsavedCount()+" unsaved_camera="+cameraSettings.unsavedCount());
         // Every camera value in effect (the line above has only the rows that differ from the defaults).
         StringBuilder cameraValues=new StringBuilder();
         for(int i=0;i<cameraSettings.v.length;i++) cameraValues.append(i==0?"":", ").append(cameraSettings.rows[i].key).append('=').append(cameraSettings.v[i]);
+        record("FACING "+PollenFacing.logName()+" collect_heading_deg="+Math.toDegrees(settings.collectHeading()));
         record("CAMERA_VALUES "+cameraValues+" camera_open="+(camera==null?"false ("+cameraProblem+")":"true"));
         record("HUB installed="+PollenHiveStore.installed()+" trace="+(trace==null?"NONE ("+reportError+")":trace.fileName)+" storage=["+storageLine+"]");
         DcMotor[] mapped=motors();
@@ -286,42 +359,88 @@ public abstract class PollenHiveOpMode extends OpMode {
         if (fault != null) { zero(); record("FAULT at START "+fault); traceSample(0,"FAULT",true); return; }
         try {
             validateForStart();
+            if (matchCollection()) readPose(); // becomes zero; loop() waits for it if it is not ready yet
+            else {
             localizer.update();
             String odometryStatus = PollenOdometryHardware.status(pinpoint);
             if (!"READY".equals(odometryStatus)) throw new IllegalStateException("Pinpoint at START: " + odometryStatus);
             Pose p = localizer.pose();
+            poseGuard.update(new double[]{p.x(), p.y(), p.heading()}, true);
             if (!Double.isFinite(p.x()) || !Double.isFinite(p.y()) || !Double.isFinite(p.heading()))
                 throw new IllegalStateException("Pinpoint returned an invalid pose at START");
             if (Math.hypot(p.x(), p.y()) > .5 || Math.abs(PollenOdometryDrive.wrap(p.heading())) > Math.toRadians(2))
                 throw new IllegalStateException("Pinpoint is away from the INIT zero. Stop and INIT with the robot in place.");
             record(String.format(Locale.US, "PINPOINT START raw_in=%.2f,%.2f raw_heading_deg=%.2f",
                     p.x(), p.y(), Math.toDegrees(p.heading())));
+            }
             IsHiveReadyForShot.Mount mount = IsHiveReadyForShot.Mount.from(cameraSettings);
             hive = new IsHiveReadyForShot(mount, IsHiveReadyForShot.allowedCells(secondary(), settings.side()));
             auto = new PollenHiveAuto(settings, hive, run());
             savedAlliance = 0; rememberAlliance(); // START always refreshes the time, so the newest run wins
-            if (drainer != null) drainerDownPosition = settings.collectionSettings().get("down");
+            if (matchCollection() && settings.flower) drainerDownPosition = settings.collectionSettings().get("down");
             RobotLog.ii("PollenHive", "START build=%s secondary=%s camera=%s changed=[%s] settings=%s | camera %s",
                     PollenConfig.BUILD, secondary(), camera == null ? cameraProblem : "open",
                     join(settings.values.changedSummary(), cameraSettings.changedSummary()), settings,
                     cameraSettings.overrides());
-            double now = clock.seconds();
-            auto.start(now, matchCollection() ? 0 : now);
+            if (poseGuard.started()) beginAuto();
         } catch (Exception ex) { fault = ex.toString(); zero(); record("FAULT at START "+fault); traceSample(clock.seconds(),"FAULT",true); }
     }
 
+    /** v70: the INIT rows' P and F. If the hub refuses them, the defaults from INIT stay in use. */
+    private void sendLauncherGains() {
+        try {
+            launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(
+                    settings.launcherP(), PollenLauncherPidf.I, PollenLauncherPidf.D, settings.launcherF()));
+            record(String.format(Locale.US, "LAUNCHER gains p=%.1f f=%.2f", settings.launcherP(), settings.launcherF()));
+        } catch (RuntimeException ex) { record("WARNING launcher gains not sent, using the defaults: " + ex); }
+    }
+    private void beginAuto() {
+        sendLauncherGains();
+        double now = clock.seconds();
+        auto.start(now, matchCollection() ? 0 : now);
+        autoStarted = true;
+        if (matchCollection()) record(String.format(Locale.US, "ZERO at START raw_in=%.2f,%.2f raw_heading_deg=%.2f%s",
+                rawPose[0], rawPose[1], Math.toDegrees(rawPose[2]), Math.hypot(rawPose[0], rawPose[1]) > .5
+                        || Math.abs(PollenOdometryDrive.wrap(rawPose[2])) > Math.toRadians(2) ? " WARNING moved since INIT" : ""));
+    }
+    /** Reads the Pinpoint. In a match auto a failed read means "no position now", never the end. */
+    private double[] readPose() {
+        boolean ready = false;
+        double[] raw = null;
+        try {
+            localizer.update(); Pose p = localizer.pose();
+            raw = new double[]{p.x(), p.y(), p.heading()};
+            ready = "READY".equals(PollenOdometryHardware.status(pinpoint));
+            rawPose = raw;
+        } catch (RuntimeException ex) { if (!matchCollection()) throw ex; note("Pinpoint read failed: " + ex); }
+        double[] p = poseGuard.update(raw, ready);
+        if (poseGuard.ready() != wasReady) { wasReady = poseGuard.ready(); record(wasReady ? "PINPOINT back" : "WARNING PINPOINT not ready: " + PollenOdometryHardware.status(pinpoint)); }
+        if (poseGuard.reanchors() != reanchors) { reanchors = poseGuard.reanchors(); record("WARNING Pinpoint restarted: going on from the last position, which may be a few inches off"); }
+        return p;
+    }
+    /** Log an error once, not every loop. */
+    private void note(String text) {
+        if (!text.equals(lastError)) { lastError = text; record("WARNING " + text); RobotLog.ee("PollenHive", text); }
+    }
     @Override public final void loop() {
         double now = clock.seconds();
         try {
             if (fault != null || auto == null) { zero(); telemetry.addData("BLOCKED", fault); telemetry.update(); return; }
-            localizer.update(); Pose p = localizer.pose(); rawPose=new double[]{p.x(),p.y(),p.heading()};
-            double[] pose = PollenFacing.routePose(p.x(), p.y(), p.heading()); lastPose=pose;
-            boolean ready = "READY".equals(PollenOdometryHardware.status(pinpoint));
+            double[] p = readPose();
+            if (!autoStarted) {
+                if (!poseGuard.started()) {
+                    zero(); telemetry.addData("WAITING", "Pinpoint " + PollenOdometryHardware.status(pinpoint)); telemetry.update();
+                    return;
+                }
+                beginAuto(); now = clock.seconds();
+            }
+            double[] pose = PollenFacing.routePose(p[0], p[1], p[2]); lastPose=pose;
+            boolean ready = poseGuard.ready();
             boolean checkingHive = auto.checksHive();
             IsHiveReadyForShot.Frame frame = camera != null && checkingHive ? camera.read() : null;
             recentFrame=frame;
             // DRY predicts feed gating with a virtual flywheel; real motors stay zero.
-            double velocity = settings.v[0] == 0 ? (last == null ? 0 : last.launcher) : launcher.getVelocity();
+            double velocity = settings.v[0] == 0 ? (last == null ? 0 : last.launcher) : matchCollection() ? PollenHiveHardware.velocity(launcher) : launcher.getVelocity();
             decisionVelocity=velocity;
             last = auto.tick(now, frame, pose[0], pose[1], pose[2], velocity, ready);
             if (settings.v[0] == 0) zero(); else {
@@ -329,9 +448,15 @@ public abstract class PollenHiveOpMode extends OpMode {
                 appliedLauncher=settings.v[0] == 2 && run()!=PollenHiveAuto.Run.GARDEN_RETURN ? last.launcher : 0;
                 appliedIntake=settings.v[0] == 2 ? last.intake : 0;
                 appliedAgitator=settings.v[0] == 2 && run()!=PollenHiveAuto.Run.GARDEN_RETURN ? last.agitator : 0;
-                launcher.setVelocity(appliedLauncher); intake.setPower(appliedIntake); agitator.setPower(appliedAgitator);
+                if (matchCollection()) clearJam(now);
+                // v69: when shooting is done, brake the flywheel; the next volley cancels it at once.
+                PollenHiveHardware.driveLauncher(launcher, appliedLauncher, run() == PollenHiveAuto.Run.MATCH
+                        ? flywheelBrake.autoPower(now, appliedLauncher, velocity) : flywheelBrake.power(now, appliedLauncher, velocity));
+                String braked = flywheelBrake.note();
+                if (braked != null) record("FLYWHEEL " + braked);
+                intake.setPower(appliedIntake); agitator.setPower(appliedAgitator);
                 if (drainer != null) drainer.setPosition(settings.v[0] == 2 && last.drainerDown
-                        ? drainerDownPosition : PollenTeleOpTuning.DEFAULT_DRAINER_UP);
+                        ? drainerDownPosition : PollenTeleOpTuning.autoDrainer(last.drainerShoot && appliedLauncher > 0));
                 for (int i = 0; i < 4; i++) { appliedWheels[i]=run()==PollenHiveAuto.Run.SHOT_ONLY?0:wheels[i]; drive[i].setPower(appliedWheels[i]); }
             }
             String event = last.phase + " / " + hive.state(now) + " / feed=" + last.feed;
@@ -352,6 +477,7 @@ public abstract class PollenHiveOpMode extends OpMode {
                         now, stamp, hive.cluster(), hive.lastTagCount, hive.lastHeightIn, hive.lastSidewaysIn, hive.state(now),
                         last.feed, velocity, hive.reason, pose[0], pose[1], Math.toDegrees(pose[2]));
             }
+            errorsInRow = 0;
             if (now - displayAt >= .25) {
                 displayAt = now;
                 telemetry.addData("Run", run());
@@ -367,7 +493,27 @@ public abstract class PollenHiveOpMode extends OpMode {
                 telemetry.addData("Pose fwd / left / heading", "%.1f cm / %.1f cm / %.1f deg", pose[0] * 2.54, pose[1] * 2.54, Math.toDegrees(pose[2]));
                 telemetry.addData("Time", now); telemetry.addData("Launcher measured", launcher.getVelocity()); telemetry.update();
             }
-        } catch (Exception ex) { fault = ex.toString(); if (auto != null) last=auto.stop(fault); zero(); record("FAULT "+fault); traceSample(now,"FAULT",true); }
+        } catch (Exception ex) {
+            if (matchCollection()) { recoverFrom(ex, now); return; }
+            fault = ex.toString(); if (auto != null) last=auto.stop(fault); zero(); record("FAULT "+fault); traceSample(now,"FAULT",true); }
+    }
+    /** v62: one bad hardware call must not end a match auto. Stop the motors for this loop and go on;
+     * if the same step keeps failing, give it up and park. */
+    private void recoverFrom(Exception ex, double now) {
+        zero(); note("loop error: " + ex);
+        if (++errorsInRow < 5 || !autoStarted) return;
+        errorsInRow = 0;
+        try { auto.parkNow(now, "Repeated errors: " + ex, lastPose[0], lastPose[1], lastPose[2]); }
+        catch (RuntimeException again) { note("park after errors failed: " + again); }
+    }
+    private void clearJam(double now) {
+        jamClear.update(now, appliedAgitator, speedOf(agitator, appliedAgitator), appliedIntake, speedOf(intake, appliedIntake));
+        appliedAgitator = jamClear.agitator; appliedIntake = jamClear.intake;
+        String jam = jamClear.note();
+        if (jam != null) record("WARNING " + jam);
+    }
+    private static double speedOf(DcMotor motor, double power) {
+        return power > 0 && motor instanceof DcMotorEx ? PollenHiveHardware.velocity((DcMotorEx) motor) : 0;
     }
     /** At most 10 Hz plus state/feed transitions, including travel, collection and DONE until driver STOP. */
     private void traceSample(double now, String kind, boolean force) {

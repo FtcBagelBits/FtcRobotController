@@ -15,15 +15,22 @@ public final class PollenHiveDiagnosticsTest {
             PollenHiveAuto a=auto(new PollenHiveRoute(false));
             a.tick(.02,null,0,0,0,0,true);
             PollenHiveAuto.Output o=a.tick(.04,null,pose[0],pose[1],pose[2],1180,true);
-            check(o.finished&&o.reason.contains("Unexpected motion"),"Unexpected chassis motion stops, not parks");
+            // v62: a bumped match auto goes on (PollenHiveRecoveryTest checks that it still parks).
+            check(!o.finished&&o.decision.contains("evaluated=FIRST"),"Bumped at the start: carry on");
+            check(!a.tick(.06,null,pose[0],pose[1],pose[2],1180,true).finished,"and it stays running");
+            // A bench practice run still stops, so the team inspects the robot.
+            PollenHiveRoute bench=new PollenHiveRoute(false);
+            PollenHiveAuto shot=new PollenHiveAuto(bench,new IsHiveReadyForShot(PollenHiveTest.M),PollenHiveAuto.Run.SHOT_ONLY); shot.start(0);
+            shot.tick(.02,null,0,0,0,0,true);
+            o=shot.tick(.04,null,pose[0],pose[1],pose[2],1180,true);
+            check(o.finished&&o.reason.contains("Unexpected motion"),"Practice: unexpected chassis motion stops");
             check(o.forward==0&&o.strafe==0&&o.turn==0&&o.launcher==0&&o.intake==0&&o.agitator==0,"All stopped outputs zero");
-            check(o.decision.contains("evaluated=FIRST"),"Aborted decision retains original phase");
-            check(a.tick(.06,null,0,0,0,1180,true).finished,"Abort latched even if pose recovers");
+            check(shot.tick(.06,null,0,0,0,1180,true).finished,"Abort latched even if pose recovers");
         }
         PollenHiveAuto a=auto(new PollenHiveRoute(false));
         check(!a.tick(.02,null,.1,0,Math.toRadians(1),0,true).finished,"Small placement noise does not abort");
         PollenHiveRoute delayed=new PollenHiveRoute(false); delayed.v[2]=1;
-        check(auto(delayed).tick(.02,null,3,0,0,0,true).finished,"Delay also requires stationary chassis");
+        check(!auto(delayed).tick(.02,null,3,0,0,0,true).finished,"A push during the start delay does not end a match auto");
     }
     private static void gardenDecision() {
         PollenHiveRoute c=new PollenHiveRoute(false); c.v[0]=1;
@@ -42,7 +49,7 @@ public final class PollenHiveDiagnosticsTest {
         PollenHiveAuto.Output o=a.tick(.04,null,0,0,0,0,true);
         check(o.phase.equals("FIRST")&&o.launcher==PollenConfig.LAUNCHER_TARGET_VELOCITY&&!o.feed,"Healthy Secondary starts spinning before Hive UP");
         o=a.tick(.06,null,0,0,0,0,false);
-        check(o.finished&&o.launcher==0&&!o.feed,"A real Pinpoint fault still stops the auto");
+        check(!o.finished&&o.launcher==0&&!o.feed&&o.forward==0&&o.strafe==0&&o.turn==0,"No position: everything off, but the auto is not over (v62)");
     }
     private static void trace() throws Exception {
         StringWriter out=new StringWriter(); PollenHiveTrace trace=new PollenHiveTrace(out);

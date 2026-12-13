@@ -1,0 +1,10 @@
+t_s,kind,phase,execution,x_in,y_in,heading_deg,requested_forward,requested_strafe,requested_turn,requested_launcher_tps,measured_launcher_tps,applied_intake,applied_agitator,feed_requested,hive_state,hive_reason,cell,battery_v,launcher_current_a,clear_out
+0.13,TRANSITION,TO_SHOT: ,LIVE,0.01,0.00,0.00,0.00,0.00,0.00,1140.00,20.00,0.00,0.00,false,UNKNOWN,No observation,34,11.07,6.38,false
+0.22,TRANSITION,TO_SHOT: TO SHOT SPOT,LIVE,0.01,0.00,0.00,0.05,-0.06,0.00,1140.00,200.00,1.00,0.00,false,UNKNOWN,No observation,34,10.29,8.67,false
+0.33,SAMPLE,TO_SHOT: TO SHOT SPOT,LIVE,0.08,0.02,0.01,0.18,-0.24,0.00,1140.00,480.00,1.00,0.00,false,UNKNOWN,No observation,34,11.07,7.79,false
+0.44,SAMPLE,TO_SHOT: TO SHOT SPOT,LIVE,0.64,0.43,0.38,0.31,-0.42,0.01,1140.00,740.00,1.00,0.00,false,UNKNOWN,No observation,34,10.99,6.50,false
+0.55,SAMPLE,TO_SHOT: TO SHOT SPOT,LIVE,1.85,1.61,0.35,0.33,-0.47,0.01,1140.00,920.00,1.00,0.00,false,UNKNOWN,No observation,34,11.63,3.86,false
+0.67,SAMPLE,TO_SHOT: TO SHOT SPOT,LIVE,3.66,3.40,0.29,0.23,-0.37,0.01,1140.00,1000.00,1.00,0.00,false,UNKNOWN,No observation,34,12.22,2.35,false
+0.77,SAMPLE,TO_SHOT: TO SHOT SPOT,LIVE,5.43,5.21,0.29,0.14,-0.28,0.01,1140.00,1060.00,1.00,0.00,false,UNKNOWN,No observation,34,12.48,1.53,false
+0.87,SAMPLE,TO_SHOT: TO SHOT SPOT,LIVE,6.92,6.84,0.45,0.06,-0.20,0.01,1140.00,1100.00,1.00,0.00,false,UNKNOWN,No observation,34,12.64,0.63,false
+0.98,STOP,DONE,LIVE,6.92,6.84,0.45,0.00,0.00,0.00,0.00,1100.00,0.00,0.00,false,UNKNOWN,No observation,34,12.80,0.03,false

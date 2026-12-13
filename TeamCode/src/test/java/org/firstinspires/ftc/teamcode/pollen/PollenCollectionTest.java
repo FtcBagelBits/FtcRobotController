@@ -20,7 +20,7 @@ public final class PollenCollectionTest {
         final List<String> limited = new ArrayList<>();
         final List<Double> backoffPositions = new ArrayList<>();
         Trial(PollenCollectionSequence.Kind kind, PollenHiveSettings.Values s, double heading) {
-            this(kind, s, heading, 23, false);
+            this(kind, s, heading, 28, false);
         }
         Trial(PollenCollectionSequence.Kind kind, PollenHiveSettings.Values s, double heading,
               double hardStop, boolean bindDrainer) {
@@ -136,7 +136,7 @@ public final class PollenCollectionTest {
         // 2026-11-19: with the normal slow-down the 3.5 cm swings never passed ~0.3 power.
         check(flower.maxSwingStrafe >= .5, "Flower swings reach well past 0.3 power: " + flower.maxSwingStrafe);
         check(flower.fault == null && flower.phases.contains("Finish ingesting"), "Flower runs through final intake dwell");
-        near(flower.seat,23,"Seated at actual wall");
+        near(flower.seat,28,"Seated at actual wall");
         near(flower.endLeft,3.5,"First left swing");
         near(flower.endRight,-3.5,"First right swing");
         near(flower.forward,flower.seat-18,"Flower exit relative to actual contact");
@@ -155,7 +155,7 @@ public final class PollenCollectionTest {
         check(deeper.fault == null && deeper.limited.equals(java.util.Collections.singletonList("Seat drainer")),
                 "Seating continues past the nominal depth to reach the flower");
         near(deeper.seat,45,"Swing from deeper contact");
-        Trial bound = new Trial(FLOWER,f,-1.4,23,true);
+        Trial bound = new Trial(FLOWER,f,-1.4,28,true);
         check(bound.limited.size() == 8 && bound.limited.contains("Center drainer")
                 && bound.phases.contains("Ingest forward 2") && bound.seconds < 15, "Bound swings and center should withdraw");
         edit(f,"amplitude",5);

@@ -1,33 +1,22 @@
 # Pollen autonomous operating manual
 
-Primary Shooter + Garden and Secondary Shooter + Flower are the Match autos. The Hive guide covers these modes, the Beta alternatives, and the isolated calibration routines. The Odo and Timed shoot-and-park modes described below are Emergency options. [Hive guide](POLLEN_HIVE_TESTING.md)
+**Meet 3 • pollen-hive-v75**. Choose **Primary Shooter - Angled Left** or **Secondary Shooter - Angled** in 1 Match. Use the [operator index](drive-team/README.md) for all five betas, emergency routes and pit tests. Read the [hive guide](POLLEN_HIVE_TESTING.md) for Match and Beta INIT and recovery. Straight Primary + Garden and Secondary + Flower are in Emergency.
 
-All autonomous modes and PollenBot TeleOp show build **`pollen-hive-v34`**.
-Keep these instructions with the installed code. The new mat calibration and field routes are **experimental**.
-**Drive team:** use the [drive-team guides](drive-team/README.md); this manual is the full reference.
-Since `pollen-odo-v5`, B's default (and Triangle) is the full shoot-and-park route.
-Since `pollen-odo-v6`, the short "leave the wall" fallback (Circle) is gone: **Circle and Square do
-nothing**. The first INIT line, **ROUTE**, names the route that will run (FULL PARK, SUPPORT PARK or
-EDITED LEGS), and the shoot autos write each run to the robot log ([below](#robot-log)).
-**Since `pollen-odo-v11` the launcher shoots out of the robot's back: every mode, timed and Odo,
-starts with the robot's front against the wall and its back to the hive, and drives its route
-backward.** "Forward", "left" and the leg angles below are route directions, as seen from the
-start looking at the hive ([details](POLLEN_ODOMETRY_AUTOS.md#which-way-the-robot-faces-since-pollen-odo-v11)).
+The A/B/C instructions below apply to the **Odo and Timed fallbacks** only. Start with the back on the wall, fixed turret and intake toward the hive. Directions are as seen looking at the hive. Confirm ROUTE, budget and build after tuning.
 
 ## Choose the routine
 
 See the [student mode list](drive-team/README.md#choose-a-driver-hub-mode) for the full Auto and TeleOp menus.
 
-**Use the Odo modes** ([odometry autos](POLLEN_ODOMETRY_AUTOS.md)): they are what the team runs in
-matches. The three timed modes in this table are for **emergencies only**, when the odometry
+Use [Odo](POLLEN_ODOMETRY_AUTOS.md) when the fallback needs position sensing. The three timed modes in this table are for **emergencies only**, when the odometry
 sensor is not working. Since `pollen-odo-v9` their Driver Hub names start with **Emergency Timed**
 (group *3 Emergency*) and their INIT screen has an `EMERGENCY ONLY` line. The letters
 A, B and C are the names this manual uses for the three jobs.
 
 | Driver Hub choice | Behavior | Starting pose |
 | --- | --- | --- |
-| **Emergency Timed Park** (A) | Selected delay, timed straight drive (backward, launcher end first), hold | Manually aligned with the team's tested parking path, back toward where it should go |
-| **Emergency Timed Shoot + Park** (B) | Delay, stationary shot, up to three selected drive legs, hold | End wall, front flush and square, back (launcher) centerline aimed into the initially upward-facing cell |
+| **Emergency Timed Park** (A) | Selected delay, timed straight drive (forward, turret end first), hold | Manually aligned with the team's tested parking path, front toward where it should go |
+| **Emergency Timed Shoot + Park** (B) | Delay, stationary shot, up to three selected drive legs, hold | End wall, back flush and square, front launcher centerline aimed into the initially upward-facing cell |
 | **Emergency Timed Supporting Shooter** (C) | Wait 12 s, spin up 3 s, stationary forward shot, forward flower clearance, mostly-right travel, hold | Opposite end wall, **flush and square, centered between flower and midline** (below); partner tips the cell before our shot |
 
 All preselect **PollenBot** for TeleOp, without automatically starting it. There
@@ -93,16 +82,15 @@ all at the one drive power; a leg set to 0 cm is skipped.
 
 | Row | B default (Triangle) | C default | Increment / range |
 | --- | ---: | ---: | --- |
-| Launcher ticks/s | 1180 | 1180 | 20; 500-2500 |
+| Launcher ticks/s | 1060 | 1060 | 20; 500-2500 |
 | Feed seconds | 10 | 7.5 | 0.5; 0-20; 0 skips shooting |
-| Intake power while feeding | 0.50 | 0.50 | 0.05; 0.10-1.00 |
 | Agitator power while feeding | 1.00 | 1.00 | 0.05; 0.10-1.00 |
 | Start delay seconds | 0 | 12 | 0.5; 0-20, subject to budget |
 | Calibration | 1: MAT_TRIAL | 1: MAT_TRIAL | 0 (baseline) or 1 |
 | Drive power, all legs | 0.25 | 0.45 | 0.05; 0.10-0.50 |
 | Leg 1 cm, off wall | 10 | 20.32 | 1; 0-60 |
 | Leg 1 angle deg (+left) | 0 | 0 | 1; -90 to +90 |
-| Leg 2 cm, side clear | 63.50 | 0 | 5; 0-150 |
+| Leg 2 cm, side clear | 70.46 | 0 | 5; 0-150 |
 | Leg 2 angle deg (+left) | +90 | -90 | 1; -90 to +90 |
 | Leg 3 cm, to park | 172.47 (field-tuned) | 97.96 (field-tuned) | 5; 0-350 |
 | Leg 3 angle deg (+left) | +17 (field-tuned) | -81.85 (field-tuned) | 1; -90 to +90 |
@@ -125,7 +113,7 @@ B's default (Triangle) is:
 
 - MAT_TRIAL, power **0.25**, normal 10-second feed and zero delay;
 - leg 1: **10 cm forward** off the wall after shooting;
-- leg 2: **63.50 cm left** to clear the frame;
+- leg 2: **70.46 cm left** to clear the frame;
 - leg 3: **172.47 cm at +17 degrees** to the near parking slot. These are the
   team's field-tuned values (October 24); the CAD plan's 217.47 cm at +12.31
   degrees is the nominal reference.
@@ -143,7 +131,7 @@ Start **flush against the scoring end wall and square to it**. Slide the robot
 toward the midline from the hive center until the gap to the flower equals the
 gap to the alliance midline: nominally **2.6 cm each side**, which puts the robot
 centerline **6.9 cm toward the midline** from the hive center. The shot goes
-straight out of the robot's back (toward the hive) and lands about 6.9 cm off the cell center (opening about 51 cm
+straight out of the robot's front (toward the hive) and lands about 6.9 cm off the cell center (opening about 51 cm
 wide) at the same distance as a centered start. Measure on the real field:
 the total slack between flower and midline is only about 5.2 cm.
 
@@ -174,46 +162,13 @@ delay.
 
 ## PollenBot TeleOp INIT settings
 
-PollenBot TeleOp has a four-row INIT menu, set before START like the
-autonomous menus. Driving controls are unchanged.
-
-| Row | Default | Increment / range | Effect during the match |
-| --- | ---: | --- | --- |
-| Launcher ticks/s | 1180 | 20; 500-2500 | Target while R1 is held. |
-| Spin-up before feed | 3.0 s | 0.5; 0-6 s | Longest R1 hold before feeding starts. Feeding starts sooner if the launcher reads 96% of target (about 1133 at default); a low reading can never block it. |
-| Agitator power while feeding | 1.00 | 0.05; 0.10-1.00 | Agitator power once feeding starts. The intake gets +0.5 on top of the triggers, capped at 1. |
-| Drive power | 100% | 5%; 20-100% | Multiplies all wheel powers after the usual mixing, so slower but same stick feel. |
-
-- **D-pad UP / DOWN:** select the row marked `>`. **RIGHT / LEFT:** edit. Tap/release.
-- **Triangle:** restore all defaults. INIT shows `DEFAULTS` or `CHANGED`.
-- Settings lock at START and show on the match screen with the measured launcher
-  speed. They are kept for the next INIT until the Robot Controller app restarts,
-  so check the INIT screen before every match.
-
-Since `pollen-hive-v10` every TeleOp run is recorded on the Hub (sticks, every motor
-command, launcher speed, battery and the Pinpoint position), with every INIT setting
-on its first row. Since v39 there are no rehearsal marks during the match; **L1** (hold,
-drainer up) is the unjam button, Square raises the drainer (v44), and Triangle does nothing after START. Keep the robot still during INIT: TeleOp now opens the Pinpoint, which
-calibrates then. With no Pinpoint, or no room left on the Hub, TeleOp runs as before
-and the screen says what is missing. Details and the rehearsal-to-autonomous steps:
-[recordings and storage](POLLEN_LOGGING.md).
-
-The match screen shows `Feed: spinning up` or `FEEDING (started at 1.2 s: up to
-speed)` / `(3.0 s: spin-up timer)`, plus "Launcher target / measured". Once
-feeding starts it stays on until R1 is released, even when the wheel slows as
-balls go through. If it always says "spin-up timer", the launcher never reads
-up to speed: check the battery and the encoder cable. If measured stays near 0 while the wheel is clearly
-spinning, the launcher's encoder cable is loose or unplugged: the screen says
-so. Without the encoder, the launcher's speed control does not work properly,
-so fix the cable before relying on shot distance.
-
-**Jammed?** Raise the drainer (**Square**, v44) and hold **L1** (Square before v39): the launcher runs backwards at 300 RPM (140 ticks/s) to push the ball
-back out. L1 wins over R1 and nothing feeds while it is held; the screen shows
-`REVERSING launcher (L1)`. The left trigger still reverses the intake and agitator.
+Use the [TeleOp operator sheet](drive-team/3-teleop.md) for the menu, PS5 controls and fault checks. R1 defaults to 1040 ticks/s. Circle uses 1040 at 50 in and 8 ticks/s per inch, with a 2 in left offset. Full R2 defaults to 0.25 agitator power. Feeding uses 1.00. Cross toggles drainer and forced intake. Square requests up. During shooting the servo moves at least 20% down for clearance. Release shooting and raise before L1 unjam.
 
 ## Shooting, memory and failure handling
 
-Since `pollen-odo-v10` autonomous uses the same feed rule as TeleOp and
+These fallbacks can run full intake while driving or feeding. Keep the lane clear. The launcher may brake during park. Check the TeleOp alliance separately.
+
+The primary Odo and Timed fallback uses the same feed rule as TeleOp and
 Calibration Launcher (`PollenFeedRule`). After the start delay the launcher runs alone.
 Feeding starts when the launcher reads 96% of its target speed, or when the
 Spin-up row (default **3 s**, the team's measured spin-up) is over, whichever

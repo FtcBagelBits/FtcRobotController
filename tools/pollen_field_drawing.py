@@ -1,6 +1,6 @@
 """Shared BIOBUZZ field drawing for the pit sheet and the drive-team pictures.
 Nominal CAD numbers in inches, field-center origin, red alliance; blue is the same picture rotated
-180 degrees. tools/check-pollen-field-routes.py checks these routes; keep the numbers in step with it."""
+180 degrees. P/S are Odo. HIVE routes show the nominal lanes, omitting turns and corrections."""
 from matplotlib.patches import Polygon, Rectangle
 
 R = 9; W = 70.585; hx = -12.74164098; IN = 2.54
@@ -12,21 +12,21 @@ PX = -1 - R  # v43 primary start: robot edge 1 in from the center seam (launcher
 P = [(PX, W - R), (PX, W - R - 10 / IN), (hx - 25, W - R - 10 / IN), (-56, -26)]       # B: shoot first
 S = [(flower_x / 2, -W + R), (flower_x / 2, -W + R + 8), (-56, -47)]                   # C: shoot second
 
-# Match autos (red, inches), from the pollen-hive-v46 defaults (same as v38) in PollenHiveSettings / PollenHiveRoute.
+# Hive autos (red, inches), from the pollen-hive-v75 defaults in PollenHiveSettings / PollenHiveRoute.
 # Primary (v43): field X = start - left - (hive-centered rows keep their field points), Z = W - R - forward. Secondary: X = flower_x / 2 + left, Z = -W + R + forward.
 # Primary Shooter + Garden: start, clear the wall (collection entry forward 34 cm), align with the
 # garden (left 108 cm), side-wall then garden-wall contact (the garden corner), back the same way.
 HIVE_P_OUT = [(PX, W - R), (PX, W - R - 34 / IN), (hx - 108 / IN, W - R - 34 / IN),
               (-W + R, W - R - 34 / IN), (-W + R, W - R)]
-# Park from the start: Park1 (10 cm, 0), Park2 (10 cm, 63.5 cm left), Park3 (222.47 cm, 109.88 cm left).
-HIVE_P_PARK = [(PX, W - R), (PX, W - R - 10 / IN), (hx - 63.5 / IN, W - R - 10 / IN), (-56, -26)]
-# Secondary Shooter + Flower: start, clear the wall (36.58 cm), align with the flower (-34.06 cm left),
-# drive in until the drainer is seated (24 cm short of the entry), back out the same way.
-HIVE_S_OUT = [(flower_x / 2, -W + R), (flower_x / 2, -W + R + 36.58 / IN),
-              (flower_x / 2 - 34.06 / IN, -W + R + 36.58 / IN), (flower_x / 2 - 34.06 / IN, -W + R + 12.58 / IN)]
+# Park from the start: Park1 (10 cm, 0), Park2 (10 cm, 63.5 cm left), Park3 (222.47 cm, 102.26 cm left).
+HIVE_P_PARK = [(PX, W - R), (PX, W - R - 10 / IN), (hx - 63.5 / IN, W - R - 10 / IN), (-53, -26)]
+# Secondary Shooter + Flower: start, clear the wall (41.58 cm), align with the flower (-34.06 cm left),
+# drive in until the drainer is seated (29 cm short of the entry), back out the same way.
+HIVE_S_OUT = [(flower_x / 2, -W + R), (flower_x / 2, -W + R + 41.58 / IN),
+              (flower_x / 2 - 34.06 / IN, -W + R + 41.58 / IN), (flower_x / 2 - 34.06 / IN, -W + R + 12.58 / IN)]
 # Park from the start: Park1/2 (20.32 cm, 0), Park3 (37.05 cm, -116.77 cm left).
 HIVE_S_PARK = [(flower_x / 2, -W + R), (flower_x / 2, -W + R + 20.32 / IN), (-56, -47)]
-# Beta angled modes (v41 defaults). Primary angled: one leg to the spot 8 in off the wall and 8 in
+# Match angled modes (v75 defaults). Primary angled: one leg to the spot 8 in off the wall and 10.5 in
 # left of the start, then the same garden entry; it returns to the spot and parks from there
 # (park corner, then the slot). Secondary angled: straight off the wall 8 in, right 10.5 in to the
 # spot, then the flower entry; it returns to the spot and parks straight to the outer slot.

@@ -1,13 +1,13 @@
 # Hive pipeline benchmark: collect evidence with four button presses
 
-Build **pollen-hive-v6**. Start here when tag detection is intermittent. This adds a camera-only
+Build **pollen-hive-v75**. Start here when tag detection is intermittent. This adds a camera-only
 experiment; it does not change the autonomous routes, calibration thresholds, or shooting gate.
 The earlier calibration and practice instructions remain in [POLLEN_HIVE_TESTING.md](POLLEN_HIVE_TESTING.md).
 
 ## What to prepare tonight
 
 Run the computer tests and build the APK from the current branch. You do not need the camera for
-that. Install when the Control Hub is available. Check **pollen-hive-v6**.
+that. Install when the Control Hub is available. Check **pollen-hive-v75**.
 Print [the benchmark card](drive-team/print/5-hive-benchmark.pdf). Bring the Mac, normal Limelight
 data cable, and measured lens height. Have Python 3 and adb available before practice.
 
@@ -40,7 +40,7 @@ export fallback if an endpoint is unavailable on your installed version.
 
 1. Rear camera faces our near hive cell from the actual shooting position. Keep mounting height,
    aim, robot position and lighting fixed. Confirm the printed IDs of that cell once.
-2. Install v6. In Calibration Hive Camera (No Motors) INIT, verify/save your measured lens height (14 in is only the default).
+2. Install the current build. In Calibration Hive Camera (No Motors) INIT, verify/save your measured lens height (15.5 in is only the default).
    Select **Calibration Hive Pipeline Benchmark** (TeleOp list). INIT defaults to the saved production
    pipeline only. Set **Passes = 1**, **Seconds = 5**, and **Our cell first ID** correctly.
    The smoke test does not need the hive: it proves logging and downloading with the camera

@@ -247,14 +247,14 @@ public final class PollenMatSupportTest {
         set(tune, LEG2_ANGLE, -1, 3); near(tune.value(LEG2_ANGLE), 87, "leg 2 angle editable");
         double fractional = tune.value(LEG3_ANGLE);
         set(tune, LEG3_ANGLE, 1, 1); near(tune.value(LEG3_ANGLE), Math.floor(fractional) + 1, "leg 3 angle snaps to whole degree");
-        set(tune, FLYWHEEL, 1, 4); near(tune.value(FLYWHEEL), PollenConfig.LAUNCHER_TARGET_VELOCITY + 80, "launcher speed editable");
+        set(tune, FLYWHEEL, 1, 4); near(tune.value(FLYWHEEL), PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY + 80, "launcher speed editable");
         for (int leg = 1; leg <= 3; leg++) {
             PollenDriveCalibration.Move expect = PollenDriveCalibration.move(mat, tune.legCm(leg), .25, tune.legAngle(leg));
             near(tune.legMove(leg).seconds, expect.seconds, "leg " + leg + " time uses its own edited values");
             near(tune.legMove(leg).strafe, expect.strafe, "leg " + leg + " direction uses its edited angle");
         }
         s = tune.sequence(); s.start(0);
-        near(s.tick(0).launcherVelocity, PollenConfig.LAUNCHER_TARGET_VELOCITY + 80, "edited launcher target reaches sequence");
+        near(s.tick(0).launcherVelocity, PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY + 80, "edited launcher target reaches sequence");
         check(tune.legMove(1).strafe > 0, "negative leg 1 angle drifts right");
         for (PollenShootTuning.Field f : new PollenShootTuning.Field[] {LEG1_ANGLE, LEG2_ANGLE, LEG3_ANGLE}) {
             set(tune, f, 1, 200); near(tune.value(f), 90, "angle upper limit");
@@ -267,7 +267,7 @@ public final class PollenMatSupportTest {
         set(shortRoute, LEG1_CM, 1, 100); near(shortRoute.value(LEG1_CM), 60, "leg 1 upper limit");
         PollenShootTuning kept = new PollenShootTuning(tune.snapshot());
         near(kept.value(LEG2_ANGLE), tune.value(LEG2_ANGLE), "leg edits survive next INIT");
-        near(kept.value(FLYWHEEL), PollenConfig.LAUNCHER_TARGET_VELOCITY + 80, "launcher edit survives next INIT");
+        near(kept.value(FLYWHEEL), PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY + 80, "launcher edit survives next INIT");
         PollenShootTuning cTune = support();
         set(cTune, LEG2_CM, 1, 1); near(cTune.value(LEG2_CM), 5, "C optional leg 2 can be enabled");
         near(cTune.value(LEG2_ANGLE), -90, "C leg 2 defaults to robot-right");

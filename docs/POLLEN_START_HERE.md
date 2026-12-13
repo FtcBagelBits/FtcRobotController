@@ -4,7 +4,7 @@ This is the one page to read first. It explains what the PollenBot code does,
 how it is built, and the order to read it in, with questions to answer as you
 go. Every other document and code file is linked from here.
 
-Build: `pollen-odo-v11`. The INIT screen of every Pollen OpMode shows it.
+**Meet 3 • pollen-hive-v75**. Read [the operator index](drive-team/README.md) for the full menu. Match and Beta run through `PollenHiveOpMode`, `PollenHiveRoute`, `PollenHiveAuto` and `PollenCollectionSequence`. Trace a shot with `bash tools/ftc.sh routes primary-angled`. The walkthrough below teaches the simpler Odo and Timed fallbacks.
 
 **New to the project?** First get Android Studio working and the code building:
 [set up, test, install, and share your changes](ROBOT_CONNECTION.md) (Windows and Mac).
@@ -13,8 +13,10 @@ Build: `pollen-odo-v11`. The INIT screen of every Pollen OpMode shows it.
 
 | Driver Station name | File | What it does |
 | --- | --- | --- |
+| Primary Shooter - Angled Left | `PollenHivePrimaryAngledAuto.java` | Shoot first, garden, return if time permits, INNER park |
+| Secondary Shooter - Angled | `PollenHiveSecondaryAngledAuto.java` | Wait for UP at the spot, shoot, flower if time permits, OUTER park |
 | **PollenBot** (TeleOp) | [`BioBuzzStarterbotOpMode.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/BioBuzzStarterbotOpMode.java) | Mecanum driving, intake on the triggers, launcher on R1, L1 reverses the launcher to clear a jam |
-| **Emergency Odo Shoot + Park** (our main auto) | [`pollen/PollenOdoRobotShoot.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/PollenOdoRobotShoot.java) | Squares against the wall, shoots the 4 pre-loads, then drives each leg to a measured end point with the Pinpoint odometry |
+| **Emergency Odo Shoot + Park** | [`pollen/PollenOdoRobotShoot.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/PollenOdoRobotShoot.java) | Squares against the wall, shoots the 4 pre-loads, then drives each leg to a measured end point with the Pinpoint odometry |
 | **Emergency Odo Supporting Shooter** | [`pollen/PollenOdoSupportingShooter.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/PollenOdoSupportingShooter.java) | Waits for the partner to shoot first, shoots, then parks using odometry |
 | **Emergency Odo Park** | [`pollen/PollenOdoPark.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/PollenOdoPark.java) | Optional start delay, then drives a set distance with odometry |
 | Calibration Angled Primary (**experimental**) | [`pollen/PollenAngledPrimaryShooter.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/PollenAngledPrimaryShooter.java) | Like Emergency Odo Shoot + Park, but it first drives off the wall and to the side, turns to face the hive, shoots, and turns back. Not yet tried on a field |
@@ -25,11 +27,7 @@ The drive team's one-page guides are in [drive-team/](drive-team/README.md). Eve
 TeamCode, including the old Lox robot's code in `lox/`, is listed in the
 [TeamCode file guide](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/readme.md).
 
-**What has worked on the real robot:** the TeleOp; shooting the pre-loads in autonomous; timed
-Park (A) with its defaults. At our first event, Odo Shoot + Park shot but did not reliably park;
-from `pollen-odo-v6` on, the shoot autos write what they did to the robot log so the next run can
-be diagnosed. Everything else has only been checked by the computer tests. See
-[tested behavior](POLLEN_ROBOT_BEHAVIOR.md) and [the odometry autos](POLLEN_ODOMETRY_AUTOS.md).
+See [run history](RUN_HISTORY.md) for field evidence. Use the [baseline sheet](drive-team/baseline.md) after a rebuild.
 
 ## Three ideas that explain all of it
 
@@ -130,10 +128,7 @@ Code paths are under `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
   `sequence.tick(...)`, **act** by writing each motor once, and **report** to
   the Driver Hub screen and the robot log.
 - *Question:* why are the launcher, intake and agitator set before the wheels?
-- **Which way the robot faces.** The launcher shoots out of the robot's back, so
-  every auto starts with the robot's front against the wall and its back to the
-  hive. The routes are still written as if it faced the hive. Two lines in
-  `loop()` turn things around: the pose goes through `PollenFacing.routePose`,
+- **Which way the robot faces.** The front launcher faces the hive and the back rests against the wall. Two lines preserve the coordinate convention in `loop()`. the pose goes through `PollenFacing.routePose`,
   and the drive powers through `PollenFacing.wheelPowers`.
   [`pollen/PollenFacing.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/PollenFacing.java)
   explains it in one comment.
@@ -180,7 +175,7 @@ Positions from the official field CAD, in inches from the field center. The
   [`PollenTeleOpTuningTest.java`](../TeamCode/src/test/java/org/firstinspires/ftc/teamcode/pollen/PollenTeleOpTuningTest.java),
   rerun, read the error, then change it back.
 - **Trace by hand:** walk through `launch()` at 0.5 s, 1.2 s and 3.0 s of
-  holding R1, once with the launcher reading 1180 and once reading 0.
+  holding R1, once with the launcher reading 1040 and once reading 0.
 - **Explain it:** what happens if `loop()` freezes for half a second while the
   robot is driving in autonomous? (Hint: `MAX_DRIVE_LOOP_GAP_SECONDS`.)
 
@@ -193,11 +188,7 @@ request; that page explains how.
 
 ## What comes next
 
-The odometry autos replaced timed driving; the timed ones are kept for emergencies only. Next is getting
-Odo Shoot + Park to park reliably in matches, then using Pedro Pathing and a Limelight so
-autonomous can cycle: shoot, collect more pollen from a known spot, shoot again, and park before
-time runs out. The feed rule, the "what now?" loop, the INIT menus and the field coordinates carry
-over. See [what carries over](POLLEN_AUTONOMOUS_EXPLAINED.md#what-carries-over-to-odometry-and-pedro).
+Compare the primary planner output with `primary-garden-angled` and `primary-side-flower`. Find where the pickup changes and where the controller decides to park. Which shots wait for UP?
 
 ## Other documents
 

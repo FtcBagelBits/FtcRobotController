@@ -5,6 +5,8 @@ kept apart from what the code only predicts. Field geometry is in
 [POLLEN_FIELD_LAYOUT.md](POLLEN_FIELD_LAYOUT.md); how the drive models are
 built from these numbers is in [POLLEN_MAT_CALIBRATION.md](POLLEN_MAT_CALIBRATION.md).
 
+**Historical measurements.** Re-establish them on v75 using the [baseline sheet](drive-team/baseline.md).
+
 As of build `pollen-mat-v9` (October 24, 2026), **only two autonomous settings
 have run successfully on the robot: A's defaults and B's Triangle defaults.**
 Every other route, the MAT_TRIAL drive model and the TeleOp INIT menu are
@@ -88,10 +90,82 @@ same. Code: `PollenDriveCalibration.move()`.
 
 | Setting | Auto (B and C) | TeleOp | Measured? |
 | --- | --- | --- | --- |
-| Launcher target | 1180 ticks/s (INIT row; 1250 before `pollen-odo-v2`) | 1180 ticks/s (INIT menu) | Used in matches; exit speed not measured |
+| Launcher target | 1060 ticks/s | R1 1040 ticks/s | v75 code defaults. Confirm on the robot. |
 | Feed starts | B: at 96% of target or after the Spin-up row (3 s), whichever is first (since `pollen-odo-v10`; before that, after the Spin-up row only). C: after the Spin-up row, whatever the measured speed | at 96% of target or 3 s after R1, whichever is first | 3 s is team-measured; auto feeding on speed not yet run on the robot |
-| Feed power | intake + agitator 0.50 | trigger, +0.50 while firing | Code |
+| Feed power | agitator 1.00 | trigger, +0.50 while firing | Code |
 | Feed duration | B 10 s, C 7.5 s | while R1 held | Pollen per second not measured |
+
+### Circle shot speed by distance (v75, verify on the field)
+
+Circle aims, sets the launcher to `base + ticks-per-inch x (camera distance - base distance)` (slower
+when closer than the base distance, faster when farther, kept between 900 and 1600), and feeds for 3 s (`PollenCircleShot`). Distance is the Limelight's
+distance to our cell; without a view of the cell it comes from the Pinpoint and where the camera last
+saw the cell (`PollenHiveAnchor`). What each default rests on:
+
+| Row | Default | Evidence |
+| --- | --- | --- |
+| Circle base ticks/s | 1040 | R1 speed, recheck after the rebuild |
+| Circle base distance in | 50 | Reference distance for R1 |
+| Circle ticks/s per in farther | 8 | **Guess** between ~14 (drag-free shot, speed ~ square root of distance) and ~4 (1180 scored from the wall start, camera ~50 in) |
+| Launcher forward of center (code) | 7 in | **Estimate**; only used for the odometry fallback |
+
+Camera distance vs. odometry geometry in the 2026-11-19 calibration runs (110 Circle aims started at the
+primary start): with 4 tags of the intended cell the camera read 0.5-5.7 in more than geometry (more at
+longer range); rows reading 18-30 in more were the other red cell (2-3 tags), not an error. TeleOp
+recordings have no ball counts, so no log so far says which speed scores from which distance.
+
+**Calibrating the slope** (a practice field, full battery, PollenBot TeleOp, default rows):
+
+1. Start at a camera distance of 50 in. Count hits over three four-ball volleys. Compare R1 to Circle.
+2. Check nearer and farther from the same heading. Tune the base at 50 in before changing the slope. The initial aim offset is 2 in left.
+
+Since `pollen-hive-v56` the recording does the bookkeeping: the driver marks balls scored after
+each shot (D-pad RIGHT per ball, LEFT = miss or one fewer), and after the download
+`python3 tools/shot-chart.py SESSION --out OUT` prints scored per shot by 5 in distance band and
+draws distance against flywheel speed with the Circle line. Mark R1 shots too: they show what the
+fixed 1160 does at each distance.
+
+### Controller light (TeleOp, `pollen-hive-v56`, not field-tested)
+
+Gamepad 1's light bar (`PollenShotLight`): GREEN when the camera sees our cell, the cell is not DOWN
+(the strict calibration DOWN band) and the camera distance is in the INIT rows' green range (38-52 in:
+around the two distances seen to score, ~40 in at 1140 from the Beta angled spots and ~50 in at 1180
+from the wall start); YELLOW when the camera sees it outside that range or only the odometry anchor
+knows it; RED when the cell reads DOWN or the hive has not been seen this run. A colour must hold
+0.25 s before the light changes (the camera sees the tags in only part of its frames). Only
+PS4/PS5-style controllers have the light; others ignore it. Set the range from the shot chart.
+
+### Launcher gains (PIDF) and battery correction (`pollen-hive-v56`)
+
+Pollen launcher modes use `PollenLauncherPidf` (P 150, I 0, D 0, F 14.5). Earlier measurements used P 40 and F 12.5. TeleOp and
+Calibration Launcher have INIT rows for P (steps of 5), F (steps of 0.5) and **F follows battery**
+(OFF by default): F x 12.5 V / battery, at most x1.35 either way, re-sent to the hub at most once a
+second and only when it moves 2%. Hive INIT also exposes P and F. For reference only, the
+older `lox/` launcher (a different robot) was tuned to P 265, F 14.098 with a flywheel tuner.
+
+What the logs show so far (`docs/research/cycle-time.md`): the wheel drops to 81-92% of target per
+volley and the battery reads about 10 V while feeding. Whether a different P or F scores more balls
+is unknown. **Tuning in Calibration Launcher** (full battery, same 4 balls each time, watch the
+**Launcher watch** line and the `PollenLauncher VOLLEY` robot-log lines):
+
+1. Default rows, 3 volleys: note spin-up seconds, dips, lowest %, and back-to-speed seconds.
+2. F: if spin-up overshoots (measured stays above target) lower F by 0.5; if it settles below target,
+   raise it. F alone should hold the target within a few percent with no balls.
+3. P: raise by 10 at a time while back-to-speed gets shorter and the wheel does not oscillate
+   (measured swinging above and below target after a ball). Stop at the first sign of oscillation.
+4. Repeat 1 with a tired battery (about 12.0 V at rest), with "F follows battery" OFF then ON.
+5. Give the programmers the rows; they become `PollenLauncherPidf.P/F`. Count balls scored before
+   changing a match default.
+
+### First ball falls out: agitator back-off (`pollen-hive-v56`, OFF, not field-tested)
+
+Drive team (meet 3 ideas): the first ball of a volley often falls out instead of flying. A possible
+cause, **not confirmed**: between shots the right trigger runs the agitator (half the trigger), which
+can leave a ball pressed against the stopped flywheel; the flywheel then rolls it out while spinning
+up. The INIT row **Agitator back-off at spin-up** (0 s = off, up to 0.5 s) runs the agitator
+backwards at 0.5 power for that long at every new spin-up (R1 pressed, or a Circle shot) and holds
+feeding until it ends (`PollenAgitatorBackOff`). First check with slow-motion video of trigger intake
+then R1: is the first ball already touching the wheel? If so, try 0.15-0.25 s and compare.
 
 ### Feeder stall, October 24
 

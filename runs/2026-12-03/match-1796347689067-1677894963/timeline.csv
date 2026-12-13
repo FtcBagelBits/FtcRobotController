@@ -1,0 +1,13 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.149,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.00,-0.00,0.00
+0.219,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.00,-0.00,0.00
+1.551,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -18.5 degrees,8.19,10.07,0.21
+2.483,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.96,9.98,342.08
+2.848,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,7.93,9.97,341.82
+2.919,FIRST,UNKNOWN,true,Feeding primary preload,7.93,9.97,341.82
+5.919,OUTBOUND:,UNKNOWN,false,First feed duration complete; starting collection trip,7.92,9.97,341.87
+5.986,OUTBOUND: ALIGN WITH GARDEN,UNKNOWN,false,First feed duration complete; starting collection trip,7.92,9.97,341.87
+8.194,GARDEN:,UNKNOWN,false,First feed duration complete; starting collection trip,13.37,44.79,0.16
+8.270,GARDEN: Find right wall,UNKNOWN,false,First feed duration complete; starting collection trip,13.37,44.77,0.15
+10.153,GARDEN: GARDEN_IN,UNKNOWN,false,First feed duration complete; starting collection trip,14.09,52.46,2.77
+10.225,GARDEN: Inward pass 1,UNKNOWN,false,First feed duration complete; starting collection trip,14.09,52.42,2.76

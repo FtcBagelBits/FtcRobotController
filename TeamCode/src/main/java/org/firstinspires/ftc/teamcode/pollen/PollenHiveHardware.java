@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 /** Configuration evidence, not proof of which physical motor a cable reaches. */
-final class PollenHiveHardware {
+public final class PollenHiveHardware {
     static DcMotor configureAutoIntake(HardwareMap hardwareMap) {
         DcMotor intake = hardwareMap.tryGet(DcMotor.class, "intake");
         if (intake != null) {
@@ -45,5 +45,17 @@ final class PollenHiveHardware {
     }
     static double launcherCurrent(DcMotorEx m) {
         try { return m.getCurrent(CurrentUnit.AMPS); } catch(RuntimeException ex) { return Double.NaN; }
+    }
+
+    /** v68: run the launcher at a speed, or (brake below 0) backwards at that power to stop the wheel. */
+    public static void driveLauncher(DcMotorEx launcher, double ticksPerSecond, double brake) {
+        boolean plainPower = launcher.getMode() == DcMotor.RunMode.RUN_WITHOUT_ENCODER;
+        if (brake < 0) {
+            if (!plainPower) launcher.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            launcher.setPower(brake);
+        } else {
+            if (plainPower) { launcher.setPower(0); launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER); }
+            launcher.setVelocity(ticksPerSecond);
+        }
     }
 }
