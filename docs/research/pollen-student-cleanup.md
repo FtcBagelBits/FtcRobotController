@@ -25,6 +25,12 @@ The current source label is `pollen-hive-v87`. The installed label is unknown.
 | Added short calibration loops | Paired spins, verified camera fit, drainer movement and current checks. INIT edits, shared named profiles and a calibration-summary.md in stopped downloads. No automatic updates from observations |
 | Updated offline tools | The shot chart follows Circle’s TeleOp base. The default promotion preview reads the two live profiles and camera. Practice profiles stay separate. Never promote automatically |
 
+**[repo] Download follow-up after 578f7bf.** Read `teleop-summary.md` for Pinpoint
+gaps, including any initial time waiting for READY. The first failure and next READY
+sample bound each reported interval. If the file ends first, recovery is unknown.
+No APK change. [tested] Codex local, December 13, synthetic repeated, recovered,
+initial and unfinished gaps passed. No installed build checked.
+
 **[repo] Driver recovery, v87 after 7554830.** [PollenDriverPose](../../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/PollenDriverPose.java)
 retries temporary read errors or invalid readings every 0.25 s. Drivers can keep steering.
 It reports loss and recovery once per outage, clears stale coordinates and forgets old
@@ -77,8 +83,7 @@ while the rebuild is incomplete.
 
 **[inferred] Next code pass.** Trace one shot from the Circle press to the saved event.
 Keep the driver controls visible in PollenBot and move recording details to the existing
-recorder where possible. Check event timing and field names against a saved run. Check how
-the offline summaries show loss and recovery before a field trial. Keep the
+recorder where possible. Check event timing and field names against a saved run. Compare recorded gaps with the operator’s observations on the rebuilt robot. Keep the
 match controller’s lost-pose protection and its tests.
 
 ## Original plan and baseline
@@ -171,3 +176,5 @@ Put the button map beside the loop. Keep device names and directions in one hard
 - 2026-12-13, Codex local — **Trying**. [repo] v86 adds shared motor setup and launcher diagnostics. [tested] Laptop checks passed. Next steps are in the handoff above.
 
 - 2026-12-13, Codex local — **Trying**. [repo] v87 recovers from temporary TeleOp Pinpoint failures. [tested] Computer and Android checks passed.
+
+- 2026-12-13, Codex local — [repo] Added Pinpoint gap reporting to the stopped download. No robot change.

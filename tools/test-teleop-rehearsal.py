@@ -38,6 +38,20 @@ def recording(path, rows):
         writer.writerows(rows)
 
 
+def check_gaps():
+    statuses = ['CALIBRATING', 'READY', 'READ ERROR', 'READ ERROR', 'READY', 'NO PINPOINT']
+    samples = [row(i/4, 'SAMPLE', 0, 0, 0, 0, status=s) for i, s in enumerate(statuses)]
+    gaps = list(tool.position_gaps(samples))
+    assert len(gaps) == 3
+    assert 'READY again after 0.25 s' in gaps[0]
+    assert '0.50–1.00 s' in gaps[1] and 'READ ERROR' in gaps[1]
+    assert 'no recovery recorded through 1.25 s' in gaps[2]
+    assert not list(tool.position_gaps([samples[1], {'t_s': '1'}]))
+
+
+check_gaps()
+
+
 def l_shaped(start_x, start_y, heading):
     """Start, sit 1 s, drive 40 in along the robot's route-forward, pause 1 s, then 30 in to its left
     with the intake on. The start pose and heading are arbitrary: the result must not depend on them."""

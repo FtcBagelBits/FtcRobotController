@@ -1,6 +1,11 @@
 # Recordings and Control Hub storage
 
-**Student rebuild, v87.** In TeleOp look for ODOMETRY events with PINPOINT lost
+**Student rebuild, v87.** Start with `teleop-summary.md` from the stopped download.
+The Pinpoint gaps section groups consecutive unavailable readings. It shows the
+first reported problem and the next READY sample, or the end of the recorded data.
+These times are observations. Missing samples can hide brief interruptions.
+
+In TeleOp look for ODOMETRY events with PINPOINT lost
 and PINPOINT back. Coordinates stay unknown during a gap. Driver steering remains
 available. A new camera sighting is needed before the remembered target works again.
 

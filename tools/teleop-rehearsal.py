@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
-"""Turn rehearsals marked in PollenBot TeleOp recordings into draft autonomous waypoints.
+"""Summarize TeleOp position gaps and extract draft waypoints from older marked runs.
 
-In TeleOp, L1 (Circle before v36) marks the start of a rehearsal and Triangle marks its end (see
-docs/POLLEN_LOGGING.md). This reads the recording(s), and for every rehearsal prints where the
-robot went, measured from the spot where L1 was pressed, in the route directions every
-autonomous uses: forward = toward the hive, left = left as seen looking at the hive, heading
-counterclockwise. The driven path is reduced to a few waypoints, with what the intake and
-launcher were doing on the way.
+Current PollenBot records the whole run. In older recordings each rehearsal starts
+at MARK_START. Its path is expressed in route coordinates relative to that mark.
 
 Usage: python3 tools/teleop-rehearsal.py PATH [--out FOLDER] [--tolerance-in 1.0] [--absolute]
 PATH is one teleop CSV, a downloaded pollen-hive folder, or a downloaded session folder.
 
-The output is a DRAFT made from one human drive. It is a starting point for route numbers,
-not a tested route: check clearances, then test on the robot in DRIVE before LIVE.
+Review any draft waypoints for clearances before using them. Both match autos run live.
 """
 import argparse
 import csv
@@ -226,6 +221,27 @@ def svg(points, marks, title):
     return '\n'.join(parts + ['</svg>', ''])
 
 
+def position_gaps(rows):
+    """Use recorded sample times. Never infer a recovery beyond the last observation."""
+    start = None
+    previous = None
+    reason = ''
+    for row in rows:
+        status = row.get('odom_status')
+        now = number(row.get('t_s') or '')
+        if not status or not math.isfinite(now) or (previous is not None and now < previous):
+            continue
+        previous = now
+        if status != 'READY':
+            if start is None:
+                start, reason = now, status
+        elif start is not None:
+            yield f'- {start:.2f}–{now:.2f} s · {reason} · READY again after {now-start:.2f} s'
+            start = None
+    if start is not None:
+        yield f'- {start:.2f} s · {reason} · no recovery recorded through {previous:.2f} s'
+
+
 def summarize(recording, args):
     with recording.open(newline='') as f:
         rows = list(csv.DictReader(f))
@@ -240,9 +256,12 @@ def summarize(recording, args):
                  + ('Ended with STOP.' if stopped else '**No STOP row: the file is incomplete** (per-run limit, crash, or power loss).'))
     slow = max((number(r['slowest_loop_ms']) for r in rows), default=math.nan)
     lines += [f'Slowest loop: {slow:.0f} ms.', '']
+    gaps = list(position_gaps(rows))
+    if gaps:
+        lines += ['## Pinpoint gaps (observed sample times)', '', *gaps, '']
     numbers = sorted({int(r['rehearsal']) for r in rows if r['rehearsal'].isdigit() and r['rehearsal'] != '0'})
     if not numbers:
-        lines += ['No rehearsals were marked in this run (L1 starts one, Circle before v36; Triangle ends it).', '']
+        lines += ['No rehearsals were marked in this run.', '']
     outputs = []
     for n in numbers:
         part = [r for r in rows if r['rehearsal'] == str(n)]
