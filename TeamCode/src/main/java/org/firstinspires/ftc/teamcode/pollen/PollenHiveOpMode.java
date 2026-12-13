@@ -36,7 +36,8 @@ public abstract class PollenHiveOpMode extends OpMode {
     private double[] appliedWheels = new double[4], lastPose = {0, 0, 0}, rawPose = {0, 0, 0};
     private IsHiveReadyForShot.Frame recentFrame;
     private static final String[] MOTOR_NAMES = {
-        "frontLeft", "frontRight", "backLeft", "backRight", "pollenLauncher", "intake", "agitator"
+        PollenConfig.DRIVE_NAMES[0], PollenConfig.DRIVE_NAMES[1], PollenConfig.DRIVE_NAMES[2],
+        PollenConfig.DRIVE_NAMES[3], PollenConfig.LAUNCHER, PollenConfig.INTAKE, PollenConfig.AGITATOR
     };
 
     private DcMotor[] motors() {
@@ -162,42 +163,10 @@ public abstract class PollenHiveOpMode extends OpMode {
         }
         try {
             drainer = hardwareMap.tryGet(Servo.class, PollenDrainerHold.SERVO_NAME);
-            for (int i = 0; i < 4; i++) {
-                drive[i] = hardwareMap.get(DcMotor.class, PollenConfig.DRIVE_NAMES[i]);
-                drive[i].setPower(0);
-                drive[i].setDirection(
-                        PollenConfig.DRIVE_REVERSED[i]
-                                ? DcMotorSimple.Direction.REVERSE
-                                : DcMotorSimple.Direction.FORWARD);
-                drive[i].setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-                drive[i].setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            }
-            launcher = hardwareMap.get(DcMotorEx.class, "pollenLauncher");
-            launcher.setPower(0);
-            launcher.setDirection(DcMotorSimple.Direction.REVERSE);
-            launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            // A controller may refuse optional tuning. Keep its existing gains and log the failure.
-            try {
-                launcher.setPIDFCoefficients(
-                        DcMotor.RunMode.RUN_USING_ENCODER,
-                        new PIDFCoefficients(
-                                PollenLauncherPidf.P,
-                                PollenLauncherPidf.I,
-                                PollenLauncherPidf.D,
-                                PollenLauncherPidf.F));
-            } catch (RuntimeException ex) {
-                RobotLog.ee("PollenHive", "Keeping controller gains: " + ex);
-            }
-            intake = hardwareMap.get(DcMotor.class, "intake");
-            intake.setPower(0);
-            intake.setDirection(DcMotorSimple.Direction.FORWARD);
-            agitator = hardwareMap.get(DcMotor.class, "agitator");
-            agitator.setPower(0);
-            agitator.setDirection(DcMotorSimple.Direction.REVERSE);
-            for (DcMotor m : new DcMotor[] {intake, agitator}) {
-                m.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-            }
+            for (int i = 0; i < drive.length; i++) drive[i] = PollenHiveHardware.wheel(hardwareMap, i);
+            launcher = PollenHiveHardware.launcher(hardwareMap);
+            intake = PollenHiveHardware.intake(hardwareMap);
+            agitator = PollenHiveHardware.agitator(hardwareMap);
             PollenHiveHardware.requireDistinct(MOTOR_NAMES, motors());
             pinpoint = PollenOdometryHardware.device(hardwareMap);
             localizer = PollenOdometryHardware.openZeroed(hardwareMap, pinpoint);

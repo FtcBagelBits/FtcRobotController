@@ -1,6 +1,6 @@
 # Calibrate PollenBot with short runs
 
-Use the **pollen-hive-v85** controls below only after checking the build in INIT.
+Use the **pollen-hive-v86** controls below only after checking the build in INIT.
 The operator moves the robot and labels what only a person can see. The laptop does
 the math. Keep the turret disabled. Check mechanical travel before powered tests.
 
@@ -78,6 +78,23 @@ INIT and use **Square** to save up, down and clearance in `drainer.properties`.
 Step size is local. The shared profile replaces old `collection.down` and flower
 practice `down` overrides. Check the new presets before the first powered run.
 PollenBot INIT can still adjust the endpoints for a single run.
+
+## 4. Calibration Launcher
+
+Once the team has checked the rebuilt hardware, use this stationary mode to
+compare the intake, agitator and launcher. The wheels stay off. Check the arm
+can reach the displayed clearance. In INIT try one adjustment at a time. These
+edits stay separate from PollenBot. The intake agitator row replaces the unused
+drive row. R2 now uses the same reduced inward agitator setting as PollenBot.
+
+After START use R2 and L2 as in TeleOp. Hold R1 for the trial, **release R1**
+to finish the measurement, then STOP. For repeated runs at the same settings
+release R1 between volleys. No stopwatch or transcription is needed.
+
+The download includes `traces/launcher-*.csv` and a section per run in
+`calibration-summary.md`. Compare battery voltage, spin-up time, lowest speed
+as a percentage of target and the time taken to recover. Dips are estimates.
+Only the driver or an independent observation can confirm what actually scored.
 
 ## After STOP, the agent handles the download
 

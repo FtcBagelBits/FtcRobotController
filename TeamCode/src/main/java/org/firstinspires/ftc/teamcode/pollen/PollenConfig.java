@@ -5,7 +5,7 @@ public final class PollenConfig {
     private PollenConfig() { }
 
     /** Shown at INIT and recorded at START. Change when robot behavior changes. */
-    public static final String BUILD = "pollen-hive-v85";
+    public static final String BUILD = "pollen-hive-v86";
     /** Circle and autonomous aim this far left of our cell center. Negative means right. */
     public static final double AIM_TARGET_LEFT_IN = 2.0, AIM_TARGET_STEP_IN = .5, AIM_TARGET_MAX_IN = 12;
 
@@ -52,6 +52,7 @@ public final class PollenConfig {
     public static final double INTAKE_FEED_BOOST = 0.5;
 
     // Device names in the active PollenBot hardware configuration.
+    public static final String INTAKE = "intake", AGITATOR = "agitator", LAUNCHER = "pollenLauncher";
     public static final String[] DRIVE_NAMES = {"frontLeft", "frontRight", "backLeft", "backRight"};
     // Matches the current PollenBot TeleOp and the tested autonomous drivetrain.
     public static final boolean[] DRIVE_REVERSED = {

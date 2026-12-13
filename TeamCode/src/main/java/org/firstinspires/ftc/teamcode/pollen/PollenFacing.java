@@ -28,7 +28,7 @@ public final class PollenFacing {
     private PollenFacing() { }
 
     /** true: the robot starts with its front against the end wall and its back (the launcher) to
-     * the hive. false: the old robot, back against the wall and front (launcher) to the hive. */
+     * the hive. false: the current robot, back against the wall and front (launcher) to the hive. */
     public static final boolean START_BACK_TO_HIVE = false;
 
     /** true: the intake is on the same end as the shot, so at the start it faces the hive (v58: the
@@ -64,7 +64,7 @@ public final class PollenFacing {
         return START_BACK_TO_HIVE ? flip(forward) : forward;
     }
 
-    /** Same conversion for the experimental hive controller's robot-relative commands. */
+    /** Same conversion for the match controller's robot-relative commands. */
     public static double[] wheelPowers(double forward, double strafe, double turn) {
         return mix(START_BACK_TO_HIVE ? flip(forward) : forward,
                 START_BACK_TO_HIVE ? flip(strafe) : strafe, turn);

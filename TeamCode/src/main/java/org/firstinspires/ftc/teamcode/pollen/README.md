@@ -15,6 +15,12 @@ walks through Cross and the flower trip.
 | Where hardware meets decisions | [PollenHiveOpMode](PollenHiveOpMode.java) reads the sensors, calls tick, applies commands and logs them |
 | How R1 works | [PollenManualLauncher](PollenManualLauncher.java) is shared with [Calibration Launcher](../LauncherTestOpMode.java) |
 
+[PollenHiveHardware](PollenHiveHardware.java) sets up the motors for PollenBot,
+the matching stationary launcher trial and both match plans. The launcher uses
+speed feedback. Wheels, intake and agitator accept power. Both driver and launcher
+practice show the rows from [PollenTeleOpMenu](PollenTeleOpMenu.java) in the order
+defined by [PollenTeleOpTuning](PollenTeleOpTuning.java).
+
 ## Where to change a number
 
 Start with INIT. Check the units in the row label. A repeated trial from the same

@@ -45,24 +45,13 @@ public abstract class PollenCollectionPractice extends OpMode {
         try {
             drainer = hardwareMap.get(Servo.class, PollenDrainerHold.SERVO_NAME);
             if (drainer != null) drainer.setPosition(arm.up());
-            for (int i = 0; i < drive.length; i++) {
-                drive[i] = hardwareMap.get(DcMotor.class, PollenConfig.DRIVE_NAMES[i]);
-                configure(drive[i], PollenConfig.DRIVE_REVERSED[i]);
-            }
-            intake = hardwareMap.get(DcMotor.class, "intake");
-            configure(intake, false);
+            for (int i = 0; i < drive.length; i++) drive[i] = PollenHiveHardware.wheel(hardwareMap, i);
+            intake = PollenHiveHardware.intake(hardwareMap);
             PollenHiveHardware.requireDistinct(new String[]{"frontLeft","frontRight","backLeft","backRight","intake"},
                     new DcMotor[]{drive[0],drive[1],drive[2],drive[3],intake});
             localizer = PollenOdometryHardware.open(hardwareMap);
             pinpoint = PollenOdometryHardware.device(hardwareMap);
         } catch (RuntimeException ex) { block(ex.toString()); }
-    }
-
-    private static void configure(DcMotor m, boolean reversed) {
-        m.setPower(0);
-        m.setDirection(reversed ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
-        m.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
     @Override public void init_loop() {

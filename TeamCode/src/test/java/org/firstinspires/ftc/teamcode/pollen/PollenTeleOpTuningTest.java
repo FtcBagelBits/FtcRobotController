@@ -17,12 +17,17 @@ public final class PollenTeleOpTuningTest {
         for (int i = 0; i < count; i++) { t.update(false, false, direction < 0, direction > 0, false); release(t); }
     }
     private static void select(PollenTeleOpTuning t, PollenTeleOpTuning.Row row) {
-        while (t.selected() != row) { t.update(false, true, false, false, false); release(t); }
+        for (int i = 0; i < t.rows().length; i++) {
+            if (t.selected() == row) return;
+            t.update(false, true, false, false, false);
+            release(t);
+        }
+        throw new AssertionError("No INIT row " + row);
     }
 
     public static void main(String[] args) {
         PollenTeleOpTuning t = new PollenTeleOpTuning(1250, PollenConfig.LAUNCHER_SPINUP_SECONDS,
-                PollenConfig.AGITATOR_FEED_POWER, null);
+                PollenConfig.AGITATOR_FEED_POWER, null, true);
         near(t.launcherVelocity(), 1250, "default launcher target is the TeleOp constant");
         near(t.spinupSeconds(), 3, "default spin-up is 3 s");
         near(t.agitatorPower(), 1, "agitator runs at full power while feeding by default");
@@ -62,10 +67,10 @@ public final class PollenTeleOpTuningTest {
         tap(t, -1, 4); near(t.driveScale(), .8, "drive -5% per tap");
         tap(t, -1, 100); near(t.driveScale(), .2, "drive lower limit");
         t.update(false, true, false, false, false); release(t);
-        check(t.selected() == LAUNCHER, "DOWN wraps from the last row to the first");
+        select(t, LAUNCHER);
         check(!t.isDefault(), "changed settings reported");
 
-        PollenTeleOpTuning kept = new PollenTeleOpTuning(1250, 3, 1, t.snapshot());
+        PollenTeleOpTuning kept = new PollenTeleOpTuning(1250, 3, 1, t.snapshot(), true);
         near(kept.launcherVelocity(), 500, "launcher kept for next INIT");
         near(kept.spinupSeconds(), 6, "spin-up kept for next INIT");
         near(kept.agitatorPower(), .1, "agitator power kept for next INIT");
@@ -84,7 +89,7 @@ public final class PollenTeleOpTuningTest {
         near(t.launcherVelocity(), 1290, "START locks edits and reset");
         check(t.locked(), "locked flag");
 
-        // PollenBot exposes the drainer rows; LauncherTest retains its four-row menu above.
+        // PollenBot also exposes drainer adjustments.
         PollenTeleOpTuning drainer = new PollenTeleOpTuning(1250, 3, 1, null, true);
         near(drainer.agitatorFromTrigger(1), .25, "full trigger: slow agitator during intake");
         near(drainer.agitatorFromTrigger(.5), .125, "half trigger: half of that");
@@ -183,6 +188,9 @@ public final class PollenTeleOpTuningTest {
         near(drainer.drainerStep(), .01, "START freezes drainer step and reset");
         near(savedDrainer.drainerStep(), 1, "drainer snapshots do not alias");
 
+        near(PollenTeleOpTuning.triggerPower(1, .25, false), .75, "R2 minus L2");
+        near(PollenTeleOpTuning.triggerPower(1, 0, true), 0, "L1 blocks inward trigger");
+        near(PollenTeleOpTuning.triggerPower(0, 1, true), -1, "L1 permits outward trigger");
         launcherRows();
         drainRows();
 
@@ -265,7 +273,11 @@ public final class PollenTeleOpTuningTest {
     private static void launcherRows() {
         PollenTeleOpTuning l = new PollenTeleOpTuning(1160, 3, 1, null);
         check(java.util.Arrays.equals(l.rows(), new PollenTeleOpTuning.Row[]{LAUNCHER, SPINUP, AGITATOR, BACKOFF,
-                LAUNCHER_P, LAUNCHER_F, F_COMP, DRIVE}), "Calibration Launcher menu has the PIDF and back-off rows");
+                LAUNCHER_P, LAUNCHER_F, F_COMP, INTAKE_AGITATOR}), "Calibration Launcher menu has the PIDF and back-off rows");
+        select(l, INTAKE_AGITATOR); tap(l, 1, 1);
+        check(!l.isDefault(), "Practice intake edit must be visible");
+        near(l.agitatorFromTrigger(1), .30, "Practice uses the driving trigger rule");
+        tap(l, -1, 1);
         near(l.backOffSeconds(), 0, "back-off off by default");
         check(!l.backOff().enabled(), "back-off 0 s = disabled");
         near(l.launcherP(), PollenLauncherPidf.P, "P defaults to the shared gain");

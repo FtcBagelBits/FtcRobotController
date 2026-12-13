@@ -18,7 +18,7 @@ public final class PollenTeleOpTuning {
             Row.DRAINER_UP, Row.DRAINER_DOWN, Row.DRAINER_STEP };
     /** Calibration Launcher: everything that changes a volley, so P, F and back-off can be A/B tested. */
     private static final Row[] LAUNCHER_MENU = { Row.LAUNCHER, Row.SPINUP, Row.AGITATOR, Row.BACKOFF,
-            Row.LAUNCHER_P, Row.LAUNCHER_F, Row.F_COMP, Row.DRIVE };
+            Row.LAUNCHER_P, Row.LAUNCHER_F, Row.F_COMP, Row.INTAKE_AGITATOR };
     private static final Row[] DRAINER_MENU = { Row.DRAINER_UP, Row.DRAINER_DOWN, Row.DRAINER_CLEAR, Row.DRAINER_STEP };
     public static final double MIN_LAUNCHER = 500, MAX_LAUNCHER = 2500, LAUNCHER_STEP = 20;
     public static final double MIN_SPINUP = 0, MAX_SPINUP = 6, SPINUP_STEP = .5;
@@ -253,6 +253,12 @@ public final class PollenTeleOpTuning {
     /** Agitator power while feeding (R1 held past the spin-up). */
     public double agitatorPower() { return agitator; }
     /** Agitator power at full right trigger while not feeding (v67). */
+    /** L1 clears jams. While it is held the triggers can only push outward. */
+    public static double triggerPower(double right, double left, boolean l1) {
+        double power = right - left;
+        return l1 ? Math.min(0, power) : power;
+    }
+
     public double intakeAgitatorPower() { return intakeAgitator; }
     /** The agitator while not feeding: slow inward with the trigger, full power outward to clear a jam. */
     public double agitatorFromTrigger(double trigger) { return trigger > 0 ? trigger * intakeAgitator : trigger; }
@@ -296,10 +302,11 @@ public final class PollenTeleOpTuning {
     public boolean spinUpTimeIsOver(double heldSeconds) { return PollenFeedRule.spinUpTimeIsOver(heldSeconds, spinup); }
     public boolean isDefault() {
         return launcher == defaultLauncher && spinup == defaultSpinup && agitator == defaultAgitator && drive == MAX_DRIVE
+                && intakeAgitator == PollenConfig.AGITATOR_INTAKE_POWER
                 && backOff == 0 && p == PollenLauncherPidf.P && f == PollenLauncherPidf.F && !fComp
                 && (!drainerEnabled || (lightNear == PollenShotLight.DEFAULT_NEAR_IN && lightFar == PollenShotLight.DEFAULT_FAR_IN))
                 && (!drainerEnabled || (clearance == PollenDrainer.CLEAR_PERCENT && drainerUp == DEFAULT_DRAINER_UP && drainerDown == DEFAULT_DRAINER_DOWN
-                && drainerStep == DEFAULT_DRAINER_STEP && intakeAgitator == PollenConfig.AGITATOR_INTAKE_POWER
+                && drainerStep == DEFAULT_DRAINER_STEP
                 && drainAgitator == DEFAULT_DRAIN_AGITATOR && drainReverse == DEFAULT_DRAIN_REVERSE && aimLeft == PollenConfig.AIM_TARGET_LEFT_IN
                 && circleFeed == PollenConfig.CIRCLE_FEED_SECONDS && circleBase == PollenConfig.CIRCLE_BASE_TPS
                 && circleSlope == PollenConfig.CIRCLE_TICKS_PER_IN && circleDistance == PollenConfig.CIRCLE_BASE_DISTANCE_IN));

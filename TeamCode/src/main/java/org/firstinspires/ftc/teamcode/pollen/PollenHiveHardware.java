@@ -4,19 +4,49 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.util.RobotLog;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
-/** Configuration evidence, not proof of which physical motor a cable reaches. */
+/** Motor setup, commands and diagnostics shared by driver and autonomous modes. */
 public final class PollenHiveHardware {
-    static DcMotor configureAutoIntake(HardwareMap hardwareMap) {
-        DcMotor intake = hardwareMap.tryGet(DcMotor.class, "intake");
-        if (intake != null) {
-            intake.setPower(0);
-            intake.setDirection(DcMotorSimple.Direction.FORWARD);
-            intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-            intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+    private PollenHiveHardware() { }
+
+    /** Shared setup for driving, calibration and both match plans. */
+    public static DcMotor wheel(HardwareMap map, int index) {
+        return powerMotor(map, PollenConfig.DRIVE_NAMES[index], PollenConfig.DRIVE_REVERSED[index]);
+    }
+
+    public static DcMotor intake(HardwareMap map) {
+        return powerMotor(map, PollenConfig.INTAKE, false);
+    }
+
+    public static DcMotor agitator(HardwareMap map) {
+        return powerMotor(map, PollenConfig.AGITATOR, true);
+    }
+
+    private static DcMotor powerMotor(HardwareMap map, String name, boolean reversed) {
+        DcMotor motor = map.get(DcMotor.class, name);
+        motor.setPower(0);
+        motor.setDirection(reversed ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
+        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        return motor;
+    }
+
+    /** The launcher uses encoder speed. Each mode sends any INIT edits at START. */
+    public static DcMotorEx launcher(HardwareMap map) {
+        DcMotorEx motor = map.get(DcMotorEx.class, PollenConfig.LAUNCHER);
+        motor.setPower(0);
+        motor.setDirection(DcMotorSimple.Direction.REVERSE);
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        try {
+            motor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(
+                    PollenLauncherPidf.P, PollenLauncherPidf.I, PollenLauncherPidf.D, PollenLauncherPidf.F));
+        } catch (RuntimeException ex) {
+            RobotLog.ee("PollenLauncher", "Keeping controller gains: " + ex);
         }
-        return intake;
+        return motor;
     }
 
     static void requireDistinct(String[] names, DcMotor[] motors) {
@@ -40,10 +70,10 @@ public final class PollenHiveHardware {
                 +" velocity="+(m instanceof DcMotorEx?((DcMotorEx)m).getVelocity():Double.NaN); }
         catch(RuntimeException ex) { return "sample_error="+ex; }
     }
-    static double velocity(DcMotorEx m) {
+    public static double velocity(DcMotorEx m) {
         try { return m.getVelocity(); } catch(RuntimeException ex) { return Double.NaN; }
     }
-    static double launcherCurrent(DcMotorEx m) {
+    public static double launcherCurrent(DcMotorEx m) {
         try { return m.getCurrent(CurrentUnit.AMPS); } catch(RuntimeException ex) { return Double.NaN; }
     }
 

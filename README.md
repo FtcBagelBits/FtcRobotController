@@ -56,6 +56,9 @@ machine information out of Git. Update these links when a procedure changes.
 - Keep **PollenBot**, **Primary Flower Auto** and **Secondary Shooter - Angled** easy for middle school
   students to follow. Remove unused paths first. Name settings with units, define each default once,
   and keep hardware, decisions and recording easy to find. Preserve debugging and downloadable logs.
+- Use the same hardware setup and control rules in calibration and in play. Change the
+  shared rule once and log the inputs, commands and outcome of the trial. Keep trial values
+  separate until the team has checked them.
 - The intake, agitator and shooting mechanism are being rebuilt. Keep the fixed turret disabled
   until the team has verified the new hardware and authorized control. Recheck old measurements.
 - **Make the robot do the bookkeeping.** Prefer a marked starting pose, simple repeatable actions

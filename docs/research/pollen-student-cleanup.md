@@ -1,6 +1,6 @@
 # PollenBot student cleanup and handoff
 
-2026-12-13, Codex local on the team Mac. Branch `codex/pollen-student-cleanup` from `main` at `1b655b7`. **Trying · v85 implemented and computer-tested. Robot checks pending.**
+2026-12-13, Codex local on the team Mac. Branch `codex/pollen-student-cleanup` from `main` at `1b655b7`. **Trying · v86 implemented and computer-tested. Robot checks pending.**
 
 ## Start here next session
 
@@ -15,7 +15,7 @@ every agent can find them in the [root README](../../README.md).
 [team strategy](../../README.md#rebuild-instructions-for-students-and-agents),
 [constraints](../TEAM_CONSTRAINTS.md), [student guide](../POLLEN_START_HERE.md) and
 [short trials](../REBUILD_CALIBRATION.md). The numbered sections below are the original plan.
-The current source label is `pollen-hive-v85`. The installed label is unknown.
+The current source label is `pollen-hive-v86`. The installed label is unknown.
 
 | [repo] Implemented | Where to continue |
 | --- | --- |
@@ -25,6 +25,27 @@ The current source label is `pollen-hive-v85`. The installed label is unknown.
 | Added short calibration loops | Paired spins, verified camera fit, drainer movement and current checks. INIT edits, shared named profiles and a calibration-summary.md in stopped downloads. No automatic updates from observations |
 | Updated offline tools | The shot chart follows Circle’s TeleOp base. The default promotion preview reads the two live profiles and camera. Practice profiles stay separate. Never promote automatically |
 
+**[repo] Second pass after 313ea9f, Codex local, December 13.** PollenHiveHardware
+now owns the common setup for the match motors. PollenBot and Calibration Launcher
+share the INIT display, R1/L1 decisions and trigger rules. The launcher trial
+uses the same reduced inward agitator power as driving (0.25 at full trigger by
+default, previously 1 in practice). Its unused drive row became the intake agitator
+row. The setting remains local to practice. No gain, launcher target, direction or
+measured calibration default changed. Wheels, intake and agitator in driver mode
+now explicitly use the same open-loop power mode as auto. PollenBot records the
+arm settings before START logging and uses one pose reading for controls and logs.
+
+**[repo] Feedback.** [Calibration Launcher](../REBUILD_CALIBRATION.md#4-calibration-launcher)
+logs settings, commands, voltage, current and speed every 50 ms plus a result at release.
+The downloaded summary includes completed volleys and flags an unfinished feed.
+Calibration CSVs are kept separate from match traces. Dips cannot establish scoring.
+
+**[tested] Codex local on the team Mac, December 13, source v86.** Computer suite
+including the new trigger checks, simulated calibration reports and fake downloads
+passed. All 15 Android test groups passed and the debug APK assembled. Repeated both
+default routes and tip sweeps with the same default and no-tip times as v85 below.
+No robot connection, installation or field test. Installed label unknown.
+
 **[tested] Codex local on the team Mac, December 13, source v85.** The computer suite
 passed, including simulated faults, synthetic calibration traces, a fake download and ZIP,
 run-history and desktop tool tests. Android unit tests passed (15 groups) and the debug APK
@@ -33,7 +54,7 @@ and Secondary 28.82 s. In the no-tip simulation Secondary waited, skipped pickup
 at 26.84 s. These are modeled commands. No connection, installation or physical test.
 
 **[inferred] Next steps.** After the rebuild, verify hardware mapping and servo clearance
-before powered trials. Start with the three [calibration runs](../REBUILD_CALIBRATION.md),
+before powered trials. Start with the first three [calibration runs](../REBUILD_CALIBRATION.md),
 download after STOP and compare repeated estimates. Old flower-specific down overrides
 are retired. Review the shared drainer profile before driving. Test tighter camera settings
 on labeled data before changing the defaults. Verify scale independently if needed. Check
@@ -41,6 +62,13 @@ the load after each volley and confirm parking on the field. Recalibrate mechani
 on the new hardware. Keep the turret disabled. Do not assume a drive motor, launcher,
 intake, agitator or Pinpoint can be missing from a full match setup. Use isolated checks
 while the rebuild is incomplete.
+
+**[inferred] Next code pass.** Trace one shot from the Circle press to the saved event.
+Keep the driver controls visible in PollenBot and move recording details to the existing
+recorder where possible. Check event timing and field names against a saved run. Separate
+a temporary odometry read failure from a disconnected device. Today a TeleOp read
+exception disables odometry for that run, while the driver can still drive manually.
+Keep the match controller’s lost-pose protection and its tests.
 
 ## Original plan and baseline
 
@@ -128,3 +156,5 @@ Put the button map beside the loop. Keep device names and directions in one hard
 - 2026-12-13, Codex local — **Proposed**. Inventory and baseline complete. Lev confirmed the three match modes, full diagnostics, rebuild scope and end-only testing. All removals are pending.
 
 - 2026-12-13, Codex local — **Trying**. [reported] Lev approved implementation. [repo] The v85 handoff above supersedes the proposal. [tested] Computer and Android verification complete. Field checks remain open.
+
+- 2026-12-13, Codex local — **Trying**. [repo] v86 adds shared motor setup and launcher diagnostics. [tested] Laptop checks passed. Next steps are in the handoff above.

@@ -44,7 +44,13 @@ with tempfile.TemporaryDirectory() as temp:
     camera.write_text('START camera=test\nINCOMPLETE FIT\nSTOP UP=false DOWN/blocked=false\n')
     (root/'traces/drainer-123.csv').write_text(
         'build,t_s,up,down,step,result,hub\nv85,1,0.1,0.8,0.01,450 mA,OK\n')
+    practice = root/'traces/launcher-123.csv'
+    practice.write_text('build,t_s,battery_v,feeding,result\nv86,0,12,false,START target=1040\n'
+                        'v86,3,12,true,\nv86,5,11.9,false,VOLLEY n=1 dips=3\n')
     result = '\n'.join(analysis['summarize'](root))
+    assert '11.9 V' in result and 'dips=3' in result and 'Release R1' not in result
+    practice.write_text('build,t_s,battery_v,feeding,result\nv86,3,12,true,\n')
+    assert 'Release R1' in '\n'.join(analysis['summarize'](root))
     assert 'Incomplete capture' in result and '450 mA' in result and 'Toggle down' in result
     camera.write_text('version=1 BLOCKED ONLY\nSTOP version=1 UP=true DOWN/blocked=true\n')
     assert 'blocking only' in '\n'.join(analysis['camera'](camera))

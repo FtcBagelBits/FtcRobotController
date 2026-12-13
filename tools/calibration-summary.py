@@ -118,6 +118,23 @@ def drainer(path, rows):
     yield '- Hub current covers all servos. Confirm physical clearance by sight.'
 
 
+def launcher(path, rows):
+    """Keep the watch's per-volley measurements even when other samples are missing."""
+    finished = 0
+    for row in rows:
+        result = row['result']
+        if not result:
+            continue
+        if result.startswith('START'):
+            yield f"- {result}"
+        if result.startswith('VOLLEY'):
+            finished += 1
+            yield f"- {row['t_s']} s at {row['battery_v']} V — {result}"
+    if rows[-1]['feeding'] == 'true' or not finished:
+        yield '- No complete final volley. Release R1 before STOP and check recording status.'
+    yield '- Compare spin-up and speed recovery across trials. Dips cannot establish the score.'
+
+
 def camera(path):
     lines = path.read_text(errors='replace').splitlines()
     for line in lines:
@@ -139,7 +156,7 @@ def summarize(root):
     yield ''
     yield 'Newest files first by Hub time. These are estimates. No settings were changed.'
     yield 'Spins check offsets only. They cannot establish absolute distance scale.'
-    for kind, analyze in [('odometry', odometry), ('drainer', drainer), ('camera', camera)]:
+    for kind, analyze in [('odometry', odometry), ('drainer', drainer), ('launcher', launcher), ('camera', camera)]:
         folder, ext = ('reports', 'txt') if kind == 'camera' else ('traces', 'csv')
         for path in sorted((root/folder).glob(f'{kind}-*.{ext}'), reverse=True):
             yield ''

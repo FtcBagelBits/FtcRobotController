@@ -7,7 +7,7 @@ from pathlib import Path
 
 def summarize(folder):
     lines = ['# Hive auto traces', '', 'Power readbacks are SDK values, not independent electrical measurements.', '']
-    paths = sorted(p for p in (folder / 'traces').glob('*.csv') if not p.name.startswith(('odometry-', 'drainer-')))
+    paths = sorted(p for p in (folder / 'traces').glob('*.csv') if not p.name.startswith(('odometry-', 'drainer-', 'launcher-')))
     if not paths:
         return '\n'.join(lines + ['No v7 traces found. Older runs need reports and SDK logs.', ''])
     for path in paths:
