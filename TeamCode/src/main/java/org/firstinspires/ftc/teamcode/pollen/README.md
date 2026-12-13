@@ -2,10 +2,13 @@
 
 Start in [PollenBot.loop](../PollenBot.java) for driving or [PollenHiveAuto.act](PollenHiveAuto.java)
 for autonomous. Follow one button or one phase at a time. The [student guide](../../../../../../../../../docs/POLLEN_START_HERE.md)
-walks through Cross and the flower trip.
+walks through Cross, a recorded Circle shot and the flower trip.
 
 | I want to understand | Read here |
 | --- | --- |
+| How the driver and launcher trial run the same motors | [PollenDriverMechanisms](../PollenDriverMechanisms.java) owns launch, moveArm and rollers |
+| Where Circle gets a target | [PollenDriverAim](../PollenDriverAim.java) reads position and vision, handles Circle and updates the light |
+| How a button becomes a saved event | [PollenDriverLog](../PollenDriverLog.java) takes samples for [PollenTeleOpRecorder](PollenTeleOpRecorder.java) |
 | Which plan runs | [Primary](PollenHivePrimarySideFlowerAuto.java) and [Secondary](PollenHiveSecondaryAngledAuto.java) choose a Plan |
 | Who waits for a tip | [PollenHiveAuto](PollenHiveAuto.java) has checksHive, decide, act and finishVolley |
 | How we recover | In the same file, look for checkForBump, motionFailed, checkParkDeadline and parkNow |
@@ -30,7 +33,8 @@ marks is more useful than changing several things at once.
   [PollenTeleOpTuning](PollenTeleOpTuning.java) holds the driving menu.
 - [PollenHiveSettings](PollenHiveSettings.java) defines shared auto and camera rows.
   Use named keys, never the screen row number. Route geometry and the flower moves
-  have their own rows beside the code that uses them.
+  have their own rows beside the code that uses them. Flower roller power is
+  `rollerPower` in practice and `collection.rollerPower` for each match plan.
 - [PollenDrainer](PollenDrainer.java) holds shared arm endpoints and shot clearance.
   [PollenOdometryHardware](PollenOdometryHardware.java) applies saved pod offsets over
   [Pedro defaults](../pedroPathing/Constants.java). [PollenHiveStore](PollenHiveStore.java)

@@ -12,6 +12,14 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 public final class PollenHiveHardware {
     private PollenHiveHardware() { }
 
+    /** Keep stopping the other motors if one device has disconnected. */
+    public static void stopMotors(DcMotor... motors) {
+        for (DcMotor motor : motors) {
+            if (motor == null) continue;
+            try { motor.setPower(0); } catch (RuntimeException ignored) { }
+        }
+    }
+
     /** Shared setup for driving, calibration and both match plans. */
     public static DcMotor wheel(HardwareMap map, int index) {
         return powerMotor(map, PollenConfig.DRIVE_NAMES[index], PollenConfig.DRIVE_REVERSED[index]);
@@ -41,12 +49,16 @@ public final class PollenHiveHardware {
         motor.setDirection(DcMotorSimple.Direction.REVERSE);
         motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         try {
-            motor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(
-                    PollenLauncherPidf.P, PollenLauncherPidf.I, PollenLauncherPidf.D, PollenLauncherPidf.F));
+            sendGains(motor, PollenLauncherPidf.P, PollenLauncherPidf.F);
         } catch (RuntimeException ex) {
             RobotLog.ee("PollenLauncher", "Keeping controller gains: " + ex);
         }
         return motor;
+    }
+
+    public static void sendGains(DcMotorEx motor, double p, double f) {
+        motor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
+                new PIDFCoefficients(p, PollenLauncherPidf.I, PollenLauncherPidf.D, f));
     }
 
     static void requireDistinct(String[] names, DcMotor[] motors) {

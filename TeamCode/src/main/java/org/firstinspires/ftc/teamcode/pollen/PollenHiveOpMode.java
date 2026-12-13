@@ -455,113 +455,12 @@ public abstract class PollenHiveOpMode extends OpMode {
     @Override
     public final void start() {
         clock.reset();
-        try {
-            reportFile = PollenHiveStore.newReport(run().toString().toLowerCase(Locale.US));
-            trace =
-                    new PollenHiveTrace(
-                            new File(PollenHiveStore.folder(), "traces"), reportFile.getName());
-            trace.row(
-                    0,
-                    true,
-                    "t_s",
-                    "wall_ms",
-                    "kind",
-                    "phase",
-                    "reason",
-                    "decision_inputs",
-                    "execution",
-                    "odom_status",
-                    "x_in",
-                    "y_in",
-                    "heading_deg",
-                    "raw_x_in",
-                    "raw_y_in",
-                    "raw_heading_rad",
-                    "decision_launcher_tps",
-                    "requested_forward",
-                    "requested_strafe",
-                    "requested_turn",
-                    "applied_wheels_FL_FR_BL_BR",
-                    "requested_launcher_tps",
-                    "applied_launcher_tps",
-                    "measured_launcher_tps",
-                    "applied_intake",
-                    "applied_agitator",
-                    "feed_requested",
-                    "hive_state",
-                    "cell",
-                    "hive_reason",
-                    "frame_stamp",
-                    "camera_status",
-                    "tags_id_xyz_m_height_in",
-                    "battery_v",
-                    "launcher_current_a",
-                    "frontLeft",
-                    "frontRight",
-                    "backLeft",
-                    "backRight",
-                    "pollenLauncher",
-                    "intake",
-                    "agitator",
-                    "drainer_down");
-        } catch (Exception ex) {
-            reportError = ex.toString();
-        }
+        openRecording();
         if (fault == null && matchSetup()) {
             for (String warning : settings.prepareMatch(drainer != null))
                 record("WARNING " + warning);
         }
-        record(
-                "START build="
-                        + PollenConfig.BUILD
-                        + " opmode="
-                        + getClass().getSimpleName()
-                        + " wall_ms="
-                        + System.currentTimeMillis()
-                        + " run="
-                        + run()
-                        + " secondary="
-                        + secondary()
-                        + " makeRoom=false settings="
-                        + settings
-                        + " camera="
-                        + cameraSettings.overrides()
-                        + " unsaved_route="
-                        + settings.values.unsavedCount()
-                        + " unsaved_camera="
-                        + cameraSettings.unsavedCount());
-        // Every camera value in effect (the line above has only the rows that differ from the
-        // defaults).
-        StringBuilder cameraValues = new StringBuilder();
-        for (int i = 0; i < cameraSettings.v.length; i++)
-            cameraValues
-                    .append(i == 0 ? "" : ", ")
-                    .append(cameraSettings.rows[i].key)
-                    .append('=')
-                    .append(cameraSettings.v[i]);
-        record(
-                "FACING "
-                        + PollenFacing.logName()
-                        + " collect_heading_deg="
-                        + Math.toDegrees(settings.collectHeading()));
-        record(
-                "CAMERA_VALUES "
-                        + cameraValues
-                        + " camera_open="
-                        + (camera == null ? "false (" + cameraProblem + ")" : "true"));
-        record("ARM " + arm);
-        record("PODS " + PollenOdometryHardware.appliedOffsets());
-        record(
-                "HUB installed="
-                        + PollenHiveStore.installed()
-                        + " trace="
-                        + (trace == null ? "NONE (" + reportError + ")" : trace.fileName)
-                        + " storage=["
-                        + storageLine
-                        + "]");
-        DcMotor[] mapped = motors();
-        for (int i = 0; i < mapped.length; i++)
-            record("MAP " + PollenHiveHardware.identity(MOTOR_NAMES[i], mapped[i]));
+        recordSetup();
         if (fault != null) {
             zero();
             record("FAULT at START " + fault);
@@ -621,16 +520,85 @@ public abstract class PollenHiveOpMode extends OpMode {
         }
     }
 
+    private void openRecording() {
+        try {
+            reportFile = PollenHiveStore.newReport(run().toString().toLowerCase(Locale.US));
+            trace =
+                    new PollenHiveTrace(
+                            new File(PollenHiveStore.folder(), "traces"), reportFile.getName());
+            trace.row(0, true,
+                    "t_s", "wall_ms", "kind", "phase", "reason",
+                    "decision_inputs", "execution", "odom_status", "x_in", "y_in",
+                    "heading_deg", "raw_x_in", "raw_y_in", "raw_heading_rad", "decision_launcher_tps",
+                    "requested_forward", "requested_strafe", "requested_turn", "applied_wheels_FL_FR_BL_BR", "requested_launcher_tps",
+                    "applied_launcher_tps", "measured_launcher_tps", "applied_intake", "applied_agitator", "feed_requested",
+                    "hive_state", "cell", "hive_reason", "frame_stamp", "camera_status",
+                    "tags_id_xyz_m_height_in", "battery_v", "launcher_current_a", "frontLeft", "frontRight",
+                    "backLeft", "backRight", "pollenLauncher", "intake", "agitator",
+                    "drainer_down");
+        } catch (Exception ex) {
+            reportError = ex.toString();
+        }
+    }
+
+    private void recordSetup() {
+        record(
+                "START build="
+                        + PollenConfig.BUILD
+                        + " opmode="
+                        + getClass().getSimpleName()
+                        + " wall_ms="
+                        + System.currentTimeMillis()
+                        + " run="
+                        + run()
+                        + " secondary="
+                        + secondary()
+                        + " makeRoom=false settings="
+                        + settings
+                        + " camera="
+                        + cameraSettings.overrides()
+                        + " unsaved_route="
+                        + settings.values.unsavedCount()
+                        + " unsaved_camera="
+                        + cameraSettings.unsavedCount());
+        // Every camera value in effect (the line above has only the rows that differ from the
+        // defaults).
+        StringBuilder cameraValues = new StringBuilder();
+        for (int i = 0; i < cameraSettings.v.length; i++)
+            cameraValues
+                    .append(i == 0 ? "" : ", ")
+                    .append(cameraSettings.rows[i].key)
+                    .append('=')
+                    .append(cameraSettings.v[i]);
+        record(
+                "FACING "
+                        + PollenFacing.logName()
+                        + " collect_heading_deg="
+                        + Math.toDegrees(settings.collectHeading()));
+        record(
+                "CAMERA_VALUES "
+                        + cameraValues
+                        + " camera_open="
+                        + (camera == null ? "false (" + cameraProblem + ")" : "true"));
+        record("ARM " + arm);
+        record("PODS " + PollenOdometryHardware.appliedOffsets());
+        record(
+                "HUB installed="
+                        + PollenHiveStore.installed()
+                        + " trace="
+                        + (trace == null ? "NONE (" + reportError + ")" : trace.fileName)
+                        + " storage=["
+                        + storageLine
+                        + "]");
+        DcMotor[] mapped = motors();
+        for (int i = 0; i < mapped.length; i++)
+            record("MAP " + PollenHiveHardware.identity(MOTOR_NAMES[i], mapped[i]));
+    }
+
     /** v70: the INIT rows' P and F. If the hub refuses them, its previous gains stay in use. */
     private void sendLauncherGains() {
         try {
-            launcher.setPIDFCoefficients(
-                    DcMotor.RunMode.RUN_USING_ENCODER,
-                    new PIDFCoefficients(
-                            settings.launcherP(),
-                            PollenLauncherPidf.I,
-                            PollenLauncherPidf.D,
-                            settings.launcherF()));
+            PollenHiveHardware.sendGains(launcher, settings.launcherP(), settings.launcherF());
             record(
                     String.format(
                             Locale.US,
@@ -998,18 +966,7 @@ public abstract class PollenHiveOpMode extends OpMode {
     private void zero() {
         appliedWheels = new double[4];
         appliedLauncher = appliedIntake = appliedAgitator = 0;
-        for (DcMotor m : drive)
-            if (m != null)
-                try {
-                    m.setPower(0);
-                } catch (RuntimeException ignored) {
-                }
-        for (DcMotor m : new DcMotor[] {launcher, intake, agitator})
-            if (m != null)
-                try {
-                    m.setPower(0);
-                } catch (RuntimeException ignored) {
-                }
+        PollenHiveHardware.stopMotors(motors());
         if (drainer != null)
             try {
                 drainer.setPosition(arm.up());

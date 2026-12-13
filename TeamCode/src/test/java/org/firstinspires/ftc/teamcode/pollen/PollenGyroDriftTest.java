@@ -16,7 +16,7 @@ public final class PollenGyroDriftTest {
     /** 2026-12-11: 1 in off the spot, 14 deg short of the turn, and the weak push back moves nothing. */
     private static void stuckRecentering() {
         PollenHiveMotion m = new PollenHiveMotion(new PollenHiveRoute.Node[]{
-                new PollenHiveRoute.Node("TURN", 0, 0, 180, .6, true, false, 0)});
+                PollenHiveRoute.Node.turn("TURN", 0, 0, Math.PI, .6)});
         double h = Math.toRadians(165.5), done = Double.NaN;
         for (int i = 0; i < 400 && Double.isNaN(done); i++) {
             double t = i * .02;

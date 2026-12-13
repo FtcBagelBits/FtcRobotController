@@ -22,347 +22,111 @@
 
 package org.firstinspires.ftc.teamcode;
 
-import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpMenu;
-
-import com.pedropathing.math.Pose;
-import com.pedropathing.revhub.localizers.PinpointLocalizer;
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.Gamepad;
-import com.qualcomm.robotcore.hardware.PIDFCoefficients;
-import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import com.qualcomm.robotcore.util.RobotLog;
-
-import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
-import org.firstinspires.ftc.teamcode.pollen.IsHiveReadyForShot;
-import org.firstinspires.ftc.teamcode.pollen.PollenAgitatorBackOff;
-import org.firstinspires.ftc.teamcode.pollen.PollenAlliance;
-import org.firstinspires.ftc.teamcode.pollen.PollenCircleShot;
-import org.firstinspires.ftc.teamcode.pollen.PollenHiveAnchor;
-import org.firstinspires.ftc.teamcode.pollen.PollenDriverPose;
-import org.firstinspires.ftc.teamcode.pollen.PollenConfig;
-import org.firstinspires.ftc.teamcode.pollen.PollenFlywheelBrake;
-import org.firstinspires.ftc.teamcode.pollen.PollenHiveHardware;
-import org.firstinspires.ftc.teamcode.pollen.PollenHiveAim;
-import org.firstinspires.ftc.teamcode.pollen.PollenHiveCamera;
-import org.firstinspires.ftc.teamcode.pollen.PollenHiveSettings;
-import org.firstinspires.ftc.teamcode.pollen.PollenFacing;
-import org.firstinspires.ftc.teamcode.pollen.PollenHiveStore;
-import org.firstinspires.ftc.teamcode.pollen.PollenHiveTrace;
-import org.firstinspires.ftc.teamcode.pollen.PollenLauncherPidf;
-import org.firstinspires.ftc.teamcode.pollen.PollenLauncherWatch;
-import org.firstinspires.ftc.teamcode.pollen.PollenOdometryDrive;
-import org.firstinspires.ftc.teamcode.pollen.PollenOdometryHardware;
-import org.firstinspires.ftc.teamcode.pollen.PollenRunLog;
-import org.firstinspires.ftc.teamcode.pollen.PollenShotLight;
-import org.firstinspires.ftc.teamcode.pollen.PollenShotLog;
-import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpRecorder;
-import org.firstinspires.ftc.teamcode.pollen.PollenServoCurrent;
-import org.firstinspires.ftc.teamcode.pollen.PollenServoWatch;
-import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpTuning;
-import org.firstinspires.ftc.teamcode.pollen.PollenManualLauncher;
-import org.firstinspires.ftc.teamcode.pollen.PollenDrainerHold;
-import org.firstinspires.ftc.teamcode.pollen.PollenDrainer;
+import org.firstinspires.ftc.teamcode.pollen.*;
 
 /** Start at loop(). Each pass reads the robot, handles one driver's controls and records the result. */
 @TeleOp(name = "PollenBot", group = "1 Match")
 //@Disabled
 public class PollenBot extends OpMode {
 
-    // Declare OpMode members.
-    private DcMotor leftFrontDrive = null;
-    private DcMotor leftBackDrive = null;
-    private DcMotor rightFrontDrive = null;
-    private DcMotor rightBackDrive = null;
-    private DcMotorEx launcher = null;
-    private DcMotor intake = null;
-    private DcMotor agitator = null;
-    private CRServo leftIntakeServo = null;
-    private CRServo rightIntakeServo = null;
-
-    // The launcher's MEASURED speed in ticks per second (the target is tuning.launcherVelocity()).
-    // We read it ONCE in each loop, so the feed decision and the Driver Station screen always
-    // use the same number.
-    double launcherMeasuredVelocity;
-    private boolean reversing = false;
-    private final PollenManualLauncher manual = new PollenManualLauncher();
-    private boolean launching = false;
-    private boolean feeding = false;   // latched on until R1 is released
+    private final ElapsedTime clock = new ElapsedTime();
+    private final DcMotor[] wheels = new DcMotor[4];
+    private PollenDriverMechanisms motors;
+    private PollenDriverAim aim;
+    private PollenDriverLog log;
+    private final PollenShotLog shots = new PollenShotLog();
     private static PollenTeleOpTuning.Snapshot remembered;
     private PollenTeleOpTuning tuning;
-
-
-    double leftFrontPower;
-    double rightFrontPower;
-    double leftBackPower;
-    double rightBackPower;
-
-    // Create a variable to set to the intake.
-    double intakePower;
-    private double agitatorPower;
-
-
-    private Servo armServo;
-    // v64: what the drainer was told, and the hub's servo current just after (a servo reports nothing back).
-    private PollenServoCurrent servoCurrent;
-    private final PollenServoWatch servoWatch = new PollenServoWatch();
+    private double armPosition;
+    private boolean drainerDown;
+    private boolean aWasPressed, squareWasPressed, upWasPressed, downWasPressed;
     private String drainerButton = "";
 
-    // Tracks where we told the servo to go
-    private double armPosition;
-    private PollenDrainer arm;
-    private boolean drainerDown;
-
-    // Used so holding a button only acts once, not every loop
-    private boolean aWasPressed = false;
-    private boolean squareWasPressed = false;
-    private boolean upWasPressed = false;
-    private boolean downWasPressed = false;
-
-    /*
-     * RECORDING. Every TeleOp run is written to a file on the Control Hub (see
-     * pollen/PollenTeleOpRecorder.java and docs/POLLEN_LOGGING.md): what the driver did, what
-     * every motor was told to do, the launcher speed, the battery and, if the robot has its
-     * Pinpoint odometry, where the robot was. Match 2 (v39): no rehearsal marks from the gamepad;
-     * L1 is the unjam button and Triangle does nothing after START. The recorder's mark support stays
-     * (PollenTeleOpRecorder) for a practice mode that wants it.
-     *
-     * Recording never changes how the robot drives. If anything about it fails (no room on the
-     * Hub, no Pinpoint, a write error), TeleOp carries on and the screen says what is missing.
-     */
-    /*
-     * AIM (Circle, v36): turn in place so the launcher points at the middle of the hive cell the
-     * Limelight sees nearest the launcher's line; see pollen/PollenHiveAim.java. Every aim is an
-     * AIM row in the recording. Circle again aims again from where the robot is; the turn stick cancels it. The calibration mode
-     * ("Calibration Hive Aim") also aims by odometry from the primary start: D-pad LEFT = camera,
-     * RIGHT = odometry.
-     */
+    // Calibration Hive Aim uses this same loop with a different D-pad job.
     protected boolean aimCalibration() { return false; }
-    private PollenHiveCamera camera;             // stays null without a working Limelight
-    private String cameraProblem = "";
-    private IsHiveReadyForShot.Mount mount;
-    private final PollenHiveAim aim = new PollenHiveAim();
-    private PollenAlliance.Saved alliance;
-    private PollenHiveAim.Source aimSource = PollenHiveAim.Source.CAMERA;
-    private IsHiveReadyForShot.Frame lastFrame;
-    private double lastFrameStamp = Double.NaN, lastFrameAt = Double.NEGATIVE_INFINITY;
-    private final PollenDriverPose pose = new PollenDriverPose();
-    private boolean circleWasPressed, aimLeftWas, aimRightWas;
-    private double aimTurn;
-    /*
-     * CIRCLE SHOT (v55): after the aim, Circle also shoots, with the flywheel speed set by the
-     * distance to the hive (pollen/PollenCircleShot.java; the INIT "Circle" rows tune it). The
-     * distance comes from the Limelight, or, when it cannot see our cell, from the Pinpoint and
-     * where the camera last saw the cell (pollen/PollenHiveAnchor.java). R1, L1 or the turn stick
-     * cancel the shot; Circle again starts it over.
-     */
-    private PollenCircleShot circleShot;         // built at START from the INIT rows
-    private double anchorFrameStamp = Double.NaN;
-    /** What the launcher was told this loop, ticks/s (negative = reversing), for screen and recording. */
-    private double launcherTargetNow;
-    private final PollenFlywheelBrake flywheelBrake = new PollenFlywheelBrake();
 
-    /*
-     * SHOTS, LIGHT AND LAUNCHER (v56). None of these changes how the robot drives or shoots with the
-     * default INIT rows, except the light, which only colours the controller.
-     *  - PollenShotLog: every volley is a numbered shot; D-pad RIGHT/LEFT marks balls scored +1/-1.
-     *  - PollenShotLight: gamepad 1's light bar, GREEN / YELLOW / RED for "can I shoot from here".
-     *  - PollenLauncherWatch: spin-up time and per-ball dips of each volley, into the recording.
-     *  - PollenLauncherPidf: P and F from the INIT rows; F can follow the battery (row, off by default).
-     *  - PollenAgitatorBackOff: agitator backwards for a moment at each spin-up (row, 0 s = off).
-     *  - Intake, agitator and launcher current in the recording (one motor every CURRENT_READ_S).
-     */
-    private final PollenShotLog shots = new PollenShotLog();
-    private final PollenShotLight light = new PollenShotLight();
-    private final PollenLauncherWatch launcherWatch = new PollenLauncherWatch();
-    private PollenLauncherPidf pidf;             // built at START from the INIT rows
-    private PollenAgitatorBackOff backOff;       // built at START from the INIT rows
-    private boolean shotFeedingWas;
-    /** Each current reading is a message to the hub (a few ms), so read one motor at a time. */
-    private static final double CURRENT_READ_S = .05;
-    private double currentReadAt = Double.NEGATIVE_INFINITY;
-    private int currentNext;
-    private double intakeAmps = Double.NaN, agitatorAmps = Double.NaN, launcherAmps = Double.NaN;
-
-    private PinpointLocalizer odometry;          // stays null if there is no Pinpoint
-    private GoBildaPinpointDriver pinpoint;
-    private String odometryProblem = "";
-    private PollenHiveTrace recordingFile;       // stays null if recording could not start
-    private PollenTeleOpRecorder recorder;
-    private boolean recordingStarted;
-    private final PollenTeleOpRecorder.Sample sample = new PollenTeleOpRecorder.Sample();
-    private final ElapsedTime runTimer = new ElapsedTime();
-    private String storageLine = "", storageWarning = "", recordingProblem = "";
-    private double batteryVolts = Double.NaN, batteryReadAt = Double.NEGATIVE_INFINITY;
-
-    /*
-     * Code to run ONCE when the driver hits INIT
-     */
-    @Override
-    public void init() {
-        leftFrontDrive = PollenHiveHardware.wheel(hardwareMap, 0);
-        rightFrontDrive = PollenHiveHardware.wheel(hardwareMap, 1);
-        leftBackDrive = PollenHiveHardware.wheel(hardwareMap, 2);
-        rightBackDrive = PollenHiveHardware.wheel(hardwareMap, 3);
-        agitator = PollenHiveHardware.agitator(hardwareMap);
-        intake = PollenHiveHardware.intake(hardwareMap);
-        launcher = PollenHiveHardware.launcher(hardwareMap);
-        armServo = hardwareMap.get(Servo.class, PollenDrainerHold.SERVO_NAME);
-        servoCurrent = new PollenServoCurrent(hardwareMap);
-//        leftIntakeServo = hardwareMap.get(CRServo.class, "leftIntakeServo");
-//        rightIntakeServo = hardwareMap.get(CRServo.class, "rightIntakeServo");
-
-        /*
-         * set Feeders to an initial value to initialize the servo controller
-         */
-//        leftIntakeServo.setPower(0);
-//        rightIntakeServo.setPower(0);
-
-        /*
-         * Much like our drivetrain motors, we set the right intake servo to reverse so that both
-         * servos work to pull elements into the intake.
-         */
-//        rightIntakeServo.setDirection(DcMotorSimple.Direction.REVERSE);
-
-        tuning = new PollenTeleOpTuning(PollenConfig.TELEOP_LAUNCHER_TARGET_VELOCITY, PollenConfig.LAUNCHER_SPINUP_SECONDS,
-                PollenConfig.AGITATOR_FEED_POWER, remembered, true);
-        tuning.useArm(PollenDrainerHold.load());
-
-        // Circle uses the Pinpoint for heading. Stick driving works without it.
-        try {
-            if (aimCalibration()) {
-                // The calibration mode starts at the primary shooter start: zero the Pinpoint there.
-                pinpoint = PollenOdometryHardware.device(hardwareMap);
-                odometry = PollenOdometryHardware.openZeroed(hardwareMap, pinpoint);
-            } else {
-                odometry = PollenOdometryHardware.open(hardwareMap);
-                pinpoint = PollenOdometryHardware.device(hardwareMap);
-            }
-        } catch (Exception ex) {
-            odometry = null;
-            pinpoint = null;
-            odometryProblem = "no working Pinpoint";
-            RobotLog.ii("PollenTeleOp", "No odometry in this run: %s", ex.toString());
-        }
-        // Circle aims with the Limelight, using the same camera calibration as the hive autos.
-        try {
-            PollenHiveSettings.Values cameraSettings = new PollenHiveSettings.Values(PollenHiveSettings.CAMERA, false);
-            PollenHiveStore.load(PollenHiveStore.CAMERA, cameraSettings);
-            mount = IsHiveReadyForShot.Mount.from(cameraSettings);
-            camera = new PollenHiveCamera(hardwareMap, (int) cameraSettings.get("pipeline"));
-        } catch (Exception ex) {
-            camera = null;
-            cameraProblem = ex.toString();
-        }
-        // Circle aims only at the alliance the last autonomous chose (alliance.properties, newest
-        // write wins). No saved choice, or the aim calibration: any hive cell, as before v52.
-        alliance = aimCalibration() ? null : PollenHiveStore.loadAlliance();
-        aim.setCells(PollenAlliance.cells(alliance == null ? 0 : alliance.side));
-        // How much room the Control Hub has for recordings. Read once: it looks through folders.
-        try {
-            PollenRunLog.Storage storage = PollenHiveStore.storage();
-            storageLine = storage.line();
-            storageWarning = storage.warning();
-        } catch (Exception ex) {
-            storageLine = "unknown (" + ex + ")";
-        }
-
-        /*
-         * Tell the driver that initialization is complete.
-         */
+    @Override public void init() {
+        for (int i = 0; i < wheels.length; i++) wheels[i] = PollenHiveHardware.wheel(hardwareMap, i);
+        motors = new PollenDriverMechanisms(hardwareMap, clock, remembered, true);
+        tuning = motors.tuning;
+        log = new PollenDriverLog(this, clock, motors);
+        aim = new PollenDriverAim(hardwareMap, clock, tuning, log, aimCalibration());
         telemetry.addData("Status", "Initialized");
     }
 
-    /*
-     * Code to run REPEATEDLY after the driver hits INIT, but before they hit START
-     */
-    @Override
-    public void init_loop() {
-        // Before START, D-pad edits the menu without moving the drainer.
-        tuning.update(gamepad1.dpad_up, gamepad1.dpad_down, gamepad1.dpad_left, gamepad1.dpad_right,
-                gamepad1.triangle);
-        remembered = tuning.snapshot();
+    @Override public void init_loop() {
+        remembered = motors.edit(gamepad1);
         telemetry.addData("Build", PollenConfig.BUILD);
         PollenTeleOpMenu.show(telemetry, tuning);
-        telemetry.addData("Circle shot speeds", "40 in %.0f, 50 in %.0f, 60 in %.0f, 70 in %.0f ticks/s",
-                circleSpeedAt(40), circleSpeedAt(50), circleSpeedAt(60), circleSpeedAt(70));
         telemetry.addData("Drainer clearance", "%.3f", tuning.arm().clear());
-        telemetry.addData("Recording", "this run is saved on the Hub");
-        telemetry.addData("Circle aims at", alliance == null ? "ANY hive cell (no alliance saved by an auto)"
-                : alliance.describe(System.currentTimeMillis()) + " cells");
-        telemetry.addData(tuning.circleFeedSeconds() > 0 ? "Circle = aim + shoot" : "Circle = aim only", camera == null ? "NO CAMERA (" + cameraProblem + ")" : "Limelight " + camera.status
-                + (aimCalibration() ? ". CALIBRATION: start at the PRIMARY shooter start; D-pad LEFT camera / RIGHT odometry" : ""));
-        if (odometry != null) telemetry.addData("Pod offsets", PollenOdometryHardware.appliedOffsets());
-        telemetry.addData("Recorded position", odometry == null ? "none (" + odometryProblem + "); the run is still recorded"
-                : "Pinpoint " + PollenOdometryHardware.status(pinpoint) + " - keep the robot still during INIT");
-        telemetry.addData("Hub storage", storageLine);
-        if (!storageWarning.isEmpty()) telemetry.addData("STORAGE WARNING", storageWarning);
+        aim.showInit(telemetry);
+        log.showInit(telemetry);
     }
 
-    private double circleSpeedAt(double inches) {
-        return PollenCircleShot.speedFor(inches, tuning.circleBaseVelocity(), tuning.circleBaseDistanceIn(), tuning.circleTicksPerInch());
-    }
-
-    /*
-     * Code to run ONCE when the driver hits START
-     */
-    @Override
-    public void start() {
-        tuning.lock();
-        runTimer.reset();
-        circleShot = tuning.circleShot();
-        backOff = tuning.backOff();
-        pidf = tuning.launcherPidf();
-        arm = tuning.arm();
-        startRecording();
-        sendPidf(runTimer.seconds());
-        // Apply the selected up position only after START.
-        armPosition = arm.up();
-        drainerDown = false;
+    @Override public void start() {
+        motors.start();
+        aim.start(gamepad1);
+        aim.updatePose();
+        log.start(aim, aimCalibration());
+        log.event("LAUNCHER", motors.sendPidf());
+        armPosition = motors.arm.up();
+        motors.drainer.setPosition(armPosition);
+        // A button held through START must be released before it can toggle the arm.
         aWasPressed = gamepad1.a;
         squareWasPressed = gamepad1.square;
         upWasPressed = gamepad1.dpad_up;
         downWasPressed = gamepad1.dpad_down;
-        armServo.setPosition(armPosition);
-        circleWasPressed = gamepad1.circle;
-        aim.setTargetLeftIn(tuning.aimTargetLeftIn());
-        aimLeftWas = gamepad1.dpad_left;
-        aimRightWas = gamepad1.dpad_right;
     }
 
-    /*
-     * Code to run REPEATEDLY after the driver hits START but before they hit STOP
+    /**
+     * Gamepad 1 after START
+     *   Sticks drive and turn. Circle aims and optionally feeds. Turning cancels Circle.
+     *   Cross toggles the drainer, Square raises it, D-pad up/down nudges it.
+     *   R1 shoots, L1 clears a jam. R2 takes pollen in and L2 runs it out.
+     *   D-pad right/left marks balls scored on the most recent volley.
      */
     @Override
     public void loop() {
-        updatePose();
-        readCamera();
-        updateAnchor();
-        launcherMeasuredVelocity = PollenHiveHardware.velocity(launcher);
+        aim.readSensors();
+        motors.readSpeed();
 
-        // Left stick drives. Circle can take over the turn until the driver moves the right stick.
-        aimLoop();
-        mecanumDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x,
-                aim.active() ? aimTurn : gamepad1.right_stick_x);
-
+        double turn = aim.turn(gamepad1, motors.backOff);
+        drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, turn);
         readDrainerButtons();
         launch();
-        double sentPosition = moveDrainer();
-        runIntakeAndAgitator();
+        double sent = motors.moveArm(armPosition);
+        log.watchDrainer(sent, drainerButton);
+        drainerButton = "";
+        motors.rollers(clock.seconds(), gamepad1, drainerDown);
 
         trackShots();
-        updateLight();
-        sendPidf(runTimer.seconds());
-        readCurrent();
-        showDriverFeedback(sentPosition);
-        record();
+        if (!aimCalibration()) markScore();
+        aim.updateLight(gamepad1);
+        log.event("LAUNCHER", motors.sendPidf());
+        log.readCurrent();
+        showDriverFeedback(sent);
+        log.record(telemetry);
+    }
+
+    @Override public void stop() {
+        PollenHiveHardware.stopMotors(wheels);
+        if (motors != null) motors.stop();
+        if (aim != null) aim.stop();
+        if (log != null) log.stop();
+    }
+
+    private void drive(double forward, double strafe, double turn) {
+        double[] power = PollenFacing.mix(forward, strafe, turn);
+        for (int i = 0; i < wheels.length; i++) {
+            double command = power[i] * tuning.driveScale();
+            wheels[i].setPower(command);
+            log.sample.wheels[i] = command;
+        }
     }
 
     // Cross toggles, Square raises, and D-pad up/down fine-tune the arm.
@@ -407,490 +171,79 @@ public class PollenBot extends OpMode {
         drainerDown = tuning.drainerIsDown(armPosition, drainerDown);
     }
 
-    private double moveDrainer() {
-        // Send the servo to the chosen position. v63: while the launcher spins to shoot, it moves to
-        // the calibrated clearance. It goes back by itself when the launcher stops.
-        double drainerSent = arm.position(armPosition, launcherTargetNow > 0);
-        armServo.setPosition(drainerSent);
-        watchDrainer(drainerSent);
-        return drainerSent;
+    /** R1 or L1 takes the launcher back from Circle. L1 always wins over R1. */
+    private void launch() {
+        double now = clock.seconds();
+        PollenCircleShot circle = aim.circleShot;
+        if (circle.active() && (gamepad1.right_bumper || gamepad1.left_bumper))
+            log.event("AIM", circle.cancel(now, gamepad1.right_bumper ? "driver_r1" : "driver_l1"));
+        if (circle.active() && !motors.backOff.active(now))
+            log.event("AIM", circle.tick(now, motors.measured));
+        log.event("LAUNCHER", motors.launch(now, gamepad1, drainerDown, circle));
     }
 
-    private void runIntakeAndAgitator() {
-        double triggerPower = PollenTeleOpTuning.triggerPower(
-                gamepad1.right_trigger, gamepad1.left_trigger, gamepad1.left_bumper);
-        // Intake only (v67): slow, so it does not push balls past the flywheel. Full power when feeding.
-        agitatorPower = feeding ? tuning.agitatorPower() : tuning.agitatorNotFeeding(triggerPower, drainerDown,
-                gamepad1.left_bumper, launcherTargetNow, launcherMeasuredVelocity);
-        // Back-off (INIT row, 0 s = off): agitator backwards for a moment at each new spin-up.
-        agitatorPower = backOff.agitator(runTimer.seconds(), agitatorPower);
-        // Draining runs the intake roller at full inward power. The agitator turns gently too and L2 reverses
-        // the roller, unless those two INIT rows are OFF (default ON since v77).
-        intakePower = tuning.intakePower(triggerPower, drainerDown, feeding, PollenConfig.INTAKE_FEED_BOOST);
-        agitator.setPower(agitatorPower);
-        intake.setPower(intakePower);
-//        leftIntakeServo.setPower(intakePower);
-//        rightIntakeServo.setPower(intakePower);
-    }
-
-    private void showDriverFeedback(double drainerSent) {
-        telemetry.addData("Motors", "left (%.2f), right (%.2f)", leftFrontPower, rightFrontPower);
-        telemetry.addData("Triggers", "left (%.2f), right (%.2f)", gamepad1.left_trigger, gamepad1.right_trigger);
-        telemetry.addData("Launcher target / measured", "%.0f / %.0f ticks/s%s",
-                launcherTargetNow, launcherMeasuredVelocity,
-                launcherTargetNow > 0 && launcherMeasuredVelocity < 50 ? "  (measured ~0: check launcher encoder cable)" : "");
-        telemetry.addData("Feed", reversing ? "REVERSING launcher (L1) - no feed"
-                : circleShot.active() ? (feeding ? "FEEDING (Circle shot)" : "Circle shot: spinning up")
-                : gamepad1.left_bumper ? "Raise drainer (Square) to unjam with L1"
-                : flywheelBrake.braking() ? "BRAKING the flywheel to a stop"
-                : !launching ? "off (hold R1; L1 = reverse to clear a jam)"
-                : feeding ? String.format("FEEDING (started at %.1f s: %s)", manual.feedStartedAt, manual.feedStartedBy)
-                : "spinning up");
-        telemetry.addData("Drainer", "%s (%.3f)", drainerDown ? "DOWN - intake ON" : launcherTargetNow > 0 ? "PARTLY DOWN to shoot" : "UP", drainerSent);
-        telemetry.addData("Servo current", servoWatch.screen());
-        telemetry.addData("Intake / agitator command", "%.2f / %.2f",
-                intakePower, agitatorPower);
-        telemetry.addData("Drive power", "%.0f%%", tuning.driveScale() * 100);
-        telemetry.addData("Aim (Circle)", aim.active() ? aimScreen : aim.lastResult());
-        telemetry.addData("Circle shot", circleShot.enabled() ? circleShot.screen() : "off (Circle feed s = 0)");
-        PollenHiveAnchor.Fix fix = pose.hive.fix(runTimer.seconds(), pose.x, pose.y);
-        telemetry.addData("Light", light.screen());
-        telemetry.addData("Shots", shots.screen());
-        telemetry.addData("Launcher", launcherWatch.screen());
-        telemetry.addData("Amps intake / agitator / launcher", "%.1f / %.1f / %.1f", intakeAmps, agitatorAmps, launcherAmps);
-        telemetry.addData("Pinpoint", pose.status);
-        telemetry.addData("Hive by odometry", fix == null ? "not yet (the camera has not seen our cell this run)" : fix.describe());
-        if (aimCalibration()) {
-            PollenHiveAim.Bearing b = PollenHiveAim.bearing(freshFrame(), mount, aim.targetLeftIn());
-            telemetry.addData("CALIBRATION source", aimSource + " (D-pad LEFT camera / RIGHT odometry)");
-            telemetry.addData("Camera sees", b == null ? "no hive tags" : String.format("cell %d (%d tags): %.1f deg %s, %.0f in",
-                    b.cluster, b.tags, Math.abs(b.degrees), b.degrees >= 0 ? "right" : "left", b.distanceIn));
-            double sideways = PollenHiveAim.sidewaysToCenter(freshFrame(), mount, pose.y, pose.heading);
-            telemetry.addData("Camera sideways correction", Double.isFinite(sideways) ? String.format(
-                    "now %.2f in; to center this cell %.2f in (valid with the robot centered on the cell)",
-                    mount.sidewaysCorrectionIn, sideways) : "needs hive tags and the Pinpoint");
-            telemetry.addData("Odometry", Double.isFinite(pose.x) ? String.format("%.1f in away, %.1f in left, heading %.1f; aim %.1f deg",
-                    pose.x, pose.y, Math.toDegrees(pose.heading), PollenHiveAim.odometryAimDegrees(pose.x, pose.y, aim.targetLeftIn())) : "none");
-        }
-
-    }
-
-    /*
-     * Code to run ONCE after the driver hits STOP
-     */
-    @Override
-    public void stop() {
-        logAim(aim.cancel(runTimer.seconds(), pose.heading, "stop"));
-        if (circleShot != null) logAim(circleShot.cancel(runTimer.seconds(), "stop"));
-        try { if (camera != null) camera.stop(); } catch (RuntimeException ignored) { }
-        // Finish the recording so the file is complete when it is downloaded.
-        try {
-            if (recorder != null) recorder.stop(runTimer.seconds(), System.currentTimeMillis(), sample);
-            if (recordingFile != null) recordingFile.close();
-            if (recorder != null) RobotLog.ii("PollenTeleOp", "STOP t=%.1f rehearsals=%d", runTimer.seconds(), recorder.rehearsals());
-        } catch (RuntimeException ignored) {
-            // A recording problem must never get in the way of stopping.
-        }
-    }
-
-    /*
-     * START: open this run's file and write every setting into it, so the run can be understood
-     * later without guessing what the INIT menu said.
-     */
-    private void startRecording() {
-        try {
-            recordingFile = PollenRunLog.open(PollenHiveStore.folder(), PollenRunLog.Kind.TELEOP, System.currentTimeMillis());
-        } catch (Exception ex) {
-            recordingFile = null;
-            recordingProblem = String.valueOf(ex.getMessage());
-        }
-        recorder = new PollenTeleOpRecorder(recordingFile);
-        try {
-            updatePose();
-            fillSample();
-            String settings = "build=" + PollenConfig.BUILD + " installed=" + PollenHiveStore.installed()
-                    + " opmode=" + (aimCalibration() ? "PollenAimCalibration" : "PollenBot") + " launcher=" + tuning.launcherVelocity()
-                    + " spinup=" + tuning.spinupSeconds() + " agitator=" + tuning.agitatorPower() + " intake_agitator=" + tuning.intakeAgitatorPower()
-                    + " drain_agitator=" + tuning.drainAgitator() + " drain_reverse=" + tuning.drainReverse()
-                    + " drive=" + tuning.driveScale() + " settings=" + (tuning.isDefault() ? "DEFAULTS" : "CHANGED")
-                    + " reverse=" + PollenConfig.LAUNCHER_REVERSE_VELOCITY + " feedBoost=" + PollenConfig.INTAKE_FEED_BOOST
-                    + " arm=[" + arm + "]"
-                    + " pods=[" + (odometry == null ? "none" : PollenOdometryHardware.appliedOffsets()) + "]"
-                    + " facing=" + PollenFacing.logName() + " pinpoint=" + (odometry == null ? "none" : sample.odometry.replace(' ', '_'))
-                    + " battery=" + batteryVolts + " storage=[" + storageLine + "]"
-                    + " camera=" + (camera == null ? "none" : "open") + " aim_tolerance_deg=" + PollenHiveAim.TOLERANCE_DEG
-                    + " aim_target_left_in=" + tuning.aimTargetLeftIn()
-                    + " circle_feed_s=" + tuning.circleFeedSeconds() + " circle_base_tps=" + tuning.circleBaseVelocity()
-                    + " circle_ticks_per_in=" + tuning.circleTicksPerInch() + " circle_base_distance_in=" + tuning.circleBaseDistanceIn()
-                    + " launcher_forward_of_center_in=" + PollenConfig.LAUNCHER_FORWARD_OF_CENTER_IN
-                    + " light_green_in=" + tuning.lightNearIn() + "-" + tuning.lightFarIn()
-                    + " backoff_s=" + tuning.backOffSeconds() + " " + pidf.describe()
-                    + " aim_alliance=" + (alliance == null ? "ANY" : PollenAlliance.name(alliance.side) + "@" + alliance.wallMs + "_from_" + alliance.source)
-                    + " lensHeight=" + (mount == null ? "NaN" : mount.lensHeightIn) + " tilt=" + (mount == null ? "NaN" : mount.tiltUpDeg)
-                    + " sideways=" + (mount == null ? "NaN" : mount.sidewaysCorrectionIn);
-            recorder.start(System.currentTimeMillis(), settings, sample);
-            recordingStarted = true;
-            // The robot log gets the same line, so robotControllerLog.txt also shows the settings.
-            RobotLog.ii("PollenTeleOp", "START %s recording=%s", settings,
-                    recordingFile == null ? "OFF: " + recordingProblem : recordingFile.fileName);
-        } catch (RuntimeException ex) {
-            recordingProblem = ex.toString();
-        }
-    }
-
-    /* Copy this loop's inputs, motor commands and sensor readings into the sample. */
-    private void fillSample() {
-        sample.stickForward = -gamepad1.left_stick_y;
-        sample.stickStrafe = gamepad1.left_stick_x;
-        sample.stickTurn = gamepad1.right_stick_x;
-        sample.triggerIn = gamepad1.right_trigger;
-        sample.triggerOut = gamepad1.left_trigger;
-        sample.r1 = gamepad1.right_bumper;
-        sample.l1 = gamepad1.left_bumper;
-        sample.wheels[0] = leftFrontPower;
-        sample.wheels[1] = rightFrontPower;
-        sample.wheels[2] = leftBackPower;
-        sample.wheels[3] = rightBackPower;
-        sample.intake = intakePower;
-        sample.agitator = agitatorPower;
-        sample.launcherTarget = launcherTargetNow;
-        sample.launcherMeasured = launcherMeasuredVelocity;
-        sample.launching = launching || (circleShot != null && circleShot.active());
-        sample.feeding = feeding;
-        sample.reversing = reversing;
-        sample.intakeAmps = intakeAmps;
-        sample.agitatorAmps = agitatorAmps;
-        sample.launcherAmps = launcherAmps;
-        sample.drainerCommand = servoWatch.command();
-        sample.servoMilliamps = servoWatch.milliamps();
-
-        // Battery: each reading is a message to the hub, so once a second is plenty.
-        if (runTimer.seconds() - batteryReadAt >= 1) {
-            batteryReadAt = runTimer.seconds();
-            double volts = Double.NaN;
-            try {
-                for (VoltageSensor sensor : hardwareMap.voltageSensor) {
-                    double v = sensor.getVoltage();
-                    if (v > 0 && (Double.isNaN(volts) || v < volts)) volts = v;
-                }
-            } catch (RuntimeException ex) {
-                volts = Double.NaN; // no reading this second
-            }
-            batteryVolts = volts;
-        }
-        sample.batteryVolts = batteryVolts;
-
-        // Log the same reading the driver controls used. Never ask the sensor twice.
-        if (odometry == null) {
-            sample.odometry = odometryProblem.isEmpty() ? "NO PINPOINT" : "NO PINPOINT: " + odometryProblem;
-            sample.x = sample.y = sample.headingDegrees = Double.NaN;
-            sample.rawX = sample.rawY = sample.rawHeading = Double.NaN;
-            return;
-        }
-        sample.odometry = pose.status;
-        sample.x = pose.x;
-        sample.y = pose.y;
-        sample.headingDegrees = Math.toDegrees(pose.heading);
-    }
-
-    /* Every loop: write a row if it is time. No rehearsal marks in this TeleOp (match 2). */
-    private void record() {
-        if (recorder == null) return;
-        try {
-            fillSample();
-            recorder.loop(runTimer.seconds(), System.currentTimeMillis(), false, false, sample);
-            telemetry.addData("Recording", recorder.recordingStatus()
-                    + (recordingProblem.isEmpty() ? "" : " (" + recordingProblem + ")"));
-        } catch (RuntimeException ex) {
-            // Never let recording stop the robot. Show the problem and stop recording.
-            recordingProblem = ex.toString();
-            recorder = null;
-            telemetry.addData("Recording", "OFF: " + recordingProblem);
-        }
-    }
-
-    /** Read once for aiming and recording. Retry without resetting the device or stopping the driver. */
-    private void updatePose() {
-        double now = runTimer.seconds();
-        if (odometry == null || !pose.shouldRead(now)) return;
-        String event;
-        try {
-            odometry.update();
-            Pose raw = odometry.pose();
-            sample.rawX = raw.x();
-            sample.rawY = raw.y();
-            sample.rawHeading = raw.heading();
-            event = pose.update(now, PollenOdometryHardware.status(pinpoint), raw.x(), raw.y(), raw.heading());
-        } catch (RuntimeException ex) {
-            event = pose.unavailable(now, "READ ERROR " + ex);
-        }
-        if (!Double.isFinite(pose.heading)) {
-            sample.rawX = sample.rawY = sample.rawHeading = Double.NaN;
-        }
-        // startRecording calls us once before writing its START row.
-        if (event != null && recordingStarted) logEvent("ODOMETRY", event);
-    }
-
-    /* Keep the newest camera frame and when it arrived (a frame is new when its stamp changes). */
-    private void readCamera() {
-        if (camera == null) return;
-        try {
-            IsHiveReadyForShot.Frame f = camera.read();
-            if (f != null && (lastFrame == null || f.stamp != lastFrameStamp)) {
-                lastFrame = f; lastFrameStamp = f.stamp; lastFrameAt = runTimer.seconds();
-            }
-        } catch (RuntimeException ex) { cameraProblem = ex.toString(); }
-    }
-
-    private IsHiveReadyForShot.Frame freshFrame() {
-        return runTimer.seconds() - lastFrameAt <= PollenHiveAim.MAX_FRAME_AGE_S ? lastFrame : null;
-    }
-
-    private String aimScreen = "";
-
-    /* Every NEW camera frame that shows one of our cells teaches the odometry where that cell is. */
-    private void updateAnchor() {
-        if (lastFrame == null || lastFrameStamp == anchorFrameStamp) return;
-        anchorFrameStamp = lastFrameStamp;
-        PollenHiveAim.Bearing b = PollenHiveAim.bearing(freshFrame(), mount, aim.targetLeftIn(), aim.cells());
-        pose.hive.see(runTimer.seconds(), pose.x, pose.y, pose.heading, pose.turnRate, b);
-    }
-
-    private static final class ShotDistance {
-        final double inches;
-        final String source;
-        ShotDistance(double inches, String source) {
-            this.inches = inches;
-            this.source = source;
-        }
-    }
-
-    /** Prefer a fresh view of our cell. Use our last known position if the tags disappear. */
-    private ShotDistance shotDistance(double now) {
-        PollenHiveAim.Bearing b = PollenHiveAim.bearing(freshFrame(), mount, aim.targetLeftIn(), aim.cells());
-        if (b != null) return new ShotDistance(b.distanceIn, "camera");
-        PollenHiveAnchor.Fix fix = pose.hive.fix(now, pose.x, pose.y);
-        if (fix != null) return new ShotDistance(fix.distanceIn, "odometry");
-        return new ShotDistance(Double.NaN, "none");
-    }
-
-    /* Circle: start (or cancel) an aim; while aiming, the turn comes from PollenHiveAim. */
-    private void aimLoop() {
-        double now = runTimer.seconds();
-        if (aimCalibration()) {
-            if (gamepad1.dpad_left && !aimLeftWas) aimSource = PollenHiveAim.Source.CAMERA;
-            if (gamepad1.dpad_right && !aimRightWas) aimSource = PollenHiveAim.Source.ODOMETRY;
-        }
-        aimLeftWas = gamepad1.dpad_left;
-        aimRightWas = gamepad1.dpad_right;
-        boolean circle = gamepad1.circle;
-        if (circle && !circleWasPressed) {
-            // Circle while aiming = aim again from here (v37; v36 cancelled, and drivers pressed
-            // again while the slow finish looked stuck). The right stick still cancels.
-            if (aim.active()) logAim(aim.cancel(now, pose.heading, "restarted_by_circle"));
-            // v55: no fresh camera view of our cell, but the camera saw it earlier this run: aim by
-            // odometry (PollenHiveAnchor). Otherwise the aim works as before.
-            PollenHiveAim.Bearing seen = PollenHiveAim.bearing(freshFrame(), mount, aim.targetLeftIn(), aim.cells());
-            PollenHiveAnchor.Fix fix = pose.hive.fix(now, pose.x, pose.y);
-            String event;
-            if (aimSource == PollenHiveAim.Source.CAMERA && seen == null && fix != null) {
-                event = aim.startAnchor(now, pose.heading, fix.headingRad, String.format(java.util.Locale.US,
-                        "camera=none anchor_cell=%d anchor_distance_in=%.2f anchor_sightings=%d anchor_age_s=%.1f x_in=%.2f y_in=%.2f",
-                        fix.cell, fix.distanceIn, fix.sightings, fix.ageS, pose.x, pose.y));
-            } else {
-                event = aim.start(now, aimSource, pose.heading, pose.x, pose.y, aimCalibration(),
-                        freshFrame(), now - lastFrameAt, mount);
-            }
-            logAim(event);
-            if (aim.active()) {
-                gamepad1.rumble(150);
-                // The flywheel starts now, toward the base speed or this distance's speed.
-                ShotDistance d = shotDistance(now);
-                logAim(circleShot.start(now, d.inches, d.source));
-                if (circleShot.active()) backOff.start(now);
-            } else {
-                gamepad1.rumbleBlips(3);
-                logAim(circleShot.cancel(now, "aim_refused"));
-            }
-        }
-        circleWasPressed = circle;
-        aimTurn = 0;
-        // The turn stick cancels the shot too, in any phase (also while spinning up or feeding).
-        if (circleShot.active() && Math.abs(gamepad1.right_stick_x) > 0.25) logAim(circleShot.cancel(now, "driver_turned"));
-        if (!aim.active()) return;
-        if (Math.abs(gamepad1.right_stick_x) > 0.25 || !Double.isFinite(pose.heading)) {
-            logAim(aim.cancel(now, pose.heading, Double.isFinite(pose.heading) ? "driver_turned" : "no_heading"));
-            logAim(circleShot.cancel(now, Double.isFinite(pose.heading) ? "driver_turned" : "no_heading"));
-            return;
-        }
-        PollenHiveAim.Output o = aim.tick(now, pose.heading, pose.turnRate, freshFrame(), now - lastFrameAt, mount);
-        aimTurn = o.turn;
-        aimScreen = o.screen;
-        logAim(o.event);
-        if (!o.active) {
-            gamepad1.rumbleBlips(1);
-            // Aim finished: measure the distance again, pointing at the cell, and set the final speed.
-            boolean onTarget = "done".equals(aim.finishReason())
-                    || Math.abs(aim.finishOffDeg()) <= PollenCircleShot.SHOOT_IF_WITHIN_DEG;
-            ShotDistance d = shotDistance(now);
-            logAim(circleShot.aimDone(now, onTarget, d.inches, d.source));
-        }
-    }
-
-    /* Write an aim event to the recording and the robot log. */
-    private void logAim(String event) {
-        if (event == null) return;
-        RobotLog.ii("PollenAim", "%s", event);
-        if (recorder == null) return;
-        try { fillSample(); recorder.event(runTimer.seconds(), System.currentTimeMillis(), event, sample); }
-        catch (RuntimeException ignored) { }
-    }
-
-    /* Write a SHOT, LAUNCHER or LIGHT row to the recording and the robot log. */
-    private void logEvent(String kind, String event) {
-        if (event == null) return;
-        RobotLog.ii("Pollen" + kind, "%s", event);
-        if (recorder == null) return;
-        try { fillSample(); recorder.event(runTimer.seconds(), System.currentTimeMillis(), kind, event, sample); }
-        catch (RuntimeException ignored) { }
-    }
-
-    /*
-     * Shots: a volley (R1 or Circle) is a shot from the loop feeding starts until it stops. The
-     * launcher watch counts the dips in it. D-pad RIGHT/LEFT (free after START; UP/DOWN nudge the
-     * drainer) marks how many balls scored on the latest shot; the gamepad blips once per ball (a
-     * long buzz for 0). Not in Calibration Hive Aim, where LEFT/RIGHT pick camera or odometry.
-     */
+    // Count each volley when feeding starts. A canceled aim may never become a volley.
     private void trackShots() {
-        double now = runTimer.seconds();
-        String volley = launcherWatch.tick(now, launcherTargetNow, launcherMeasuredVelocity, feeding);
-        if (feeding && !shotFeedingWas) {
-            boolean circle = circleShot.active();
-            double distance; String source;
-            if (circle) { distance = circleShot.distanceIn(); source = circleShot.distanceSource(); }
-            else { ShotDistance d = shotDistance(now); distance = d.inches; source = d.source; }
-            logEvent("SHOT", shots.start(circle ? "circle" : "r1", distance, source, launcherTargetNow,
-                    pose.x, pose.y, Math.toDegrees(pose.heading), batteryVolts));
+        boolean starting = motors.feeding && !motors.watch.feeding();
+        String volley = motors.volley();
+        if (starting) {
+            PollenCircleShot circle = aim.circleShot;
+            PollenDriverAim.ShotDistance d = circle.active()
+                    ? new PollenDriverAim.ShotDistance(circle.distanceIn(), circle.distanceSource())
+                    : aim.shotDistance(clock.seconds());
+            PollenDriverPose pose = aim.pose;
+            log.event("SHOT", shots.start(circle.active() ? "circle" : "r1", d.inches, d.source,
+                    motors.target, pose.x, pose.y, Math.toDegrees(pose.heading), motors.batteryVolts));
         }
         if (volley != null) {
-            logEvent("LAUNCHER", volley);
-            logEvent("SHOT", shots.end(launcherWatch.lastFeedSeconds(), launcherWatch.dips(), launcherWatch.lastMinPct()));
+            log.event("LAUNCHER", volley);
+            log.event("SHOT", shots.end(motors.watch.lastFeedSeconds(), motors.watch.dips(), motors.watch.lastMinPct()));
         }
-        shotFeedingWas = feeding;
-        if (aimCalibration()) return;
+    }
+
+    // In Calibration Hive Aim the same buttons select the aiming source instead.
+    private void markScore() {
         String result = shots.buttons(gamepad1.dpad_right, gamepad1.dpad_left);
         if (result != null) {
-            logEvent("SHOT", result);
+            log.event("SHOT", result);
             if (shots.scored() <= 0) gamepad1.rumble(400);
             else gamepad1.rumbleBlips(shots.scored());
         }
     }
 
-    /* The controller light: GREEN / YELLOW / RED (pollen/PollenShotLight.java). */
-    private void updateLight() {
-        double now = runTimer.seconds();
-        IsHiveReadyForShot.Frame frame = freshFrame();
-        PollenHiveAim.Bearing b = PollenHiveAim.bearing(frame, mount, aim.targetLeftIn(), aim.cells());
-        PollenHiveAnchor.Fix fix = pose.hive.fix(now, pose.x, pose.y);
-        PollenShotLight.Reading r = PollenShotLight.decide(b == null ? Double.NaN : b.distanceIn,
-                b == null ? IsHiveReadyForShot.State.UNKNOWN : PollenShotLight.cellState(frame, mount, b.cluster),
-                fix == null ? Double.NaN : fix.distanceIn, tuning.lightNearIn(), tuning.lightFarIn());
-        PollenShotLight.Color was = light.shown();
-        PollenShotLight.Color c = light.update(now, r);
-        if (c == null) return;
-        try { gamepad1.setLedColor(c.r, c.g, c.b, Gamepad.LED_DURATION_CONTINUOUS); } catch (RuntimeException ignored) { }
-        if (c != was) logEvent("LIGHT", "LIGHT color=" + c + " why=" + r.why.replace(' ', '_'));
+    private void showDriverFeedback(double sent) {
+        PollenTeleOpRecorder.Sample sample = log.sample;
+        telemetry.addData("Motors", "left (%.2f), right (%.2f)", sample.wheels[0], sample.wheels[1]);
+        motors.show(telemetry, gamepad1, aim.circleShot.active());
+        telemetry.addData("Drainer", "%s (%.3f)", drainerDown ? "DOWN - intake ON"
+                : motors.target > 0 ? "PARTLY DOWN to shoot" : "UP", sent);
+        telemetry.addData("Servo current", log.servoWatch.screen());
+        telemetry.addData("Drive power", "%.0f%%", tuning.driveScale() * 100);
+        telemetry.addData("Shots", shots.screen());
+        telemetry.addData("Amps intake / agitator / launcher", "%.1f / %.1f / %.1f",
+                sample.intakeAmps, sample.agitatorAmps, sample.launcherAmps);
+        aim.show(telemetry);
     }
 
-    /* Launcher P and F (INIT rows). Sent at START; again only if the battery correction moves F. */
-    private void sendPidf(double now) {
-        if (pidf == null) return;
-        double f = pidf.send(now, batteryVolts);
-        if (Double.isNaN(f)) return;
-        try {
-            launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
-                    new PIDFCoefficients(pidf.p(), PollenLauncherPidf.I, PollenLauncherPidf.D, f));
-            if (pidf.compensating()) logEvent("LAUNCHER", String.format(java.util.Locale.US,
-                    "PIDF p=%.1f f=%.2f battery_v=%.2f", pidf.p(), f, batteryVolts));
-        } catch (RuntimeException ex) {
-            logEvent("LAUNCHER", "PIDF_FAILED " + ex.toString().replace(' ', '_'));
-        }
-    }
+    // Earlier intake hardware, kept for reference.
+    private CRServo leftIntakeServo = null;
+    private CRServo rightIntakeServo = null;
 
-    /* One motor's current every CURRENT_READ_S, in turn: intake, agitator, launcher. */
-    private void readCurrent() {
-        double now = runTimer.seconds();
-        if (now - currentReadAt < CURRENT_READ_S) return;
-        currentReadAt = now;
-        int which = currentNext;
-        currentNext = (currentNext + 1) % 3;
-        DcMotor m = which == 0 ? intake : which == 1 ? agitator : launcher;
-        double amps = Double.NaN;
-        try { if (m instanceof DcMotorEx) amps = ((DcMotorEx) m).getCurrent(CurrentUnit.AMPS); }
-        catch (RuntimeException ignored) { }
-        if (which == 0) intakeAmps = amps; else if (which == 1) agitatorAmps = amps; else launcherAmps = amps;
-    }
+//        leftIntakeServo = hardwareMap.get(CRServo.class, "leftIntakeServo");
+//        rightIntakeServo = hardwareMap.get(CRServo.class, "rightIntakeServo");
 
-    /* v64: a DRAINER row for every press or move, and one a second later with the servo current. */
-    private void watchDrainer(double position) {
-        double now = runTimer.seconds();
-        boolean moved = servoWatch.command(now, position);
-        if (moved || !drainerButton.isEmpty())
-            drainerEvent(String.format("button=%s command=%.3f moved_command=%s", drainerButton.isEmpty() ? "none(launcher)" : drainerButton, position, moved));
-        drainerButton = "";
-        if (servoWatch.wantsReading(now)) servoWatch.reading(now, servoCurrent.milliamps());
-        String result = servoWatch.result(now);
-        if (result != null) drainerEvent("servo current " + result);
-    }
-    private void drainerEvent(String note) {
-        RobotLog.ii("PollenDrainer", note);
-        if (recorder == null) return;
-        sample.drainerCommand = servoWatch.command();
-        sample.servoMilliamps = servoWatch.milliamps();
-        recorder.event(runTimer.seconds(), System.currentTimeMillis(), "DRAINER", note, sample);
-    }
+        /*
+         * set Feeders to an initial value to initialize the servo controller
+         */
+//        leftIntakeServo.setPower(0);
+//        rightIntakeServo.setPower(0);
 
+        /*
+         * Much like our drivetrain motors, we set the right intake servo to reverse so that both
+         * servos work to pull elements into the intake.
+         */
+//        rightIntakeServo.setDirection(DcMotorSimple.Direction.REVERSE);
 
-    private void mecanumDrive(double forward, double strafe, double rotate) {
-        double[] wheels = PollenFacing.mix(forward, strafe, rotate);
-        leftFrontPower = wheels[0] * tuning.driveScale();
-        rightFrontPower = wheels[1] * tuning.driveScale();
-        leftBackPower = wheels[2] * tuning.driveScale();
-        rightBackPower = wheels[3] * tuning.driveScale();
-        leftFrontDrive.setPower(leftFrontPower);
-        rightFrontDrive.setPower(rightFrontPower);
-        leftBackDrive.setPower(leftBackPower);
-        rightBackDrive.setPower(rightBackPower);
-    }
-
-
-    /** R1 shoots, L1 clears a jam. Either takes control back from Circle. */
-    private void launch() {
-        double now = runTimer.seconds();
-        if (circleShot.active() && (gamepad1.right_bumper || gamepad1.left_bumper))
-            logAim(circleShot.cancel(now, gamepad1.right_bumper ? "driver_r1" : "driver_l1"));
-        // While the agitator backs off (INIT row), Circle's shot waits: no feeding yet.
-        if (circleShot.active() && !backOff.active(now)) logAim(circleShot.tick(now, launcherMeasuredVelocity));
-        if (circleShot.active()) {
-            manual.reset();
-            reversing = false;
-            launching = false;
-            launcherTargetNow = circleShot.launcherTarget();
-            PollenHiveHardware.driveLauncher(launcher, launcherTargetNow,
-                    flywheelBrake.power(now, launcherTargetNow, launcherMeasuredVelocity));
-            if (circleShot.feeding() && !feeding) gamepad1.rumble(100);
-            feeding = circleShot.feeding();
-            return;
-        }
-
-        manual.update(now, gamepad1.right_bumper, gamepad1.left_bumper, drainerDown,
-                launcherMeasuredVelocity, tuning, backOff);
-        reversing = manual.reversing;
-        launching = manual.launching;
-        feeding = manual.feeding;
-        launcherTargetNow = manual.target;
-        PollenHiveHardware.driveLauncher(launcher, launcherTargetNow,
-                flywheelBrake.power(now, launcherTargetNow, launcherMeasuredVelocity));
-        logEvent("LAUNCHER", flywheelBrake.note());
-    }
+//        leftIntakeServo.setPower(intakePower);
+//        rightIntakeServo.setPower(intakePower);
 }

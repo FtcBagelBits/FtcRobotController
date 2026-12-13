@@ -31,7 +31,7 @@ public final class PollenHiveMotion {
     enum Contact { STRICT, ALLOWED, DRIVE_UNTIL_BLOCKED }
     public static final class Output {
         public double forward,strafe,turn;
-        public boolean done,collect,contactLimit;
+        public boolean done,contactLimit;
         public String phase="",fault,detail="";
         /** Turns only: seconds since the heading last got closer to its target (0 on other legs). */
         public double turnStuckSeconds;
@@ -105,7 +105,7 @@ public final class PollenHiveMotion {
         if(n.seconds>0) {
             if(distance>.75||Math.abs(error)>Math.toRadians(3)) return fail("Collection hold pose drift");
             if(elapsed>=n.seconds) return advance(o);
-            o.collect=n.collect; return o;
+            return o;
         }
         boolean settled=dt>0&&Math.hypot(vx,vy)<=1.5&&Math.abs(omega)<=Math.toRadians(10);
         double tolerance=n.turn?TURN_DRIFT_IN:PollenOdometryDrive.POSITION_TOLERANCE_IN;
@@ -188,7 +188,6 @@ public final class PollenHiveMotion {
                     return advance(o);
                 }
             }
-            o.collect=n.collect;
             return o;
         }
         if(!n.turn) {
@@ -210,8 +209,8 @@ public final class PollenHiveMotion {
         boolean far=n.turn?Math.abs(error)>Math.toRadians(5):distance>2;
         if(progress>=(n.turn?2:.5)||(rotating&&turned>=2)||!commanding||!far) { progressAt=now; progressX=x; progressY=y; progressH=h; }
         else if(now-progressAt>.75) return fail(n.name+" no odometry progress");
-        o.collect=n.collect; return o;
+        return o;
     }
-    private Output advance(Output o) { index++; newNode=true; o.forward=o.strafe=o.turn=0; o.collect=false; return o; }
+    private Output advance(Output o) { index++; newNode=true; o.forward=o.strafe=o.turn=0; return o; }
     private Output fail(String message) { fault=message; Output o=new Output(); o.fault=message; o.detail=detail; return o; }
 }

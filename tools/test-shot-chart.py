@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for tools/shot-chart.py with fake TeleOp recordings (no robot)."""
+"""Tests for tools/shot-chart.py with saved and simulated TeleOp recordings (no robot)."""
 import contextlib
 import csv
 import importlib.util
@@ -119,6 +119,65 @@ class ShotChart(unittest.TestCase):
             self.assertRegex(text, rf'CIRCLE_BASE_TPS = {base:g}\b')
         self.assertRegex(text, rf'CIRCLE_TICKS_PER_IN = {slope:g}\b')
         self.assertRegex(text, rf'CIRCLE_BASE_DISTANCE_IN = {distance:g}\b')
+
+    def test_saved_v55_run_keeps_timestamps_and_has_no_inferred_score(self):
+        history = HERE.parent / 'runs/2026-12-03/teleop-20261203-174804/timeline.csv'
+        runs = chart.collect([history])
+        self.assertEqual(chart.shots_of(runs), [])
+        attempts = chart.circle_attempts(runs, [])
+        self.assertEqual([a['outcome'] for a in attempts], ['done', 'canceled', 'done'])
+        self.assertEqual([attempts[0][k] for k in ('start_s', 'speed_s', 'feed_s', 'end_s')],
+                         ['160.9176', '161.7596', '161.7704', '164.7734'])
+        self.assertEqual((attempts[0]['initial_tps'], attempts[0]['target_tps']), ('1166', '1167'))
+        self.assertEqual((attempts[1]['reason'], attempts[1]['phase']), ('driver_turned', 'FEEDING'))
+        self.assertFalse(any('scored' in a or 'volley_n' in a for a in attempts))
+
+    def test_separate_numbers_restarts_and_interrupted_runs(self):
+        events = [
+            ('SHOT', 'SHOT n=1 how=r1'),
+            ('SHOT', 'SHOT_RESULT n=1 scored=4 how=r1'),
+            ('AIM', 'AIM_REFUSED reason=no_tags'),
+            ('AIM', 'SHOT_START n=1 distance_in=41.0 target_tps=970'),
+            ('AIM', 'SHOT_SPEED n=1 distance_in=43.0 target_tps=984 source=odometry'),
+            ('AIM', 'SHOT_FEED n=1 by=spinup_timer measured_tps=NaN after_s=3.7'),
+            ('DRAINER', 'button=x'),
+            ('SHOT', 'SHOT n=2 how=circle'),
+            ('AIM', 'SHOT_START n=2 distance_in=45.0'),
+            ('SHOT', 'SHOT_END n=2 dips=3'),
+            ('SHOT', 'SHOT_RESULT n=2 scored=1'),
+            ('SHOT', 'SHOT_RESULT n=2 scored=0'),
+            ('AIM', 'SHOT_CANCEL n=2 phase=AIMING reason=driver_l1'),
+            ('AIM', 'SHOT_START n=3'),
+            ('AIM', 'SHOT_FEED n=3 by=up_to_speed'),
+            ('SHOT', 'SHOT n=3 how=r1'),
+            ('SHOT', 'SHOT n=4 how=circle'),
+            ('AIM', 'SHOT_DONE n=2'),
+            ('SHOT', 'SHOT n=bad how=r1'),
+        ]
+        runs = {'mixed': chart.rows_of(recording(events))}
+        attempts = chart.circle_attempts(runs, chart.shots_of(runs))
+        self.assertEqual([a['outcome'] for a in attempts], ['refused', 'restarted', 'canceled', 'unfinished'])
+        self.assertEqual([attempts[1][k] for k in ('circle_n', 'volley_n', 'scored', 'source', 'target_tps')],
+                         ['1', '2', '0', 'odometry', '984'])
+        self.assertNotIn('volley_n', attempts[-1])
+        self.assertNotIn('scored', attempts[-1])
+        self.assertIn('3 started, 2 reached a feed command', chart.circle_summary(attempts))
+
+    def test_attempt_export_deduplicates_zip_and_folder(self):
+        name = 'teleop-20261213-110000.csv'
+        run = recording([('AIM', 'SHOT_START n=1'), ('AIM', 'SHOT_FEED n=1 by=up_to_speed'),
+                         ('SHOT', 'SHOT n=1 how=circle'), ('AIM', 'SHOT_CANCEL n=1 phase=FEEDING reason=stop')])
+        (self.root / name).write_text(run)
+        with zipfile.ZipFile(self.root / 'more.zip', 'w') as z:
+            z.writestr('teleop/' + name, run)
+        out = self.root / 'chart'
+        with contextlib.redirect_stdout(io.StringIO()):
+            chart.main([str(self.root), '--out', str(out)])
+        with (out / 'circle-attempts.csv').open() as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]['volley_n'], rows[0]['scored'], rows[0]['reason']), ('1', '', 'stop'))
+        self.assertIn('| canceled | FEEDING | stop | 1 |', (out / 'summary.md').read_text())
 
     def test_rows_fit_the_run_history(self):
         for kind, note in RUN_A + RUN_B:

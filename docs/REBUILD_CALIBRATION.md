@@ -1,6 +1,6 @@
 # Calibrate PollenBot with short runs
 
-Use the **pollen-hive-v87** controls below only after checking the build in INIT.
+Use the **pollen-hive-v88** controls below only after checking the build in INIT.
 The operator moves the robot and labels what only a person can see. The laptop does
 the math. Keep the turret disabled. Check mechanical travel before powered tests.
 
@@ -95,6 +95,24 @@ The download includes `traces/launcher-*.csv` and a section per run in
 `calibration-summary.md`. Compare battery voltage, spin-up time, lowest speed
 as a percentage of target and the time taken to recover. Dips are estimates.
 Only the driver or an independent observation can confirm what actually scored.
+
+## 5. Calibration Flower Drain
+
+After checking the rebuilt intake and arm, line up using the placement shown
+in INIT. Start empty and use a known load of at most four pollen. Use the same
+mark and load each time. Keep the first run at the existing setting only if the
+team has checked it on this hardware. This mode moves the wheels.
+
+Use **Flower roller power** in INIT to compare two settings without a new build.
+The range is 0.05 to 1.00 in steps of 0.05. The default remains 1.00. Leave
+swing power and dwell alone for this comparison. After STOP, count what stayed
+in the robot. Compare that observation with the recorded intake command and
+phase in the download’s `pollen-hive/auto/auto-*.csv` file. Look for `flower-practice` on the START row. The roller cannot count pollen.
+
+Practice and the two autos each save their own value. A practice change stays
+in practice. Match plans use their setting through the last intake dwell as
+they start back. This row leaves TeleOp, feed assist and park unchanged.
+Old hidden intake settings are ignored. Check each match plan separately.
 
 ## After STOP, the agent handles the download
 

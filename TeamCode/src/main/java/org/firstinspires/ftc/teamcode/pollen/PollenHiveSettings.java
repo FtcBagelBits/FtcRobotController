@@ -34,12 +34,8 @@ public final class PollenHiveSettings {
         return new Row(key, label, primary, secondary, step, min, max);
     }
 
-    /** Old logs include execution=2 (live). Never load or save another value. */
-    public static final String NOT_SAVED = "execution";
-
     /** Settings shared by the two roles. The file key stays stable if the menu moves. */
     public static final Row[] ROUTE = {
-        row("execution", "Execution", 2, 2, 1, 0, 2),
         row("side", "Calibration side", 0, 0, 1, 0, 2),
         row("startDelay", "Start delay s", 0, 0, 0.5, 0, 20),
         row("firstFeed", "First feed s", 4, 4, 0.5, 0, 20),
@@ -107,16 +103,12 @@ public final class PollenHiveSettings {
         }
         public double def(int i) { return secondary ? rows[i].secondary : rows[i].primary; }
         public boolean changed(int i) { return !same(v[i], def(i)); }
-        /** Edited in this INIT but not saved yet (Execution never counts: it is never saved). */
-        public boolean unsaved(int i) { return !NOT_SAVED.equals(rows[i].key) && !same(v[i], saved[i]); }
+        /** Edited in this INIT but not saved yet. */
+        public boolean unsaved(int i) { return !same(v[i], saved[i]); }
         public int changedCount() { int n = 0; for (int i = 0; i < v.length; i++) if (changed(i)) n++; return n; }
         public int unsavedCount() { int n = 0; for (int i = 0; i < v.length; i++) if (unsaved(i)) n++; return n; }
         public void reset(int i) { v[i] = def(i); }
         public void resetAll() { for (int i = 0; i < v.length; i++) reset(i); }
-        /** Route reset must not change this run's motor policy. */
-        public void resetExceptExecution() {
-            for (int i = 0; i < v.length; i++) if (!NOT_SAVED.equals(rows[i].key)) reset(i);
-        }
         public void edit(int i, int delta) {
             Row r = rows[i];
             double x = Double.isNaN(v[i]) ? (r.key.equals("tilt") ? 40 : r.min) : v[i] + delta * r.step;
@@ -137,14 +129,16 @@ public final class PollenHiveSettings {
         public Properties overrides() {
             Properties p = new Properties();
             for (int i = 0; i < v.length; i++)
-                if (changed(i) && !NOT_SAVED.equals(rows[i].key)) p.setProperty(rows[i].key, Double.toString(v[i]));
+                if (changed(i)) p.setProperty(rows[i].key, Double.toString(v[i]));
             return p;
         }
         /** Apply saved overrides on top of the defaults. Unknown keys and bad numbers are reported, not used. */
         public String load(Properties p) {
             StringBuilder skipped = new StringBuilder();
             for (String key : p.stringPropertyNames()) {
-                if (key.startsWith("#") || NOT_SAVED.equals(key) || key.equals("build")) continue;
+                if (key.startsWith("#") || key.equals("build")) continue;
+                // Retired profile entries. The old intake row never drove the roller.
+                if (key.equals("execution") || key.equals("intake") || key.equals("collection.intake")) continue;
                 try {
                     // Old profiles specified seconds left instead of the arrival time.
                     String target = key;
@@ -167,7 +161,7 @@ public final class PollenHiveSettings {
         public String line(int i) {
             String s = rows[i].label + ": " + text(i);
             if (changed(i)) s += "   ** CHANGED (default " + format(rows[i].key, def(i)) + ")"
-                    + (NOT_SAVED.equals(rows[i].key) ? ", this run only" : unsaved(i) ? ", NOT SAVED" : "") + " **";
+                    + (unsaved(i) ? ", NOT SAVED" : "") + " **";
             else if (unsaved(i)) s += "   (back to default, Square to save)";
             return s;
         }
@@ -200,7 +194,6 @@ public final class PollenHiveSettings {
     public static boolean same(double a, double b) { return Double.isNaN(a) ? Double.isNaN(b) : Math.abs(a - b) < 1e-9; }
 
     public static String format(String key, double x) {
-        if (key.equals("execution")) return x == 0 ? "DRY (no motors)" : x == 1 ? "DRIVE (drivetrain only)" : "LIVE";
         if (key.equals("side")) return x == 1 ? "RED" : x == 2 ? "BLUE" : "AUTO (detect)";
         if (key.equals("park")) return x == 0 ? "no" : "yes";
         if (key.equals(PollenHiveRoute.PARK_INTAKE)) return x == 0 ? "OFF" : "ON";

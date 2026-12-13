@@ -55,7 +55,7 @@ public abstract class PollenCollectionPractice extends OpMode {
     }
 
     @Override public void init_loop() {
-        int n = settings.index("intake"); // The final row is retained only for old saved profiles.
+        int n = settings.rows.length;
         if (gamepad1.dpadUpWasPressed()) row = (row + n - 1) % n;
         if (gamepad1.dpadDownWasPressed()) row = (row + 1) % n;
         if (gamepad1.dpadLeftWasPressed()) settings.edit(row, -1);
@@ -149,9 +149,9 @@ public abstract class PollenCollectionPractice extends OpMode {
     }
 
     private void zero() {
-        for (DcMotor m : drive) if (m != null) try { m.setPower(0); } catch (RuntimeException ignored) { }
+        PollenHiveHardware.stopMotors(drive);
         if (drainer != null) try { drainer.setPosition(arm.up()); } catch (RuntimeException ignored) { }
-        if (intake != null) try { intake.setPower(0); } catch (RuntimeException ignored) { }
+        PollenHiveHardware.stopMotors(intake);
     }
 
     @Override public void stop() {

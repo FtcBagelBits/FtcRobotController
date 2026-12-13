@@ -68,7 +68,7 @@ public final class PollenCollectionTest {
                 }
                 if (o.phase.startsWith("Left ") || o.phase.startsWith("Right "))
                     maxSwingStrafe = Math.max(maxSwingStrafe, Math.abs(o.strafe));
-                check(o.intake == 1, "Intake dropped in " + o.phase);
+                check(o.intake == s.get("rollerPower"), "Intake dropped in " + o.phase);
                 check(o.drainerDown == (kind == FLOWER), "Drainer state in " + o.phase);
                 double[] w = PollenFacing.wheelPowers(o.forward,o.strafe,o.turn);
                 forward += (w[0]+w[1]+w[2]+w[3])/4 * 95*dt;
@@ -96,8 +96,10 @@ public final class PollenCollectionTest {
         Properties oldProfile = new Properties();
         oldProfile.setProperty("sideLimit", "2.54");
         oldProfile.setProperty("intake", "0.5");
-        check(g.load(oldProfile).contains("sideLimit") && g.get("intake") == .5,
-                "Old intake power remains readable for profile compatibility");
+        check(g.load(oldProfile).contains("sideLimit") && g.get("rollerPower") == 1,
+                "An old hidden setting cannot change roller power");
+        g.set("rollerPower", .65);
+        check(new Trial(FLOWER, g, -1.4).fault == null, "Reduced roller trial completes");
 
         PollenHiveSettings.Values f = PollenCollectionSequence.settings(FLOWER);
         Trial flower = new Trial(FLOWER,f,-1.4);

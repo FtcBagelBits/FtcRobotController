@@ -156,6 +156,98 @@ public final class PollenRecordingTest {
         check(recorder.screen(0).contains("STOPPED"), "Screen shows the limit was reached");
     }
 
+    private static void teleOpSettingsAndPosition() throws Exception {
+        PollenTeleOpTuning tuning = new PollenTeleOpTuning(1040, 3, 1, null, true);
+        PollenDrainer arm = new PollenDrainer();
+        arm.values.set("up", .40);
+        tuning.useArm(arm);
+        tuning.lock();
+        PollenTeleOpRecorder.Sample s = new PollenTeleOpRecorder.Sample();
+        s.batteryVolts = 12.5;
+        PollenDriverPose pose = new PollenDriverPose();
+        pose.update(0, "READY", 3, 4, .25);
+        s.position(pose, 3, 4, .25);
+        check(s.rawX == 3 && s.rawY == 4 && s.rawHeading == .25 && s.x == pose.x
+                && s.y == pose.y && s.headingDegrees == Math.toDegrees(pose.heading), "Same raw and route pose");
+        String settings = PollenTeleOpRecorder.settings(tuning, s, "today", false, "test pods",
+                "test storage", true, new PollenAlliance.Saved(PollenAlliance.BLUE, 123, "auto"), null);
+        for (String part : new String[] {"build=" + PollenConfig.BUILD, "installed=today opmode=PollenBot",
+                "arm=[" + tuning.arm() + "]", "pods=[test pods]", "pinpoint=READY battery=12.5",
+                "storage=[test storage] camera=open", "circle_feed_s=" + tuning.circleFeedSeconds(),
+                "circle_base_tps=" + tuning.circleBaseVelocity(), tuning.launcherPidf().describe(),
+                "aim_alliance=BLUE@123_from_auto", "lensHeight=NaN tilt=NaN sideways=NaN"})
+            check(settings.contains(part), "Missing START setting " + part);
+        pose.unavailable(1, "NO DATA");
+        s.position(pose, 3, 4, .25);
+        check(s.odometry.equals("NO DATA") && Double.isNaN(s.rawX) && Double.isNaN(s.rawY)
+                && Double.isNaN(s.rawHeading) && Double.isNaN(s.x) && Double.isNaN(s.y)
+                && Double.isNaN(s.headingDegrees), "Lost pose clears every coordinate");
+        pose.update(1.25, "READY", 5, 6, .5);
+        s.position(pose, 5, 6, .5);
+        check(s.odometry.equals("READY") && s.rawX == 5 && s.x == pose.x, "Next good sample restores pose");
+
+        Path root = Files.createTempDirectory("teleop-test");
+        try {
+            PollenTeleOpRecorder r = PollenTeleOpRecorder.open(root.toFile(), 1000);
+            r.start(1001, settings, s);
+            r.stop(3, 4000, s);
+            List<String> lines = Files.readAllLines(root.resolve("teleop").resolve(r.destination()));
+            check(lines.size() == 3 && lines.get(1).contains(settings) && lines.get(2).contains("\"STOP\""),
+                    "Saved settings and STOP in a real file");
+            PollenTeleOpRecorder off = PollenTeleOpRecorder.open(root.resolve("teleop").resolve(r.destination()).toFile(), 1001);
+            check(off.destination().startsWith("OFF: ") && off.recordingStatus().contains("NOT RECORDING ("),
+                    "Show why the file could not open");
+            off.start(1001, settings, s);
+            off.stop(1, 2001, s);
+        } finally {
+            deleteTree(root.toFile());
+        }
+    }
+
+    // Reproduce the first Circle shot in runs/2026-12-03/teleop-20261203-174804.
+    // v55 saved the AIM rows. Newer robots also number the volley and allow a driver mark.
+    private static void circleTrace() {
+        StringWriter out = new StringWriter();
+        PollenTeleOpRecorder r = new PollenTeleOpRecorder(new PollenHiveTrace(out));
+        PollenTeleOpRecorder.Sample s = new PollenTeleOpRecorder.Sample();
+        PollenCircleShot circle = new PollenCircleShot(1140, 40, 8, 3, 3);
+        PollenShotLog shots = new PollenShotLog();
+        PollenLauncherWatch watch = new PollenLauncherWatch();
+        r.start(0, "test", s);
+        r.event(160.9176, 160918, circle.start(160.91, 43.3, "camera"), s);
+        r.event(161.7596, 161760, circle.aimDone(161.75, true, 43.4, "camera"), s);
+        s.launcherTarget = circle.launcherTarget();
+        s.launcherMeasured = 1140;
+        r.event(161.7704, 161770, circle.tick(161.77, s.launcherMeasured), s);
+        s.feeding = circle.feeding();
+        watch.tick(161.77, s.launcherTarget, s.launcherMeasured, s.feeding);
+        r.event(161.78, 161780, "SHOT", shots.start("circle", circle.distanceIn(), circle.distanceSource(),
+                s.launcherTarget, s.x, s.y, s.headingDegrees, s.batteryVolts), s);
+        r.event(164.7734, 164773, circle.tick(164.773, s.launcherMeasured), s);
+        s.feeding = circle.feeding();
+        s.launcherTarget = circle.launcherTarget();
+        r.event(164.78, 164780, "LAUNCHER", watch.tick(164.78, s.launcherTarget, s.launcherMeasured, s.feeding), s);
+        r.event(164.79, 164790, "SHOT", shots.end(watch.lastFeedSeconds(), watch.dips(), watch.lastMinPct()), s);
+        r.event(165, 165000, "SHOT", shots.buttons(true, false), s);
+        r.stop(166, 166000, s);
+
+        List<String[]> rows = rows(out);
+        String[] expected = {"AIM SHOT_START", "AIM SHOT_SPEED", "AIM SHOT_FEED", "SHOT SHOT",
+                "AIM SHOT_DONE", "LAUNCHER VOLLEY", "SHOT SHOT_END", "SHOT SHOT_RESULT"};
+        int note = column(rows, "note");
+        check(rows.size() == expected.length + 3, "Header, START, events and STOP");
+        for (int i = 0; i < expected.length; i++) {
+            String[] row = rows.get(i + 2);
+            check((row[column(rows, "kind")] + " " + row[note].split(" ")[0]).equals(expected[i]),
+                    "Event order " + expected[i]);
+        }
+        check(rows.get(4)[column(rows, "t_s")].equals("161.7704")
+                && rows.get(4)[note].contains("by=up_to_speed measured_tps=1140.0 target_tps=1167")
+                && rows.get(4)[column(rows, "feeding")].equals("false")
+                && rows.get(5)[column(rows, "feeding")].equals("true"), "Decision precedes motor command");
+        check(rows.get(9)[note].contains("scored=1 how=circle"), "Driver mark follows the volley");
+    }
+
     private static void storage() throws Exception {
         Path root = Files.createTempDirectory("pollen-run-log-test");
         try {
@@ -209,6 +301,8 @@ public final class PollenRecordingTest {
 
     public static void main(String[] args) throws Exception {
         sampleRate();
+        teleOpSettingsAndPosition();
+        circleTrace();
         rehearsals();
         neverStopsTheRobot();
         storage();

@@ -18,6 +18,8 @@ if a[0]=='get-state':
  print('offline' if os.environ.get('TEST_OFFLINE') else 'device'); sys.exit(0)
 if a[:2]==['pull','/sdcard/FIRST/pollen-hive']:
  p=Path(a[2]); (p/'traces').mkdir(parents=True); (p/'reports').mkdir()
+ (p/'teleop').mkdir()
+ (p/'teleop'/'teleop-test.csv').write_text('t_s,kind,note\\n1,AIM,SHOT_START n=1\\n2,AIM,SHOT_CANCEL n=1 phase=AIMING reason=driver_turned\\n')
  (p/'camera.properties').write_text('pipeline=4\\n')
  (p/'reports'/'match.txt').write_text('START build=pollen-hive-v7\\n')
  (p/'traces'/'odometry-123.csv').write_text('build,trial,status\\nv85,1,READ_ERROR\\n')
@@ -47,6 +49,8 @@ with tempfile.TemporaryDirectory() as tmp:
         for name in ['calibration-summary.md', 'pollen-hive/traces/match.txt.csv', 'pollen-hive/camera.properties',
                      'robot-logs/robotControllerLog.txt', 'configs/robot.xml', 'storage.txt', 'logcat.txt']:
             assert 'session/' + name in z.namelist(), name
+        assert 'driver_turned' in z.read('session/shots/circle-attempts.csv').decode()
+        assert '1 canceled' in z.read('session/shot-summary.md').decode()
         assert 'not READY' in z.read('session/calibration-summary.md').decode()
     assert 'odometry-123' not in (output / 'auto-summary.md').read_text()
     assert '101.0' in (output / 'auto-summary.md').read_text()

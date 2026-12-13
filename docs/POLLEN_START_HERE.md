@@ -8,11 +8,13 @@ Each pass reads sensors, responds to the driver, runs the motors and records wha
 
 1. In `readDrainerButtons()`, Cross changes `drainerDown` once per press.
    Holding the button for ten loops still counts as one press.
-2. In `moveDrainer()`, the program sends a position to the servo.
-3. In `runIntakeAndAgitator()`, follow `drainerDown` into `intakePower()` in
+2. Follow `motors.moveArm()` into [PollenDriverMechanisms](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PollenDriverMechanisms.java).
+   It sends the servo a position that allows clearance when shooting.
+3. In `motors.rollers()`, follow `drainerDown` into `intakePower()` in
    [PollenTeleOpTuning](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/PollenTeleOpTuning.java).
    Lowering the arm normally starts the intake. What happens if you squeeze L2?
-4. Find `record()`. It leaves clues on the Hub. A servo command tells you what
+4. Find `log.watchDrainer()` and `log.record()` in
+   [PollenDriverLog](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PollenDriverLog.java). A servo command tells you what
    we asked for. You still have to look at the arm to know if it moved.
 
 ### One driver, one controller
@@ -24,9 +26,32 @@ Each pass reads sensors, responds to the driver, runs the motors and records wha
 | R2 and L2 | Intake in and out |
 | R1 and L1 | Shoot or clear a jam. L1 cancels feeding. Raise the arm before reversing |
 | Circle | Aim with the chassis and use the distance shot if enabled |
+| D-pad right or left | Mark a ball scored or subtract one. Left first marks a miss |
 
 During INIT the D-pad changes settings instead. Check the build and changed
 rows before START. For practice see [short calibration runs](REBUILD_CALIBRATION.md).
+
+### Follow one Circle press into the download
+
+Open [PollenDriverAim](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PollenDriverAim.java).
+In `turn()`, find `startCircle()`. The camera or a remembered cell helps us aim.
+If the robot starts a distance shot, `PollenBot.launch()` checks it each loop.
+When feeding begins, `trackShots()` starts a volley. `markScore()` lets you tell
+the robot what went in. Calibration Hive Aim uses the D-pad to pick a sensor instead.
+
+Find these four rows in the [December 3 recording](../runs/2026-12-03/teleop-20261203-174804/timeline.csv).
+Search for `SHOT_START n=1` to get to the first one.
+
+| Seconds | Event | What did we learn? |
+| ---: | --- | --- |
+| 160.9176 | SHOT_START | The first target was 1166 ticks/s |
+| 161.7596 | SHOT_SPEED | A new distance reading changed the target to 1167 ticks/s |
+| 161.7704 | SHOT_FEED | The wheel measured 1140 ticks/s, close enough to start feeding |
+| 164.7734 | SHOT_DONE | The program finished the feed command |
+
+How many went in? This older file has no driver marks, so we cannot tell. Find
+the next `SHOT_CANCEL` to see what happens when the driver turns during a feed.
+The [download](POLLEN_LOGGING.md) now puts each attempt on one row.
 
 ### What if a position reading fails?
 

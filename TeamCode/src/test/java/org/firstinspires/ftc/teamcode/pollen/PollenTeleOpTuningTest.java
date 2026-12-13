@@ -217,6 +217,9 @@ public final class PollenTeleOpTuningTest {
         near(servoRemembered.drainerUpPosition(), .46, "servo-only up remembered");
         near(servoRemembered.drainerDownPosition(), .03, "servo-only down remembered");
         near(servoRemembered.drainerStep(), .012, "servo-only step remembered");
+        near(servoRemembered.arm().percent(), 21, "servo-only clearance remembered");
+        check(servoRemembered.display(DRAINER_CLEAR).contains("CHANGED"), "clearance edit visible");
+        check(!servoRemembered.display(LAUNCHER).contains("CHANGED"), "other defaults stay unmarked");
         servoOnly.update(false, false, false, false, true); release(servoOnly);
         check(servoOnly.isDefault(), "servo-only Triangle resets settings");
         servoOnly.lock(); tap(servoOnly, 1, 1);

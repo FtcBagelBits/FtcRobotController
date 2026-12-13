@@ -318,13 +318,20 @@ public final class PollenHiveTest {
         check(o.size()==1&&o.getProperty("launcher").equals("1200.0"),"Execution is never saved");
         Properties nan=new Properties(); nan.setProperty("lensHeight","NaN");
         check(cam.load(nan).contains("lensHeight")&&Double.isFinite(cam.get("lensHeight")),"Only tilt may load NaN");
-        r.values.resetAll(); check(r.values.changedCount()==0&&r.values.get("execution")==2,"Code defaults remain LIVE for match modes");
+        r.values.resetAll();
+        java.util.Properties stale = new java.util.Properties();
+        stale.setProperty("execution", "0");
+        stale.setProperty("collection.intake", ".5");
+        r.values.load(stale);
+        check(r.values.changedCount()==0 && r.values.overrides().isEmpty()
+                && r.toString().startsWith("execution=2.0, ") && r.collectionSettings().get("rollerPower")==1,
+                "Retired settings cannot change LIVE or activate stale roller power");
         for(PollenHiveSettings.Row[] rows:new PollenHiveSettings.Row[][]{PollenHiveSettings.ROUTE,PollenHiveSettings.CAMERA})
             for(PollenHiveSettings.Row row:rows) for(double d:new double[]{row.primary,row.secondary})
                 check(Double.isNaN(d)||(d>=row.min&&d<=row.max),"Default inside its range: "+row.key);
     }
     private static void squaresUpInPlace() {
-        PollenHiveRoute.Node[] leg={new PollenHiveRoute.Node("POINT",10,0,0,.6,false,false,0)};
+        PollenHiveRoute.Node[] leg={PollenHiveRoute.Node.move("POINT",10,0,0,.6)};
         for(double threshold:new double[]{.12,.17}) {
             PollenHiveMotion m=new PollenHiveMotion(leg);
             double hd=Math.toRadians(-2.3), first=Double.NaN; PollenHiveMotion.Output o=null; int i;
@@ -441,7 +448,10 @@ public final class PollenHiveTest {
         List<String> keys = new ArrayList<>();
         for (int i : order) keys.add(c.values.rows[i].key);
         check(keys.containsAll(Arrays.asList("shotLeftIn", "shotAwayIn", "aimTargetLeftIn"))
-                && keys.get(0).equals("side") && !keys.contains("execution"), "Match menu");
+                && keys.get(0).equals("side") && !keys.contains("execution")
+                && keys.contains("collection.rollerPower"), "Match menu");
+        c.values.set("collection.rollerPower", .65);
+        boolean sawDwell = false;
         PollenHiveAuto a=new PollenHiveAuto(c,new IsHiveReadyForShot(M,38)); a.start(0);
         PollenOdometryTest.SimRobot robot=new PollenOdometryTest.SimRobot();
         java.util.List<String> phases=new java.util.ArrayList<>();
@@ -462,7 +472,14 @@ public final class PollenHiveTest {
                         "Angled secondary pre-spins with scoop up, and only finishes its pickup on the way back");
             if(phase.equals("TO_SHOT")&&moving) spunUp=true;
             if(phase.equals("RETURN")&&moving) returning=true;
-            if(o.phase.startsWith("FLOWER")&&o.drainerDown) drained=true;
+            if(o.phase.startsWith("FLOWER")&&o.drainerDown) {
+                drained=true;
+                check(o.intake==.65, "Flower uses the selected roller power");
+            }
+            if(phase.equals("RETURN") && o.intake>0) {
+                check(o.intake==.65, "Final dwell keeps the flower roller power");
+                sawDwell=true;
+            }
             if(phase.equals("FIRST")&&t<4) check(!o.feed,"First volley waits for our cell UP");
             if(o.feed&&!o.phase.startsWith("OUTBOUND")&&!o.phase.startsWith("FLOWER")&&!phase.equals("PARK_WAIT")) {
                 check(Math.hypot(robot.x-shotX,robot.y-shotY)<=.5&&Math.abs(PollenOdometryDrive.wrap(robot.h-aim))<=Math.toRadians(2),
@@ -475,7 +492,7 @@ public final class PollenHiveTest {
             if(o.finished) break;
         }
         check(spunUp&&phases.indexOf("TO_SHOT")==0&&phases.indexOf("FIRST")>phases.indexOf("ALIGN_SHOT"),"Drive, turn, then wait and shoot: "+phases);
-        check(firstFeed&&drained&&returning&&secondFeed&&o.reason.equals("Finished departure"),
+        check(firstFeed&&drained&&sawDwell&&returning&&secondFeed&&o.reason.equals("Finished departure"),
                 "Secondary angled shoots, drains, shoots again (camera UP="+upAfterReturn+") and parks: "+phases+" "+o.reason);
     }
     /** A failed first aim must not send a still-loaded secondary to the flower. */

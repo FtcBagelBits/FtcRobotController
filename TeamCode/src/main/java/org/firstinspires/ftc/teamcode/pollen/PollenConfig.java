@@ -5,7 +5,7 @@ public final class PollenConfig {
     private PollenConfig() { }
 
     /** Shown at INIT and recorded at START. Change when robot behavior changes. */
-    public static final String BUILD = "pollen-hive-v87";
+    public static final String BUILD = "pollen-hive-v88";
     /** Circle and autonomous aim this far left of our cell center. Negative means right. */
     public static final double AIM_TARGET_LEFT_IN = 2.0, AIM_TARGET_STEP_IN = .5, AIM_TARGET_MAX_IN = 12;
 
@@ -36,6 +36,8 @@ public final class PollenConfig {
     /** v83: primary match autos while driving to park: intake backwards, agitator gently forwards.
      * INIT row "Reverse intake while parking" (v84), default ON. */
     public static final double PARK_INTAKE_POWER = -1.0, PARK_AGITATOR_POWER = .25;
+    /** Below this speed collection may run the agitator. Recheck after the rebuild. */
+    public static final double DRAIN_FLYWHEEL_SLOW_TPS = 300;
     /** v67: TeleOp agitator power at full right trigger while NOT feeding (it was 0.5). At 0.5 it pushed
      * balls past the flywheel during intake. INIT row in PollenBot; 0 = the agitator stays off. */
     public static final double AGITATOR_INTAKE_POWER = .25, AGITATOR_INTAKE_MAX = .5;

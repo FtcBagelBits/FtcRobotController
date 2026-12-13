@@ -75,7 +75,6 @@ public final class PollenHiveAuto {
     }
 
     private final PollenHiveRoute config;
-    private final Run run;
     private final IsHiveReadyForShot hive;
     private final boolean match;
     private final double collectionEstimate, collectionParkReserve, pickupTripSeconds;
@@ -106,9 +105,6 @@ public final class PollenHiveAuto {
     /** v73: the intake finishes pulling in balls until then, while the robot already turns back. */
     private double intakeUntil = Double.NEGATIVE_INFINITY;
 
-    /** v73: the gentle agitator during collection waits until the flywheel is slower than this. */
-    private static final double FLYWHEEL_SLOW_TPS = 300;
-
     private double alignUntil;
 
     /** Clear-out after a volley: agitator and launcher keep running until this time. */
@@ -137,7 +133,6 @@ public final class PollenHiveAuto {
     public PollenHiveAuto(PollenHiveRoute config, IsHiveReadyForShot hive, Run run) {
         this.config = config;
         this.hive = hive;
-        this.run = run;
         match = run == Run.MATCH;
         config.validateForStart(match);
         pickupTripSeconds = !match ? 0 : config.pickupTripSeconds();
@@ -488,7 +483,7 @@ public final class PollenHiveAuto {
                             && !config.secondary
                             && now - phaseAt >= config.values.get("firstWindow");
             if (feedSeconds >= requested || firstWindow) {
-                if (run == Run.SHOT_ONLY) {
+                if (!match) {
                     stop(firstWindow ? "Shot window ended" : "Stationary shot complete");
                     return;
                 }
@@ -496,7 +491,7 @@ public final class PollenHiveAuto {
                 finishVolley(now, remaining);
                 return;
             }
-            if (run == Run.SHOT_ONLY
+            if (!match
                     && !volleyStarted
                     && remaining <= parkReserve + requested + MAX_LOOP_GAP_S) {
                 stop("Insufficient time for full stationary volley");
@@ -772,7 +767,7 @@ public final class PollenHiveAuto {
             o.drainerDown = c.drainerDown;
             // v73: as in TeleOp, pull balls on from the intake. With the agitator off they
             // piled up there and locked the intake (2026-12-11).
-            if (c.intake > 0 && velocity < FLYWHEEL_SLOW_TPS)
+            if (c.intake > 0 && velocity < PollenConfig.DRAIN_FLYWHEEL_SLOW_TPS)
                 o.agitator = PollenConfig.AGITATOR_INTAKE_POWER;
             return false;
         }
@@ -799,11 +794,12 @@ public final class PollenHiveAuto {
             // a drive, turn or park. Preserve stationary feed assist and the collection command.
             if (match) {
                 if (o.feed && o.agitator > 0 && velocity > 0) o.intake = 1;
-                if (phase == Phase.RETURN && now < intakeUntil) o.intake = 1;
+                if (phase == Phase.RETURN && now < intakeUntil)
+                    o.intake = config.values.get("collection.rollerPower");
                 if (phase == Phase.PARK && config.parkIntake()) {
                     o.intake = PollenConfig.PARK_INTAKE_POWER;
                     // As when collecting: never push balls into a flywheel that is still turning.
-                    if (velocity < FLYWHEEL_SLOW_TPS) o.agitator = PollenConfig.PARK_AGITATOR_POWER;
+                    if (velocity < PollenConfig.DRAIN_FLYWHEEL_SLOW_TPS) o.agitator = PollenConfig.PARK_AGITATOR_POWER;
                 }
             } else if (o.feed) {
                 o.intake = 1;
@@ -970,7 +966,7 @@ public final class PollenHiveAuto {
     private static PollenHiveRoute.Node[] keepHeading(PollenHiveRoute.Node[] legs, double h) {
         if (legs.length == 0 || legs[0].turn) return legs;
         PollenHiveRoute.Node[] out = legs.clone();
-        out[0] = PollenHiveRoute.atHeading(new PollenHiveRoute.Node[] {legs[0]}, h)[0];
+        out[0] = legs[0].atHeading(h);
         return out;
     }
 
@@ -1002,15 +998,11 @@ public final class PollenHiveAuto {
             PollenHiveRoute.Node[] out = new PollenHiveRoute.Node[legs.length + 1];
             System.arraycopy(legs, 0, out, 1, legs.length);
             out[0] =
-                    new PollenHiveRoute.Node(
+                    PollenHiveRoute.Node.move(
                             "SIDESTEP",
                             x - (n.y - y) * side - (n.x - x) * back,
                             y + (n.x - x) * side - (n.y - y) * back,
-                            Math.toDegrees(h),
-                            n.power,
-                            false,
-                            false,
-                            0);
+                            h, n.power);
             if (config.pathClear(out, x, y)) return out;
         }
         return legs;

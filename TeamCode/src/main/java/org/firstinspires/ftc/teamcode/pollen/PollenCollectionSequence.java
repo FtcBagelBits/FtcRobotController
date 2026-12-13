@@ -32,7 +32,7 @@ public final class PollenCollectionSequence {
         row("stroke", "Cleanup forward stroke cm", 7, 1, 2, 40),
         row("outPower", "Withdrawal / cleanup power", .40, .05, .10, .60),
         row("hold", "Final intake dwell s", 1, .1, 0, 3),
-        row("intake", "Intake power", 1, .05, .05, 1),
+        row("rollerPower", "Flower roller power", 1, .05, .05, 1),
     };
     // Use the identical flower moves. Only the untested side approach gets travel limits.
     // From the lineup, v73 advanced about 18 cm on the end wall. The model predicts 29 cm.
@@ -112,15 +112,15 @@ public final class PollenCollectionSequence {
     // Offsets are cm forward/left in the physical robot's orientation at entry.
     private PollenHiveRoute.Node node(String name, double forward, double left, double power, double dwell) {
         double[] offset = routeVector(forward / 2.54, left / 2.54);
-        return new PollenHiveRoute.Node(name, anchorX + offset[0], anchorY + offset[1],
-                Math.toDegrees(heading), power, false, true, dwell);
+        return PollenHiveRoute.Node.flower(name, anchorX + offset[0], anchorY + offset[1],
+                heading, power, dwell, false);
     }
 
     /** A flower swing leg: same target as node(), braking later so the swing power is reached. */
     private PollenHiveRoute.Node swing(String name, double left, double power) {
         double[] offset = routeVector(0, left / 2.54);
-        return new PollenHiveRoute.Node(name, anchorX + offset[0], anchorY + offset[1],
-                Math.toDegrees(heading), power, false, true, 0, true);
+        return PollenHiveRoute.Node.flower(name, anchorX + offset[0], anchorY + offset[1],
+                heading, power, 0, true);
     }
 
     private double[] routeVector(double forward, double left) {
@@ -131,8 +131,7 @@ public final class PollenCollectionSequence {
 
     private PollenHiveRoute.Node wallDrive(String name, double forward, double left, double power) {
         double[] direction = routeVector(forward, left);
-        return new PollenHiveRoute.Node(name, direction[0], direction[1],
-                Math.toDegrees(heading), power, false, true, 0);
+        return PollenHiveRoute.Node.move(name, direction[0], direction[1], heading, power);
     }
 
     private PollenHiveMotion route(Stage part) {
@@ -241,7 +240,7 @@ public final class PollenCollectionSequence {
         o.done = stage == Stage.DONE;
         o.fault = fault;
         if (!o.done && fault == null) {
-            o.intake = 1;
+            o.intake = s.get("rollerPower");
             o.drainerDown = true;
         }
         return o;

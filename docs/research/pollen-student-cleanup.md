@@ -1,6 +1,6 @@
 # PollenBot student cleanup and handoff
 
-2026-12-13, Codex local on the team Mac. Branch `codex/pollen-student-cleanup` from `main` at `1b655b7`. **Trying · v87 implemented and computer-tested. Robot checks pending.**
+2026-12-13, Codex cloud pass on the team Mac’s v87 handoff. Branch `codex/pollen-student-cleanup` from `main` at `1b655b7`. **Trying · v88 implemented and computer-tested. Robot checks pending.**
 
 ## Start here next session
 
@@ -11,11 +11,41 @@ actions and downloaded diagnostics. Keep adjustments available in INIT. Recover 
 that protect scoring when a match goes off plan. Put the reusable instructions where
 every agent can find them in the [root README](../../README.md).
 
-**[repo] Current handoff, Codex local, December 13.** Read [AGENTS.md](../../AGENTS.md),
+**[repo] Current handoff, Codex cloud, December 13.** Read [AGENTS.md](../../AGENTS.md),
 [team strategy](../../README.md#rebuild-instructions-for-students-and-agents),
 [constraints](../TEAM_CONSTRAINTS.md), [student guide](../POLLEN_START_HERE.md) and
 [short trials](../REBUILD_CALIBRATION.md). The numbered sections below are the original plan.
-The current source label is `pollen-hive-v87`. The installed label is unknown.
+The current source label is `pollen-hive-v88`. The installed label is unknown.
+
+**[repo] v88 from dfd75f8, December 13.** The driver loop keeps the button map
+and the order of actions. PollenDriverMechanisms shares commands between the
+driver and the stationary launcher trial. Change setup in PollenHiveHardware.
+STOP explicitly zeros mapped motors before closing the driver logs. Battery
+sampling continues even if the recorder fails. PollenDriverAim handles the camera,
+pose and controller light. PollenDriverLog gathers SDK readings. PollenTeleOpRecorder
+owns the file and event format. INIT row definitions now carry their own label,
+step and limits. No changes to directions, gains or measured speed defaults.
+
+**[repo] Match paths.** Route nodes now take radians throughout. The planner
+finishes the route once it finds a legal turnaround. Removed the unused collection
+flag and the execution setting. Preserve LIVE in traces for older readers.
+The [flower trial](../REBUILD_CALIBRATION.md#5-calibration-flower-drain) and both
+match plans allow separate roller settings. The new key keeps an old unused
+override from activating. Full power remains the baseline. Recheck it on the rebuild.
+
+**[tested] Codex cloud, December 13.** The [student trace](../POLLEN_START_HERE.md#follow-one-circle-press-into-the-download)
+matches the first recorded Circle attempt in `teleop-20261203-174804`. Across
+December 3 the [reader](../../tools/shot-chart.py) found 25 starts, 20 feed commands,
+14 completed sequences, 10 cancellations, one restart and two separate refusals.
+The files provide no driver score for those attempts. Keep scores unknown.
+Synthetic tests cover separate R1 and Circle numbers, score corrections and
+incomplete runs. See [recording details](../POLLEN_LOGGING.md).
+
+**[tested] Integrated checks, Codex cloud.** Computer suite, Android unit tests and
+debug APK assembly passed. All 1,764 simulated recovery runs parked. Both tip sweeps matched the results before the route
+cleanup. Primary parked at 28.78 s with no tip. Secondary parked at 28.82 s
+with an early tip and 26.84 s with no tip. Model only. No connection, installation
+or physical test.
 
 | [repo] Implemented | Where to continue |
 | --- | --- |
@@ -81,10 +111,11 @@ on the new hardware. Keep the turret disabled. Do not assume a drive motor, laun
 intake, agitator or Pinpoint can be missing from a full match setup. Use isolated checks
 while the rebuild is incomplete.
 
-**[inferred] Next code pass.** Trace one shot from the Circle press to the saved event.
-Keep the driver controls visible in PollenBot and move recording details to the existing
-recorder where possible. Check event timing and field names against a saved run. Compare recorded gaps with the operator’s observations on the rebuilt robot. Keep the
-match controller’s lost-pose protection and its tests.
+**[inferred] Next session.** After the first rebuilt trials, replay a canceled
+and a complete Circle attempt from the same starting mark. Check how the
+recorded roller power, speed and feed timing compare with what the driver saw.
+Revisit brake, back-off and jam behavior from that evidence. Keep lost-pose
+and park recovery tests when simplifying further.
 
 ## Original plan and baseline
 

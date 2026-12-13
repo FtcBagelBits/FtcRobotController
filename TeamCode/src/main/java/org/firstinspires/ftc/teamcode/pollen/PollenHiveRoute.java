@@ -204,8 +204,6 @@ public final class PollenHiveRoute {
             for (int i = 0; i < values.rows.length; i++) {
                 String key = values.rows[i].key;
                 if (menu.contains(i)
-                        || key.equals("execution")
-                        || key.equals("collection.intake")
                         || key.equals("firstFeed")
                         || key.equals("firstWindow")) continue;
                 if (secondary && key.startsWith("park2")) continue;
@@ -267,53 +265,49 @@ public final class PollenHiveRoute {
                 : matchAlliance == DETECT ? 0 : matchAlliance;
     }
 
+    /** Targets use inches and radians, like the position reported by odometry. */
     public static final class Node {
         public final String name;
         public final double x, y, h, power, seconds;
-        public final boolean turn, collect;
+        public final boolean turn, swing;
 
-        /**
-         * Short flower swing: brakes later and ramps faster (PollenHiveMotion.SWING_*), so the
-         * swing power setting is actually reached on a 1-3 in leg.
-         */
-        public final boolean swing;
-
-        Node(
-                String name,
-                double x,
-                double y,
-                double h,
-                double power,
-                boolean turn,
-                boolean collect,
-                double seconds) {
-            this(name, x, y, h, power, turn, collect, seconds, false);
-        }
-
-        Node(
-                String name,
-                double x,
-                double y,
-                double h,
-                double power,
-                boolean turn,
-                boolean collect,
-                double seconds,
-                boolean swing) {
+        private Node(String name, double x, double y, double h, double power,
+                boolean turn, double seconds, boolean swing) {
             this.name = name;
             this.x = x;
             this.y = y;
-            this.h = Math.toRadians(h);
+            this.h = h;
             this.power = power;
             this.turn = turn;
-            this.collect = collect;
             this.seconds = seconds;
             this.swing = swing;
+        }
+
+        static Node move(String name, double x, double y, double h, double power) {
+            return new Node(name, x, y, h, power, false, 0, false);
+        }
+
+        static Node turn(String name, double x, double y, double h, double power) {
+            return new Node(name, x, y, h, power, true, 0, false);
+        }
+
+        // Short sideways swings need faster acceleration and later braking.
+        static Node flower(String name, double x, double y, double h, double power,
+                double dwell, boolean swing) {
+            return new Node(name, x, y, h, power, false, dwell, swing);
+        }
+
+        Node atHeading(double radians) {
+            return new Node(name, x, y, radians, power, turn, seconds, swing);
+        }
+
+        Node limit(double cap) {
+            return new Node(name, x, y, h, Math.min(power, cap), turn, seconds, swing);
         }
     }
 
     private Node transit(String name, double xCm, double yCm, double power) {
-        return new Node(name, xCm / 2.54, yCm / 2.54, 0, power, false, false, 0);
+        return Node.move(name, xCm / 2.54, yCm / 2.54, 0, power);
     }
 
     double shotX() {
@@ -336,16 +330,10 @@ public final class PollenHiveRoute {
      * the aim turn happens there, clear of the wall).
      */
     public Node[] toShot() {
-        // Secondary (v41): its start is 1 in from the flower, so it backs straight off the wall
-        // first (clear of the flower at about 5 in), then slides to the spot.
-        if (secondary)
-            return new Node[] {
-                transit("CLEAR END WALL", shotX() * 2.54, 0, travelPower()),
-                heading(
-                        transit("TO SHOT SPOT", shotX() * 2.54, shotY() * 2.54, travelPower()),
-                        aimOnTheWay())
-            };
-        return new Node[] {transit("TO SHOT SPOT", shotX() * 2.54, shotY() * 2.54, travelPower())};
+        Node spot = Node.move("TO SHOT SPOT", shotX(), shotY(), aimOnTheWay(), travelPower());
+        if (!secondary) return new Node[] {spot};
+        // Secondary starts beside the flower. Back away before sliding sideways.
+        return new Node[] {Node.move("CLEAR END WALL", shotX(), 0, 0, travelPower()), spot};
     }
 
     /**
@@ -431,67 +419,29 @@ public final class PollenHiveRoute {
             int firstLeg) {
         List<Node> out = new ArrayList<>();
         double px = x0, py = y0;
-        boolean turned = false;
         for (int i = 0; i < legs.length; i++) {
             Node n = legs[i];
-            if (!turned && i >= firstLeg) {
-                double length = Math.hypot(n.x - px, n.y - py);
-                int steps = Math.max(1, (int) Math.ceil(length));
-                for (int j = 0; j <= steps && !turned; j++) {
-                    double t = (double) j / steps,
-                            tx = px + (n.x - px) * t,
-                            ty = py + (n.y - py) * t;
-                    if (!turnFits(tx, ty)) continue;
-                    if (j > 0)
-                        out.add(
-                                new Node(
-                                        n.name,
-                                        tx,
-                                        ty,
-                                        Math.toDegrees(fromH),
-                                        n.power,
-                                        false,
-                                        n.collect,
-                                        0,
-                                        n.swing));
-                    else if (i == 0)
-                        out.add(
-                                new Node(
-                                        "TO TURN SPOT",
-                                        tx,
-                                        ty,
-                                        Math.toDegrees(h0),
-                                        n.power,
-                                        false,
-                                        false,
-                                        0));
-                    out.add(
-                            new Node(
-                                    name,
-                                    tx,
-                                    ty,
-                                    Math.toDegrees(toH),
-                                    turnAroundPower(),
-                                    true,
-                                    false,
-                                    0));
-                    turned = true;
-                    if (j == steps) {
-                        px = n.x;
-                        py = n.y;
-                        n = null;
-                    }
-                }
+            // Try the start, then at most one inch at a time along eligible legs.
+            int steps = Math.max(1, (int) Math.ceil(Math.hypot(n.x - px, n.y - py)));
+            for (int j = 0; i >= firstLeg && j <= steps; j++) {
+                double t = (double) j / steps;
+                double tx = px + (n.x - px) * t, ty = py + (n.y - py) * t;
+                if (!turnFits(tx, ty)) continue;
+
+                if (j > 0) out.add(Node.move(n.name, tx, ty, fromH, n.power));
+                else if (i == 0) out.add(Node.move("TO TURN SPOT", tx, ty, h0, n.power));
+                out.add(Node.turn(name, tx, ty, toH, turnAroundPower()));
+
+                // At the endpoint this leg is complete. Otherwise finish it facing the new way.
+                int next = j == steps ? i + 1 : i;
+                for (int k = next; k < legs.length; k++) out.add(legs[k].atHeading(toH));
+                return out.toArray(new Node[0]);
             }
-            if (n != null) out.add(heading(n, turned ? toH : fromH));
-            if (n != null || !turned) {
-                px = legs[i].x;
-                py = legs[i].y;
-            }
+            out.add(n.atHeading(fromH));
+            px = n.x;
+            py = n.y;
         }
-        if (!turned)
-            throw new IllegalArgumentException(name + ": no room to turn with drift allowance");
-        return out.toArray(new Node[0]);
+        throw new IllegalArgumentException(name + ": no room to turn with drift allowance");
     }
 
     /**
@@ -520,40 +470,14 @@ public final class PollenHiveRoute {
 
     static Node[] atHeading(Node[] legs, double h) {
         List<Node> out = new ArrayList<>();
-        for (Node n : legs) if (!n.turn) out.add(heading(n, h));
+        for (Node n : legs) if (!n.turn) out.add(n.atHeading(h));
         return out.toArray(new Node[0]);
     }
 
     static Node[] limitPower(Node[] legs, double power) {
         Node[] out = new Node[legs.length];
-        for (int i = 0; i < legs.length; i++) {
-            Node n = legs[i];
-            out[i] =
-                    new Node(
-                            n.name,
-                            n.x,
-                            n.y,
-                            Math.toDegrees(n.h),
-                            Math.min(n.power, power),
-                            n.turn,
-                            n.collect,
-                            n.seconds,
-                            n.swing);
-        }
+        for (int i = 0; i < legs.length; i++) out[i] = legs[i].limit(power);
         return out;
-    }
-
-    private static Node heading(Node n, double h) {
-        return new Node(
-                n.name,
-                n.x,
-                n.y,
-                Math.toDegrees(h),
-                n.power,
-                n.turn,
-                n.collect,
-                n.seconds,
-                n.swing);
     }
 
     /**
@@ -813,9 +737,10 @@ public final class PollenHiveRoute {
     /** Every setting with its key, for the robot log. */
     @Override
     public String toString() {
-        StringBuilder b = new StringBuilder();
+        // Keep the LIVE marker for older download and run-history readers.
+        StringBuilder b = new StringBuilder("execution=2.0");
         for (PollenHiveSettings.Row row : values.rows) {
-            if (b.length() > 0) b.append(", ");
+            b.append(", ");
             b.append(row.key)
                     .append('=')
                     .append(row.key.equals("side") ? side() : values.get(row.key));

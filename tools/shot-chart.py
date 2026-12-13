@@ -17,6 +17,8 @@ twice counts once. --out writes shots.csv (one row per shot) and shot-chart.svg 
 flywheel speed, coloured by balls scored, with the Circle speed line from --base/--slope/
 --base-distance, which default to the code defaults in PollenConfig.java).
 
+circle-attempts.csv follows AIM events even in older runs without numbered volleys.
+The start, speed, feed and end columns are elapsed seconds since START.
 Only shots marked on the D-pad count as evidence. Distances come from the camera, or from the
 odometry when the camera could not see the cell (column "source"). Standard library only.
 """
@@ -27,9 +29,13 @@ import math
 import re
 import sys
 import zipfile
+from collections import Counter
 from pathlib import Path
 
-SHOT_KINDS = ('SHOT',)
+SHOT_KINDS = ('SHOT', 'AIM')
+ATTEMPT_FIELDS = ['run_id', 'circle_n', 'start_s', 'speed_s', 'feed_s', 'end_s', 'outcome', 'phase',
+                  'reason', 'initial_in', 'initial_tps', 'distance_in', 'source', 'target_tps',
+                  'measured_tps', 'by', 'time_to_feed_s', 'volley_n', 'scored']
 EVENTS = ('SHOT', 'SHOT_END', 'SHOT_RESULT')
 FIELDS = ['run_id', 'n', 'how', 'distance_in', 'source', 'target_tps', 'scored', 'dips', 'min_pct',
           'feed_s', 'x_in', 'y_in', 'heading_deg', 'battery_v']
@@ -102,15 +108,19 @@ def is_teleop(name):
 
 
 def collect(paths):
-    """{run_id: [rows]} keeping, for a run seen more than once, the copy with the most rows."""
+    """{run_id: [rows]} keeping one copy of each run."""
     runs = {}
+
+    def quality(events):
+        # Prefer the most complete score record, then the longest attempt timeline.
+        return sum(row['kind'] == 'SHOT' for row in events), len(events)
 
     def add(name, text):
         if not is_teleop(name):
             return
         rows = rows_of(text)
         rid = run_id_for(name)
-        if rows and len(rows) > len(runs.get(rid, [])):
+        if rows and quality(rows) > quality(runs.get(rid, [])):
             runs[rid] = rows
 
     for raw in paths:
@@ -141,7 +151,7 @@ def shots_of(runs):
     for rid, rows in sorted(runs.items()):
         for row in rows:
             event, v = parse_note(row.get('note'))
-            if event not in EVENTS or 'n' not in v:
+            if row.get('kind') != 'SHOT' or event not in EVENTS or not v.get('n', '').isdecimal():
                 continue
             shot = shots.setdefault((rid, int(v['n'])), {'run_id': rid, 'n': int(v['n'])})
             if event == 'SHOT':
@@ -160,6 +170,89 @@ def shots_of(runs):
     return [shots[k] for k in sorted(shots)]
 
 
+def circle_attempts(runs, shots):
+    """AIM numbers count Circle attempts. SHOT numbers count all volleys, including R1.
+    Pair by the feed transition in file order, never by equal numbers or estimated times.
+    """
+    by_volley = {(s['run_id'], s['n']): s for s in shots}
+    attempts = []
+    for rid, rows in sorted(runs.items()):
+        current = None
+        waiting_for_volley = False
+        for row in rows:
+            event, v = parse_note(row['note'])
+            t = row.get('t_s', '')
+            n = v.get('n', '')
+            if row['kind'] == 'SHOT':
+                if waiting_for_volley and event == 'SHOT' and v.get('how') == 'circle' and n.isdecimal():
+                    current['volley_n'] = n
+                    current['scored'] = by_volley.get((rid, int(n)), {}).get('scored', '')
+                waiting_for_volley = False
+                continue
+            if event == 'AIM_START':
+                waiting_for_volley = False
+                continue
+            if event == 'AIM_REFUSED':
+                attempts.append(dict(run_id=rid, start_s=t, outcome='refused', reason=v.get('reason', '')))
+                waiting_for_volley = False
+                continue
+            elif event == 'SHOT_START' and n.isdecimal():
+                # A second press can replace a shot without a SHOT_CANCEL, even mid-feed.
+                if current is not None:
+                    current.update(outcome='restarted', end_s=t)
+                current = dict(run_id=rid, circle_n=n, start_s=t, outcome='unfinished',
+                               initial_in=v.get('distance_in', ''), initial_tps=v.get('target_tps', ''))
+                attempts.append(current)
+                waiting_for_volley = False
+            elif current is None or n != current['circle_n']:
+                continue
+            elif event == 'SHOT_SPEED':
+                current['speed_s'] = t
+            elif event == 'SHOT_FEED':
+                current.update(feed_s=t, by=v.get('by', ''), measured_tps=v.get('measured_tps', ''),
+                               time_to_feed_s=v.get('after_s', ''))
+                waiting_for_volley = True
+            elif event in ('SHOT_DONE', 'SHOT_CANCEL'):
+                current.update(end_s=t, outcome='done' if event == 'SHOT_DONE' else 'canceled',
+                               phase=v.get('phase', ''), reason=v.get('reason', ''))
+                current = None
+                waiting_for_volley = False
+                continue
+            else:
+                continue
+            for key in ('distance_in', 'source', 'target_tps'):
+                if key in v:
+                    current[key] = v[key]
+    return attempts
+
+
+def circle_summary(attempts):
+    if not attempts:
+        return ''
+    starts = [a for a in attempts if a['outcome'] != 'refused']
+    feeds = [a for a in starts if 'feed_s' in a]
+    counts = Counter(a['outcome'] for a in starts)
+    reasons = Counter((a['outcome'], a.get('phase') or 'aim request', a.get('reason') or 'unknown')
+                      for a in attempts if a['outcome'] in ('refused', 'canceled'))
+    lines = ['', '## Circle attempts', '',
+             f"{len(starts)} started, {len(feeds)} reached a feed command. "
+             f"{counts['done']} finished, {counts['canceled']} canceled, "
+             f"{counts['restarted']} restarted, {counts['unfinished']} missing an ending.",
+             f"{len(attempts) - len(starts)} aim requests were refused before a new shot started.", '']
+    if feeds:
+        lines += [f"Feed began within the speed band {sum(a['by'] == 'up_to_speed' for a in feeds)} time(s) "
+                  f"and on the timer {sum(a['by'] == 'spinup_timer' for a in feeds)} time(s).", '']
+    if reasons:
+        lines += ['| Outcome | Phase | Reason | Count |', '| --- | --- | --- | ---: |']
+        for (outcome, phase, reason), count in reasons.most_common():
+            lines.append(f'| {outcome} | {phase} | {reason} | {count} |')
+        lines.append('')
+    lines += ['The chart output includes `circle-attempts.csv` with one row per attempt or refusal. '
+              'A feed command can be interrupted. Only driver marks tell us how many scored. '
+              'Older logs can show attempts without numbered volleys.']
+    return '\n'.join(lines) + '\n'
+
+
 def band_of(distance, width):
     if math.isnan(distance):
         return 'unknown'
@@ -172,9 +265,12 @@ def summary(shots, width):
     lines = ['# Shot chart', '',
              f'{len({s["run_id"] for s in shots})} TeleOp run(s), {len(shots)} shot(s), '
              f'{len(marked)} marked with balls scored (D-pad).', '']
+    if not shots:
+        lines[2] = 'No numbered volleys were recorded.'
     if not marked:
         lines += ['No shot is marked yet: during practice, after each volley, the driver taps D-pad RIGHT',
                   'once per ball that scored (LEFT once for a miss).', '']
+        return '\n'.join(lines)
     groups = {}
     for s in marked:
         key = band_of(number(s.get('distance_in')), width)
@@ -273,8 +369,10 @@ def main(argv=None):
     p.add_argument('--slope', type=float, default=slope)
     p.add_argument('--base-distance', type=float, default=distance)
     a = p.parse_args(argv)
-    shots = shots_of(collect(a.paths))
-    report = summary(shots, a.band_in)
+    runs = collect(a.paths)
+    shots = shots_of(runs)
+    attempts = circle_attempts(runs, shots)
+    report = summary(shots, a.band_in) + circle_summary(attempts)
     sys.stdout.write(report)
     if a.out:
         out = Path(a.out)
@@ -284,6 +382,10 @@ def main(argv=None):
             writer.writeheader()
             for s in shots:
                 writer.writerow({k: s.get(k, '') for k in FIELDS})
+        with open(out / 'circle-attempts.csv', 'w', newline='') as f:
+            writer = csv.DictWriter(f, fieldnames=ATTEMPT_FIELDS, lineterminator='\n')
+            writer.writeheader()
+            writer.writerows(attempts)
         (out / 'shot-chart.svg').write_text(svg(shots, a.base, a.slope, a.base_distance))
         (out / 'summary.md').write_text(report)
     return 0

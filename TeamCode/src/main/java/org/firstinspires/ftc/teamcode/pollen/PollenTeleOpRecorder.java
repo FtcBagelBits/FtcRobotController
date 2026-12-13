@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.pollen;
 
+import java.io.File;
 import java.util.Locale;
 
 /**
@@ -11,13 +12,8 @@ import java.util.Locale;
  * Each row has the sticks and buttons, the power sent to every motor, the launcher's measured
  * speed, the battery, and (if the robot has its Pinpoint odometry) where the robot is.
  *
- * REHEARSALS: the driver marks the part of the run that should become autonomous.
- *   L1 = this is where the sequence STARTS (like a record button). (Circle was this button
- *   before v36; Circle now aims at the hive, and each aim is an AIM row: see event()).
- *   Triangle = the sequence is OVER (like a stop button).
- * Put the robot where the autonomous would begin that move, press L1, drive the move, press
- * Triangle. On the laptop, tools/teleop-rehearsal.py turns each marked part into waypoints measured
- * from the spot where L1 was pressed. Marking changes nothing about how the robot drives.
+ * PollenBot passes false for both rehearsal marks. L1 clears jams there. Older recordings
+ * and practice callers can still use the optional start/end markers.
  *
  * Pure Java (no SDK), so it is tested on a computer. Recording must never stop the robot: every
  * method catches its own errors and simply stops recording.
@@ -52,12 +48,30 @@ public final class PollenTeleOpRecorder {
         public double intakeAmps = Double.NaN, agitatorAmps = Double.NaN, launcherAmps = Double.NaN;
         /** v64: position sent to the drainer servo, and the Control Hub's total servo current. */
         public double drainerCommand = Double.NaN, servoMilliamps = Double.NaN;
+
+        /** Both coordinate systems come from the same read. A failed read clears both. */
+        public void position(PollenDriverPose pose, double rawX, double rawY, double rawHeading) {
+            odometry = pose.status;
+            x = pose.x;
+            y = pose.y;
+            headingDegrees = Math.toDegrees(pose.heading);
+            boolean ready = Double.isFinite(pose.heading);
+            this.rawX = ready ? rawX : Double.NaN;
+            this.rawY = ready ? rawY : Double.NaN;
+            this.rawHeading = ready ? rawHeading : Double.NaN;
+        }
+
+        public void drainer(PollenServoWatch watch) {
+            drainerCommand = watch.command();
+            servoMilliamps = watch.milliamps();
+        }
     }
 
     /** What a button press just did, so the OpMode can buzz the gamepad. */
     public enum Mark { NONE, STARTED, ENDED }
 
     private final PollenHiveTrace file;
+    private String problem = "";
     private double lastRowAt = Double.NEGATIVE_INFINITY, lastLoopAt = Double.NaN, slowestLoop;
     private double rehearsalStartedAt;
     private int rehearsal, rehearsals;
@@ -65,6 +79,48 @@ public final class PollenTeleOpRecorder {
 
     /** @param file where rows go, or null when recording could not start (TeleOp still runs). */
     public PollenTeleOpRecorder(PollenHiveTrace file) { this.file = file; }
+
+    /** A full Hub still gets the usual controls, feedback and RobotLog events. */
+    public static PollenTeleOpRecorder open(File folder, long wallMillis) {
+        try {
+            return new PollenTeleOpRecorder(PollenRunLog.open(folder, PollenRunLog.Kind.TELEOP, wallMillis));
+        } catch (Exception ex) {
+            PollenTeleOpRecorder off = new PollenTeleOpRecorder(null);
+            off.problem = String.valueOf(ex.getMessage());
+            return off;
+        }
+    }
+
+    public String destination() {
+        return file == null ? "OFF: " + problem : file.fileName;
+    }
+
+    /** Use the locked INIT values in both the CSV and the Robot Controller log.
+     * A null pod description means the Pinpoint never opened. */
+    public static String settings(PollenTeleOpTuning tuning, Sample sample, String installed,
+            boolean calibration, String pods, String storageLine, boolean cameraOpen,
+            PollenAlliance.Saved alliance, IsHiveReadyForShot.Mount mount) {
+        return "build=" + PollenConfig.BUILD + " installed=" + installed
+                + " opmode=" + (calibration ? "PollenAimCalibration" : "PollenBot") + " launcher=" + tuning.launcherVelocity()
+                + " spinup=" + tuning.spinupSeconds() + " agitator=" + tuning.agitatorPower() + " intake_agitator=" + tuning.intakeAgitatorPower()
+                + " drain_agitator=" + tuning.drainAgitator() + " drain_reverse=" + tuning.drainReverse()
+                + " drive=" + tuning.driveScale() + " settings=" + (tuning.isDefault() ? "DEFAULTS" : "CHANGED")
+                + " reverse=" + PollenConfig.LAUNCHER_REVERSE_VELOCITY + " feedBoost=" + PollenConfig.INTAKE_FEED_BOOST
+                + " arm=[" + tuning.arm() + "]"
+                + " pods=[" + (pods == null ? "none" : pods) + "]"
+                + " facing=" + PollenFacing.logName() + " pinpoint=" + (pods == null ? "none" : sample.odometry.replace(' ', '_'))
+                + " battery=" + sample.batteryVolts + " storage=[" + storageLine + "]"
+                + " camera=" + (cameraOpen ? "open" : "none") + " aim_tolerance_deg=" + PollenHiveAim.TOLERANCE_DEG
+                + " aim_target_left_in=" + tuning.aimTargetLeftIn()
+                + " circle_feed_s=" + tuning.circleFeedSeconds() + " circle_base_tps=" + tuning.circleBaseVelocity()
+                + " circle_ticks_per_in=" + tuning.circleTicksPerInch() + " circle_base_distance_in=" + tuning.circleBaseDistanceIn()
+                + " launcher_forward_of_center_in=" + PollenConfig.LAUNCHER_FORWARD_OF_CENTER_IN
+                + " light_green_in=" + tuning.lightNearIn() + "-" + tuning.lightFarIn()
+                + " backoff_s=" + tuning.backOffSeconds() + " " + tuning.launcherPidf().describe()
+                + " aim_alliance=" + (alliance == null ? "ANY" : PollenAlliance.name(alliance.side) + "@" + alliance.wallMs + "_from_" + alliance.source)
+                + " lensHeight=" + (mount == null ? "NaN" : mount.lensHeightIn) + " tilt=" + (mount == null ? "NaN" : mount.tiltUpDeg)
+                + " sideways=" + (mount == null ? "NaN" : mount.sidewaysCorrectionIn);
+    }
 
     /** START pressed: the column names, then one row with every setting for this run. */
     public void start(long wallMillis, String settings, Sample s) {
@@ -82,7 +138,8 @@ public final class PollenTeleOpRecorder {
 
     /**
      * Every loop after START.
-     * @param markStart L1 is down right now; @param markEnd Triangle is down right now.
+     * @param markStart optional practice start button
+     * @param markEnd optional practice end button
      * @return what the buttons just did (only on the loop where the button goes down).
      */
     public Mark loop(double now, long wallMillis, boolean markStart, boolean markEnd, Sample s) {
@@ -121,11 +178,18 @@ public final class PollenTeleOpRecorder {
             rehearsal = 0;
             row(now, wallMillis, "STOP", "", s, true);
         } catch (RuntimeException ignored) { }
+        finally { close(); }
+    }
+
+    /** Also used when collecting START settings fails after opening the file. */
+    public void close() {
+        try { if (file != null) file.close(); } catch (RuntimeException ignored) { }
     }
 
     /** "recording (12 kB)", "NOT RECORDING" or "STOPPED: why": the file only, no rehearsal hint. */
     public String recordingStatus() {
-        return file == null ? "NOT RECORDING" : "open".equals(file.status)
+        if (file == null) return problem.isEmpty() ? "NOT RECORDING" : "NOT RECORDING (" + problem + ")";
+        return "open".equals(file.status)
                 ? String.format(Locale.US, "recording (%d kB)", file.bytes() / 1024) : "STOPPED: " + file.status;
     }
 

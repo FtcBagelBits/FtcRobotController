@@ -1,6 +1,24 @@
 # Recordings and Control Hub storage
 
-**Student rebuild, v87.** Start with `teleop-summary.md` from the stopped download.
+**Student rebuild, v88.** After STOP, open `shot-summary.md` in the download.
+For a single Circle attempt, use `shots/circle-attempts.csv`. To replay a saved day
+on the laptop, run `python3 tools/shot-chart.py runs/2026-12-03 --out /tmp/pollen-shots`.
+The standalone report is `summary.md` inside the output directory.
+
+| What to check | Evidence |
+| --- | --- |
+| Did aim refuse to start? | AIM_REFUSED has a reason and no new shot number |
+| How long until feed? | SHOT_START, SHOT_SPEED and SHOT_FEED give timestamps in seconds from START. Check `by` for speed or timer |
+| Why did it end? | SHOT_DONE finished the command. SHOT_CANCEL gives the phase and reason. A new start can replace the previous attempt. A cut-off recording can leave the ending unknown |
+| How many scored? | Look for the last SHOT_RESULT from the driver. Blank means unknown, zero means a marked miss |
+
+`circle_n` counts Circle starts. `volley_n` counts all feed starts, including R1.
+The reader pairs SHOT_FEED with the following Circle SHOT in event order. It
+never assumes the numbers match. Older logs can lack the second number. Aim-only
+trials with feed disabled have no distance shot to count. A feed command or
+velocity dip alone cannot confirm that pollen left the robot.
+
+**Position checks.** Start with `teleop-summary.md` from the stopped download.
 The Pinpoint gaps section groups consecutive unavailable readings. It shows the
 first reported problem and the next READY sample, or the end of the recorded data.
 These times are observations. Missing samples can hide brief interruptions.
