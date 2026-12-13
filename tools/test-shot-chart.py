@@ -113,7 +113,10 @@ class ShotChart(unittest.TestCase):
     def test_defaults_follow_the_code(self):
         text = chart.CONFIG.read_text()
         base, slope, distance = chart.code_defaults()
-        self.assertIn(f' LAUNCHER_TARGET_VELOCITY = {base:.0f};', text)
+        if 'CIRCLE_BASE_TPS = TELEOP_LAUNCHER_TARGET_VELOCITY' in text:
+            self.assertIn(f' TELEOP_LAUNCHER_TARGET_VELOCITY = {base:.0f};', text)
+        else:
+            self.assertRegex(text, rf'CIRCLE_BASE_TPS = {base:g}\b')
         self.assertRegex(text, rf'CIRCLE_TICKS_PER_IN = {slope:g}\b')
         self.assertRegex(text, rf'CIRCLE_BASE_DISTANCE_IN = {distance:g}\b')
 

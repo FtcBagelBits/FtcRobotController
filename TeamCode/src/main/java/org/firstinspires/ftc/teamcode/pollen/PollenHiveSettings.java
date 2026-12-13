@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.pollen;
 import java.util.Locale;
 import java.util.Properties;
 
-/** Every number the experimental hive modes use, with its DEFAULT. One place, pure Java.
+/** Shared auto and camera INIT menus. Per-route geometry lives in PollenHiveRoute.
  *
  * How the team iterates:
  *  1. Defaults here should be right: place the robot, pick the auto, INIT, START.
@@ -34,76 +34,34 @@ public final class PollenHiveSettings {
         return new Row(key, label, primary, secondary, step, min, max);
     }
 
-    /** Execution is never saved: every INIT starts at its default (LIVE), so a forgotten DRY test
-     * can't make a match auto sit still. */
+    /** Old logs include execution=2 (live). Never load or save another value. */
     public static final String NOT_SAVED = "execution";
 
-    /** Auto rows. The index is the PollenHiveRoute.v[] index: do not reorder. */
+    /** Settings shared by the two roles. The file key stays stable if the menu moves. */
     public static final Row[] ROUTE = {
         row("execution", "Execution", 2, 2, 1, 0, 2),
         row("side", "Calibration side", 0, 0, 1, 0, 2),
         row("startDelay", "Start delay s", 0, 0, 0.5, 0, 20),
         row("firstFeed", "First feed s", 4, 4, 0.5, 0, 20),
-        row("secondFeed", "Second feed s", 4, 4, 0.5, 0, 20),
         row("firstWindow", "First shot window s", 5, 5, 0.5, 0, 20),
-        // v58: 1060 (was 1140): weighted turret flywheel. v69: 1100. v70: 1040 with stronger gains. v72: 1060.
-        // v78: primary 1000, v80: 1020 (PollenConfig.PRIMARY_LAUNCHER_TARGET_VELOCITY), secondary still 1060.
         row("launcher", "Launcher ticks/s", 1020, 1060, 20, 500, 2500),
-        row("travelPower", "Travel power", 0.6, 0.6, 0.05, 0.1, 0.8),
         row("turnPower", "Turn power", 0.4, 0.4, 0.05, 0.1, 0.8),
-        row("collectPower", "Collection intake power", 0.5, 0.5, 0.05, 0, 1),
-        row("collectHold", "Collection hold s", 0.5, 0.5, 0.5, 0, 20),
-        row("feedIntake", "Feed intake power", 0.5, 0.5, 0.05, 0, 1),
         row("feedAgitator", "Feed agitator power", 1, 1, 0.05, 0, 1),
-        row("clearForward", "Clearance forward cm", 15.24, 15.24, 1, -350, 350),
-        // Retain legacy row indices/keys for saved settings; the straight strafe bypasses these waypoints.
-        row("firstTurnLeft", "First turn left cm", 43.8362319108, 43.8362319108, 1, -350, 350),
-        row("gardenTurnLeft", "Garden turn left cm", 108.8221319108, 108.8221319108, 1, -350, 350),
-        row("pickupLeft", "Pickup left cm", 121.5221319108, 121.5221319108, 1, -350, 350),
-        row("pickupForward", "Pickup forward cm", 2.54, 2.54, 1, -350, 350),
-        // Fixed heading: reject old saved turn overrides rather than restoring the turning route.
-        row("transitHeading", "Transit heading deg", 0, 0, 5, 0, 0),
-        row("pickupHeading", "Pickup heading deg", 0, 0, 5, 0, 0),
-        row("pickupPower", "Pickup drive power", 0.2, 0.2, 0.05, 0.1, 0.8),
         row("park", "Park", 1, 1, 1, 0, 1),
-        row("park1Forward", "Park1 forward cm", 10, 20.32, 1, -350, 350),
-        row("park1Left", "Park1 left cm", 0, 0, 1, -350, 350),
         row("park2Forward", "Park2 forward cm", 10, 20.32, 1, -350, 350),
         row("park2Left", "Park2 left cm", 63.5, 0, 1, -350, 350),
         row("park3Forward", "Park3 forward cm", 222.4659, 37.0459, 1, -350, 350),
-        // v71: primary 3 in (7.62 cm) farther off the side wall, where it ended 3 in too close on 2026-12-11.
-        row("park3Left", "Park3 left cm", 102.2562319108, -116.76634, 1, -350, 350),
-        // MAKE ROOM secondary only (Play 2): after the shot, wait in the corner where the scoring
-        // end wall meets the side wall, 1 in off both walls (CAD, docs/POLLEN_FIELD_LAYOUT.md):
-        // center 9 + 1 in from each wall; start center is 10.03 in from the midline, flush.
-        // Left = (-60.585 - -10.029) in = -128.4122 cm; forward = 1 in. Park1 forward clears the flower.
-        row("roomCornerForward", "Make room corner forward cm", 2.54, 2.54, 1, -350, 350),
-        row("roomCornerLeft", "Make room corner left cm", -128.4122, -128.4122, 1, -350, 350),
-        // Retain the saved key and index for compatibility. Park timing now uses the shared margin.
-        row("roomParkSecondsLeft", "Legacy Make Room timing (unused)", 2, 2, 0.5, 0.5, 20),
-        // v71: the secondary lowers the drainer 5 cm (2 in) farther from the flower (was 36.58; the flower
-        // "gap" row grew by the same 5 cm). On 2026-12-11 it came down on the flower and never got in.
-        row("collectionEntryForward", "Match collection entry forward cm", 34, 41.58, 1, 20.32, 75),
-        row("collectionEntryLeft", "Match collection entry left cm", 108, -34.06, 1, -150, 150),
+        row("park3Left", "Park3 left cm", 109.8762319108, -116.76634, 1, -350, 350),
         row("matchTravelPower", "Match travel and park power", 1, 1, .05, .1, 1),
-        row("matchFirstFeed", "Beta first agitator feed s", 3, 3, .5, 0, 20),
-        row("matchSecondFeed", "Beta second agitator feed s", 3, 3, .5, 0, 20),
-        row("matchGardenPasses", "Beta garden total inward passes", 1, 1, 1, 1, 9),
-        row("matchFlowerShakes", "Beta flower left-right cycles", 2, 2, 1, 0, 8),
-        row("matchFlowerCleanup", "Beta flower forward-back cycles", 2, 2, 1, 0, 8),
-        row("matchFeedIntake", "Beta shooting intake power", 1, 1, .05, 0, 1),
-        row("matchParkSeconds", "Beta measured park drive s", 5.46, 3.47, .1, .5, 20),
-        row("parkMargin", "Park margin s", PollenConfig.DEFAULT_PARK_MARGIN, PollenConfig.DEFAULT_PARK_MARGIN,
-                PollenConfig.PARK_MARGIN_STEP, 0, PollenConfig.MAX_PARK_MARGIN),
-        // Match autos and Hero only: after a volley finishes, keep the agitator AND launcher running
-        // this long to clear leftover balls before collecting. One time for both, so the agitator never
-        // delivers a ball into a stopped launcher (jam). It overlaps the drive (no time cost) and stops
-        // early if the park deadline comes. 0 turns it off.
+        row("matchFirstFeed", "first agitator feed s", 3, 3, .5, 0, 20),
+        row("matchSecondFeed", "second agitator feed s", 3, 3, .5, 0, 20),
+        row("matchFlowerShakes", "flower left-right cycles", 2, 2, 1, 0, 8),
+        row("matchFlowerCleanup", "flower forward-back cycles", 2, 2, 1, 0, 8),
         row("clearOut", "Clear-out s after volley", 3, 3, .5, 0, 6),
-        // Paced feed, for accuracy tests (all hive modes): during a volley, stop the agitator when the
-        // launcher falls below this % of its target and restart it at the ready speed (96 %), so
-        // each ball leaves at full speed. The volley clock keeps running. 0 = feed continuously.
         row("feedPausePct", "Pause feed below launcher %", 0, 0, 1, 0, 95),
+        row("parkActiveAt", "Park by (working) s", 29, 29, .5, 20, 30),
+        row("parkIdleAt", "Park by (idle) s", 27, 27, .5, 20, 30),
+        row("matchParkSeconds", "Park drive estimate s", 4.1, 2, .1, .5, 20),
     };
 
     /** Launcher speed control, the same rows as PollenBot's INIT (v70). PollenHiveRoute adds them at the
@@ -112,6 +70,9 @@ public final class PollenHiveSettings {
         row("launcherP", "Launcher P", PollenLauncherPidf.P, PollenLauncherPidf.P, PollenTeleOpTuning.P_STEP, 0, PollenTeleOpTuning.MAX_P),
         row("launcherF", "Launcher F", PollenLauncherPidf.F, PollenLauncherPidf.F, PollenTeleOpTuning.F_STEP, 0, PollenTeleOpTuning.MAX_F),
     };
+
+    private static final double EXTRA = IsHiveReadyForShot.AUTO_UP_EXTRA_HIGH_IN;
+    private static final int MISSES = IsHiveReadyForShot.AUTO_FORGIVE_FRAMES;
 
     /** Camera rows, shared by all hive modes (one saved file). See IsHiveReadyForShot. */
     public static final Row[] CAMERA = {
@@ -129,6 +90,9 @@ public final class PollenHiveSettings {
         row("downHeight", "DOWN tag height in", 35.6, 35.6, 0.1, 20, 50),
         row("band", "UP/DOWN band +/- in", 3.0, 3.0, 0.25, 0.5, 6),
         row("oursMaxSideways", "Our cell max sideways in", 12.5, 12.5, 0.5, 2, 30),
+        // Retest with zero extra tolerance after calibrating a new mount.
+        row("extraHighIn", "Auto UP extra height in", EXTRA, EXTRA, .5, 0, EXTRA),
+        row("forgivenFrames", "Auto ignored outliers", MISSES, MISSES, 1, 0, MISSES),
     };
 
     /** Current values for one table (auto rows for primary or secondary, or the camera rows). */
@@ -167,6 +131,7 @@ public final class PollenHiveSettings {
             for (int i = 0; i < rows.length; i++) if (rows[i].key.equals(key)) return i;
             throw new IllegalArgumentException("No setting " + key);
         }
+        public void set(String key, double value) { v[index(key)] = value; }
         public double get(String key) { return v[index(key)]; }
         /** The rows that differ from their defaults, for the Hub file. */
         public Properties overrides() {
@@ -181,10 +146,9 @@ public final class PollenHiveSettings {
             for (String key : p.stringPropertyNames()) {
                 if (key.startsWith("#") || NOT_SAVED.equals(key) || key.equals("build")) continue;
                 try {
-                    // Make Room reads and writes the old margin in the shared secondary file.
+                    // Old profiles specified seconds left instead of the arrival time.
                     String target = key;
                     if (key.equals("parkMargin") && has("parkActiveAt")) target = "parkActiveAt";
-                    if (key.equals("parkActiveAt") && has("parkMargin")) target = "parkMargin";
                     boolean convert = !target.equals(key);
                     if (convert && p.containsKey(target)) continue;
                     int i = index(target);
@@ -223,7 +187,7 @@ public final class PollenHiveSettings {
      * Returns a note for the INIT screen, or "". Saving again with Square keeps any new value. */
     static String dropOldLauncherSpeed(Properties p, String header) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("build pollen-hive-v(\\d+)").matcher(header == null ? "" : header);
-        if (!p.containsKey("launcher") || !m.find() || Integer.parseInt(m.group(1)) >= LAUNCHER_GAINS_BUILD) return "";
+        if (!p.containsKey("launcher") || !m.find() || m.group(1).length() > 9 || Integer.parseInt(m.group(1)) >= LAUNCHER_GAINS_BUILD) return "";
         return "launcher speed " + p.remove("launcher") + " saved by v" + m.group(1) + " is for the old launcher settings: NOT USED";
     }
 

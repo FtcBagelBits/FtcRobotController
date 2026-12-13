@@ -21,7 +21,7 @@ public final class PollenHiveCheck extends OpMode {
     private IsHiveReadyForShot.State expected = IsHiveReadyForShot.State.UP;
     private double captureAt, displayAt = -1;
     private int row;
-    private boolean square, circle, triangle, cross, up, down, left, right;
+    private boolean bumper, square, circle, triangle, cross, up, down, left, right;
     private String message = "", error = "";
     private String[] report = new String[0];
     private File reportFile;
@@ -42,7 +42,7 @@ public final class PollenHiveCheck extends OpMode {
         telemetry.addLine("NO MOTORS. D-pad selects/edits camera rows. Triangle resets ONE row. Square saves.");
         for (int i = 0; i < settings.v.length; i++) telemetry.addLine((row == i ? "> " : "  ") + settings.line(i));
         telemetry.addData("Status", message);
-        telemetry.addLine("Measure floor to lens center and UP tag-row center. START for calibration/checks.");
+        telemetry.addLine("Check heights once if the mount or field changed. START for labeled checks.");
         telemetry.update();
     }
     @Override public void start() {
@@ -53,7 +53,10 @@ public final class PollenHiveCheck extends OpMode {
         catch (Exception ex) { error = ex.toString(); }
         try { reportFile = PollenHiveStore.newReport("camera"); }
         catch (Exception ex) { error += " Report unavailable: " + ex.getMessage(); }
-        record("START camera=" + settings.overrides());
+        record("START camera=" + settings.overrides() + " pipeline=" + settings.get("pipeline")
+                + " " + describe(session.live) + " band=" + session.live.bandIn
+                + " maxSide=" + session.live.oursMaxSidewaysIn
+                + " extraHighIn=" + session.live.extraHighIn + " forgivenFrames=" + session.live.forgivenFrames);
         message = "Physical cell UP: Square fits tilt. Already calibrated? Circle checks UP.";
     }
     @Override public void loop() {
@@ -69,7 +72,8 @@ public final class PollenHiveCheck extends OpMode {
                 session.beginTilt(); expected = IsHiveReadyForShot.State.UP; forgetDetector();
                 capture = new PollenHiveCalibration(true, session.live, expected, -1);
                 captureAt = now; report = new String[0]; message = "Fitting tilt: PRIMARY start, cell physically UP, hold still";
-            } else if (gamepad1.circle && !circle) {
+            } else if ((gamepad1.circle && !circle) || (gamepad1.right_bumper && !bumper)) {
+                if (gamepad1.right_bumper) expected = IsHiveReadyForShot.State.DOWN;
                 if (!session.live.problem().isEmpty()) message = session.live.problem();
                 else if (detector.cluster() < 0) message = "First identify our cell while UP. Then check both states without moving.";
                 else {
@@ -100,7 +104,7 @@ public final class PollenHiveCheck extends OpMode {
             telemetry.addData("Camera", error.isEmpty() ? camera == null ? "Not open" : camera.status : error);
             telemetry.addData("Status", message);
             for (String line : report) telemetry.addLine(line);
-            telemetry.addLine("Square=fit UP tilt; Circle=check label; Cross=save validated; Triangle=forget cell.");
+            telemetry.addLine("Square fits + checks UP. When DOWN and still, tap R1. Cross saves verified settings.");
             telemetry.addLine("Continuous CAMERA gate only: no launcher-speed or robot-position test. Runs until STOP.");
             telemetry.update();
             RobotLog.ii("PollenHive", "CHECK state=%s ready=%s cell=%d height=%.2f expected=%s reason=%s",
@@ -111,11 +115,27 @@ public final class PollenHiveCheck extends OpMode {
         report = capture.report();
         boolean ok = session.accept(capture);
         for (String line : report) record("version=" + session.version + " " + line);
+        record("PROFILE version=" + session.version + " cell=" + session.cluster + " " + describe(session.live)
+                + " upChecked=" + session.upChecked + " downChecked=" + session.downChecked);
         if (capture.tilt && ok) {
             detector = new IsHiveReadyForShot(session.live, session.cluster);
-            message = "Candidate in use. Circle checks physical UP; tip DOWN, right, Circle; Cross saves.";
-        } else if (ok) message = capture.blockedOnly() ? "DOWN hidden: blocking verified, height NOT verified" : "Check passed";
-        else message = "Capture rejected; fix the cause and repeat";
+            // Check the proposed tilt using another three seconds of observations.
+            capture = new PollenHiveCalibration(false, session.live, IsHiveReadyForShot.State.UP, session.cluster);
+            captureAt = clock.seconds();
+            message = "Keep cell UP. Checking new frames now. Wait for the buzz.";
+            return;
+        }
+        if (!ok) {
+            message = "Capture rejected. See reason below and repeat.";
+            gamepad1.rumble(500);
+        } else if (session.canSave()) {
+            message = (capture.blockedOnly() ? "DOWN hidden, height unverified. " : "Both checks passed. ")
+                    + "Confirm cell ID. Cross saves, or STOP to review on laptop.";
+            gamepad1.rumble(200);
+        } else if (expected == IsHiveReadyForShot.State.UP) {
+            message = "UP passed. Tip DOWN, let it settle, then tap R1.";
+            gamepad1.rumble(200);
+        } else message = "Check UP on this cell too.";
         capture = null;
     }
     private void save() {
@@ -126,10 +146,11 @@ public final class PollenHiveCheck extends OpMode {
             PollenHiveStore.save(PollenHiveStore.CAMERA, settings); session.saved();
             message = "SAVED. STOP / INIT reloads for a persistence check. All hive modes use this profile.";
             record("SAVED version=" + session.version + " camera=" + settings.overrides());
-        } catch (Exception ex) { message = "NOT SAVED: " + ex.getMessage(); }
+        } catch (Exception ex) { message = "NOT SAVED: " + ex.getMessage(); record(message); }
     }
     private void forgetDetector() { detector = new IsHiveReadyForShot(session.live, IsHiveReadyForShot.ALL_CELLS); }
     private void buttons() {
+        bumper = gamepad1.right_bumper;
         square = gamepad1.square; circle = gamepad1.circle; triangle = gamepad1.triangle; cross = gamepad1.cross;
         up = gamepad1.dpad_up; down = gamepad1.dpad_down; left = gamepad1.dpad_left; right = gamepad1.dpad_right;
     }
@@ -150,6 +171,7 @@ public final class PollenHiveCheck extends OpMode {
                 m.tiltUpDeg, m.sidewaysCorrectionIn, m.upIn, m.downIn);
     }
     @Override public void stop() {
+        if (capture != null) record("INCOMPLETE " + (capture.tilt ? "FIT" : expected) + " accepted=" + capture.frames);
         record("STOP " + (session == null ? "before START" : "version=" + session.version + " UP=" + session.upChecked + " DOWN/blocked=" + session.downChecked));
         if (camera != null) camera.stop();
     }

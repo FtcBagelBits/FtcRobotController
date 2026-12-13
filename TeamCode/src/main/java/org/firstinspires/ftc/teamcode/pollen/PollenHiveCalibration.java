@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.pollen;
 import java.util.Locale;
 
 /** One three-second capture. The operator supplies the PHYSICAL state, never inferred from height.
- * Checks use the same detector as auto, with the cell fixed before the check begins. */
+ * Check strict calibration and the match gate on the same labeled observations. */
 public final class PollenHiveCalibration {
     public static final double SECONDS = 3, MIN_SPAN = 1;
     public static final int MIN_FRAMES = 20;
@@ -11,7 +11,8 @@ public final class PollenHiveCalibration {
     public final boolean tilt;
     public final IsHiveReadyForShot.State expected;
     private final IsHiveReadyForShot.Mount mount;
-    private IsHiveReadyForShot detector;
+    private IsHiveReadyForShot detector, matchGate;
+    private int matchUp;
     private double lastStamp = Double.NaN, first = Double.NaN, last, currentTime, started = Double.NaN;
     public int frames, rejected, fresh, empty, falseUp, matching, evaluated, cluster;
     private final Stats values = new Stats(), sideways = new Stats();
@@ -24,13 +25,19 @@ public final class PollenHiveCalibration {
         if (!tilt && IsHiveReadyForShot.clusterOf(cluster) != cluster)
             throw new IllegalArgumentException("Identify our cell before checking");
         this.tilt = tilt; this.mount = mount; this.expected = expected; this.cluster = cluster;
-        if (!tilt) detector = new IsHiveReadyForShot(mount, cluster);
+        if (!tilt) {
+            detector = new IsHiveReadyForShot(mount, cluster);
+            matchGate = new IsHiveReadyForShot(mount, cluster);
+        }
     }
     public void add(IsHiveReadyForShot.Frame f, double now) {
         if (!Double.isFinite(now)) return;
         currentTime = now;
         if (Double.isNaN(started)) started = now;
-        if (!tilt) detector.update(f, now);
+        if (!tilt) {
+            detector.update(f, now);
+            matchGate.updateForAutonomous(f, now);
+        }
         if (f == null || !f.usable()) { rejected++; return; }
         if (f.stamp == lastStamp) return;
         if (Double.isFinite(lastStamp) && f.stamp < lastStamp) { rejected++; lastStamp = f.stamp; return; }
@@ -57,7 +64,10 @@ public final class PollenHiveCalibration {
         last = now;
         if (!tilt) {
             IsHiveReadyForShot.State observed = detector.state(now);
-            if (expected == IsHiveReadyForShot.State.DOWN && observed == IsHiveReadyForShot.State.UP) falseUp++;
+            boolean matchReady = matchGate.isHiveReadyForShot(now);
+            if (matchReady) matchUp++;
+            if (expected == IsHiveReadyForShot.State.DOWN && (matchReady || observed == IsHiveReadyForShot.State.UP))
+                falseUp++;
             if (now - started >= .4) { evaluated++; if (observed == expected) matching++; }
         }
     }
@@ -71,6 +81,8 @@ public final class PollenHiveCalibration {
         if (frames < MIN_FRAMES) return "Only " + frames + " accepted frames; need " + MIN_FRAMES;
         if (!(values.sd() <= (tilt ? MAX_TILT_SD_DEG : MAX_HEIGHT_SD_IN))) return "Readings too noisy; hold still and repeat";
         if (tilt) return candidateMount().problem();
+        if (expected == IsHiveReadyForShot.State.UP && !matchGate.isHiveReadyForShot(last))
+            return "Match gate did not confirm UP";
         if (wrongTagState) return "One or more tags disagreed with the physical label; no PASS";
         if (Math.abs(heightIn() - (expected == IsHiveReadyForShot.State.UP ? mount.upIn : mount.downIn)) > HEIGHT_MATCH_IN)
             return "Height differs by more than 1 in; check measurements in INIT";
@@ -86,13 +98,13 @@ public final class PollenHiveCalibration {
         double side = sidewaysCorrectionIn();
         return new IsHiveReadyForShot.Mount(mount.lensHeightIn, Math.round(tiltDeg() * 10) / 10.0,
                 Double.isNaN(side) ? mount.sidewaysCorrectionIn : Math.round(side * 100) / 100.0,
-                mount.upIn, mount.downIn, mount.bandIn, mount.oursMaxSidewaysIn);
+                mount.upIn, mount.downIn, mount.bandIn, mount.oursMaxSidewaysIn, mount.extraHighIn, mount.forgivenFrames);
     }
     public String[] report() {
         String p = problem();
         return new String[]{String.format(Locale.US,
-                "%s physical %s; cell %d; accepted=%d rejected=%d empty=%d span=%.2fs falseUP=%d stable=%d/%d",
-                tilt ? "TILT" : "CHECK", expected, cluster, frames, rejected, empty, last-first, falseUp, matching, evaluated),
+                "%s physical %s; cell %d; accepted=%d rejected=%d empty=%d span=%.2fs falseUP=%d stable=%d/%d matchUp=%d",
+                tilt ? "TILT" : "CHECK", expected, cluster, frames, rejected, empty, last-first, falseUp, matching, evaluated, matchUp),
                 p.isEmpty() ? (tilt ? "CANDIDATE: verify UP, then DOWN before saving"
                     : blockedOnly() ? "BLOCKED ONLY: DOWN tags hidden; no positive DOWN detection" : "PASS: physical label and production detector agree") : "REJECTED: " + p,
                 String.format(Locale.US, "%s=%.2f, tag sample SD=%.2f; sideways=%.2f", tilt ? "tilt deg" : "height in", values.mean(), values.sd(), sidewaysCorrectionIn())};

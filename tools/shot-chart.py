@@ -47,10 +47,13 @@ def number(text):
 
 def code_defaults():
     """Circle base speed, slope and base distance as written in PollenConfig.java."""
-    base, slope, distance = 1140.0, 8.0, 40.0
+    base, slope, distance = 1040.0, 8.0, 50.0
     try:
         text = CONFIG.read_text()
-        found = re.search(r'\bLAUNCHER_TARGET_VELOCITY\s*=\s*(\d+)', text)
+        found = re.search(r'\bTELEOP_LAUNCHER_TARGET_VELOCITY\s*=\s*(\d+)', text)
+        base = float(found.group(1)) if found else base
+        # Circle normally uses the TeleOp target but can have its own numeric base.
+        found = re.search(r'\bCIRCLE_BASE_TPS\s*=\s*([\d.]+)', text)
         base = float(found.group(1)) if found else base
         found = re.search(r'CIRCLE_TICKS_PER_IN\s*=\s*([\d.]+)', text)
         slope = float(found.group(1)) if found else slope

@@ -1,5 +1,8 @@
 # Pollen code reference
 
+**Student rebuild** — Use the [current map](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/README.md)
+for the three match modes and shared settings. Earlier classes and routes below are historical.
+
 Shared working instructions: [AGENTS.md](../AGENTS.md). Commands and desktop setup:
 [Desktop tools](DESKTOP_TOOLS.md). This reference describes the established Odo/TeleOp code;
 for the hive modes on `meet_3_mods`, also read [hive testing](POLLEN_HIVE_TESTING.md),

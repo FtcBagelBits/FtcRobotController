@@ -1,15 +1,10 @@
 #!/usr/bin/env python3
 """Make the hive settings saved on the Control Hub the new code defaults.
 
-The hive autos and TEST Hive camera save only the rows that differ from their defaults, in
-FIRST/pollen-hive on the Hub: camera.properties (all hive modes), primary.properties,
-secondary.properties. This rewrites the matching row(...) defaults in PollenHiveSettings.java.
-
-Usage (from the repo):
-    adb pull /sdcard/FIRST/pollen-hive ~/Desktop/pollen-hive
-    python3 tools/hive-promote-defaults.py ~/Desktop/pollen-hive            # show what would change
-    python3 tools/hive-promote-defaults.py ~/Desktop/pollen-hive --write    # change the Java file
-Then: bash tools/test-pollen-sequence.sh, commit, install. The promoted rows stop showing CHANGED.
+Preview saved overrides for camera.properties, primary-side-flower.properties and
+secondary-angled.properties in the downloaded pollen-hive directory. Ignore practice
+profiles. Only numeric PollenHiveSettings rows can be promoted. Review skipped rows
+separately. Use --write only after a mentor approves the changes.
 """
 import argparse
 import math
@@ -66,7 +61,7 @@ def main():
     rows = parse_java(src)
     # file -> which default column(s) it sets: camera sets both, primary the first, secondary the second
     plan = []
-    for name, columns in (('camera', (0, 1)), ('primary', (0,)), ('secondary', (1,))):
+    for name, columns in (('camera', (0, 1)), ('primary-side-flower', (0,)), ('secondary-angled', (1,))):
         for key, value in read_properties(args.folder / (name + '.properties')).items():
             if key in NOT_SAVED:
                 continue
@@ -84,7 +79,7 @@ def main():
         new.setdefault(key, [rows[key][0], rows[key][1]])[col] = value
         print(f'{key:16s} {"primary" if col == 0 else "secondary":9s} {java_number(old):>14s} -> {java_number(value):<14s} (from {name})')
         if key == 'side':
-            print('  WARNING: this changes the calibration side default. Beta Test matches choose RED or BLUE in INIT:'
+            print('  WARNING: this changes the calibration side default. Both matches choose RED or BLUE in INIT:'
                   ' reset the Side row on the robot (Triangle, Square) and pull again.')
     if not args.write:
         print('\nShown only. Add --write to change PollenHiveSettings.java.')

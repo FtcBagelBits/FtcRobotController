@@ -20,6 +20,7 @@ if a[:2]==['pull','/sdcard/FIRST/pollen-hive']:
  p=Path(a[2]); (p/'traces').mkdir(parents=True); (p/'reports').mkdir()
  (p/'camera.properties').write_text('pipeline=4\\n')
  (p/'reports'/'match.txt').write_text('START build=pollen-hive-v7\\n')
+ (p/'traces'/'odometry-123.csv').write_text('build,trial,status\\nv85,1,READ_ERROR\\n')
  (p/'traces'/'match.txt.csv').write_text('t_s,phase,kind,reason,decision_inputs,decision_launcher_tps\\n1,COAST,SAMPLE,waiting,evaluated=COAST coast_speed_ok=false,101\\n2,PARK,TRANSITION,flywheel did not stop,evaluated=COAST coast_speed_ok=false,101\\n')
  sys.exit(0)
 if a[0]=='shell' and a[1]=='ls /sdcard': print('robotControllerLog.txt'); sys.exit(0)
@@ -43,9 +44,11 @@ with tempfile.TemporaryDirectory() as tmp:
     result = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr + result.stdout
     with zipfile.ZipFile(str(output) + '.zip') as z:
-        for name in ['pollen-hive/traces/match.txt.csv', 'pollen-hive/camera.properties',
+        for name in ['calibration-summary.md', 'pollen-hive/traces/match.txt.csv', 'pollen-hive/camera.properties',
                      'robot-logs/robotControllerLog.txt', 'configs/robot.xml', 'storage.txt', 'logcat.txt']:
             assert 'session/' + name in z.namelist(), name
+        assert 'not READY' in z.read('session/calibration-summary.md').decode()
+    assert 'odometry-123' not in (output / 'auto-summary.md').read_text()
     assert '101.0' in (output / 'auto-summary.md').read_text()
     assert 'flywheel did not stop' in (output / 'auto-summary.md').read_text()
     assert subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True).returncode != 0

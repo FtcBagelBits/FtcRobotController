@@ -72,11 +72,15 @@ public class Constants {
     public static PinpointConfig localizerConfig = pinpointConfig(PinpointLocalizer.ResetMode.RECALIBRATE_IMU);
 
     public static PinpointConfig pinpointConfig(PinpointLocalizer.ResetMode resetMode) {
+        return pinpointConfig(resetMode, 156.0, -81.0);
+    }
+
+    public static PinpointConfig pinpointConfig(PinpointLocalizer.ResetMode resetMode, double xMm, double yMm) {
         return new PinpointConfig(c -> {
                 // Must match the Pinpoint's name in the Control Hub's active configuration.
                 c.name.set("odometry");
-                c.xPodOffset.set(156.0);
-                c.yPodOffset.set(-81.0);
+                c.xPodOffset.set(xMm);
+                c.yPodOffset.set(yMm);
                 c.offsetUnits.set(DistanceUnit.MM);
                 c.globalDistanceUnit.set(DistanceUnit.INCH);
                 c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);

@@ -52,10 +52,15 @@ python3 "$(dirname "$0")/hive-auto-analyze.py" "$out/pollen-hive" > "$out/auto-s
 python3 "$(dirname "$0")/teleop-rehearsal.py" "$out/pollen-hive" --out "$out/rehearsals" > "$out/teleop-summary.md" 2> "$out/teleop-analysis-error.txt" || true
 # TeleOp shots marked on the D-pad: balls scored by distance and flywheel speed (tools/shot-chart.py).
 python3 "$(dirname "$0")/shot-chart.py" "$out/pollen-hive" --out "$out/shots" > "$out/shot-summary.md" 2> "$out/shot-analysis-error.txt" || true
+if ! python3 "$(dirname "$0")/calibration-summary.py" "$out/pollen-hive" > "$out/calibration-summary.md" 2> "$out/calibration-error.txt"; then
+  echo "Calibration analysis failed. See calibration-error.txt. Raw files preserved." >&2
+fi
 echo "Creating zip..."
 (cd "$(dirname "$out")" && zip -qr "$(basename "$out").zip" "$(basename "$out")")
 # Show the results now, so the next test can be chosen without opening any files.
 cat "$out/auto-summary.md"
+printf '\nCalibration results: %s/calibration-summary.md\n' "$out"
+head -n 16 "$out/calibration-summary.md"
 printf "\nCamera benchmark summary, if present: %s/analysis/summary.md\n" "$out"
 printf 'TeleOp recordings and rehearsals: %s/teleop-summary.md\n' "$out"
 printf 'TeleOp shots (balls scored by distance): %s/shot-summary.md\n' "$out"

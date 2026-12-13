@@ -13,7 +13,12 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
+import org.firstinspires.ftc.teamcode.pollen.PollenCalibrationLog;
 import org.firstinspires.ftc.teamcode.pollen.PollenConfig;
+import org.firstinspires.ftc.teamcode.pollen.PollenFacing;
+import org.firstinspires.ftc.teamcode.pollen.PollenHiveSettings;
+import org.firstinspires.ftc.teamcode.pollen.PollenHiveStore;
+import org.firstinspires.ftc.teamcode.pollen.PollenOdometryHardware;
 
 import java.util.Locale;
 
@@ -23,8 +28,7 @@ import java.util.Locale;
  *
  * It talks to the Pinpoint directly, not through Pedro, so it can show things Pedro hides:
  * the device status (pods plugged in?) and the raw count from each pod. It sets the Pinpoint up
- * with the SAME numbers Pedro uses (pedroPathing/Constants.localizerConfig), so whatever passes
- * here is what Pedro will see.
+ * with Pedro defaults plus the offsets displayed here. See docs/REBUILD_CALIBRATION.md.
  *
  * Nothing moves until START, and after START only the sticks move the robot. Every hand-push
  * test can be done during INIT.
@@ -46,6 +50,12 @@ public class OdometryCheck extends OpMode {
     private static final double FOUR_BAR_TICKS_PER_MM = 19.89436789;
     private static final double SWINGARM_TICKS_PER_MM = 13.26291192;
 
+    private final PollenCalibrationLog recording = new PollenCalibrationLog();
+    private final PollenHiveSettings.Values offsets = PollenOdometryHardware.offsets();
+    private double sampleAt;
+    private int row, trial, turns;
+    private boolean running, up, down, left, right, square, circle;
+    private String profile;
     private final PinpointConfig cfg = Constants.localizerConfig;
     private GoBildaPinpointDriver pinpoint;
     private final DcMotor[] drive = new DcMotor[4];
@@ -64,6 +74,7 @@ public class OdometryCheck extends OpMode {
 
     @Override
     public void init() {
+        profile = PollenHiveStore.load(PollenOdometryHardware.PROFILE, offsets);
         pinpoint = hardwareMap.tryGet(GoBildaPinpointDriver.class, cfg.name.get());
         if (pinpoint == null) {
             problem = "No goBILDA Pinpoint named \"" + cfg.name.get() + "\" in the active "
@@ -71,7 +82,7 @@ public class OdometryCheck extends OpMode {
                     + "Odometry Computer (a device with the right name but another type is not found).";
         } else {
             // Same order and values as Pedro's PinpointLocalizer constructor.
-            pinpoint.setOffsets(cfg.xPodOffset.get(), cfg.yPodOffset.get(), cfg.offsetUnits.get());
+            applyOffsets();
             if (cfg.ticksPerUnit.get().isPresent()) {
                 pinpoint.setEncoderResolution(cfg.ticksPerUnit.get().getAsDouble(),
                         cfg.encoderResolutionUnit.get());
@@ -102,29 +113,54 @@ public class OdometryCheck extends OpMode {
 
     @Override
     public void init_loop() {
+        if (pinpoint != null) tuneOffsets();
         readAndShow("INIT - hand-push tests are safe now; motors are off");
+    }
+
+    private void applyOffsets() {
+        pinpoint.setOffsets(offsets.get("xPodMm"), offsets.get("yPodMm"), DistanceUnit.MM);
+    }
+
+    private void tuneOffsets() {
+        if ((gamepad1.dpad_up && !up) || (gamepad1.dpad_down && !down)) row = 1 - row;
+        int step = (gamepad1.dpad_right && !right ? 1 : 0) - (gamepad1.dpad_left && !left ? 1 : 0);
+        if (step != 0 || (gamepad1.circle && !circle)) {
+            if (step != 0) offsets.edit(row, step * (gamepad1.right_bumper ? 10 : 1));
+            else offsets.resetAll();
+            applyOffsets();
+            zero();
+        }
+        if (gamepad1.square && !square) {
+            try {
+                PollenHiveStore.save(PollenOdometryHardware.PROFILE, offsets);
+                profile = "Saved for Pollen driving and autos";
+            } catch (Exception ex) { profile = "NOT SAVED: " + ex.getMessage(); }
+        }
+        up = gamepad1.dpad_up;
+        down = gamepad1.dpad_down;
+        left = gamepad1.dpad_left;
+        right = gamepad1.dpad_right;
+        square = gamepad1.square;
+        circle = gamepad1.circle;
+        for (int i = 0; i < 2; i++) telemetry.addLine((i == row ? "> " : "  ") + offsets.line(i));
+        telemetry.addLine("D-pad selects/edits. R1 = 5 mm. Circle defaults. Square saves for ALL Pollen modes.");
+        telemetry.addData("Profile", profile);
+        telemetry.addData("Build", PollenConfig.BUILD);
     }
 
     @Override
     public void start() {
+        running = true;
+        recording.start("odometry", "build", "trial", "t_s", "status", "x_mm", "y_mm",
+                "forward_in", "left_in", "turned_deg", "raw_x", "raw_y", "stick_x", "stick_y", "turn");
         zero();
     }
 
     @Override
     public void loop() {
         if (driveReady) {
-            // Same mixing as PollenBot TeleOp and PollenSequence.wheelPowers:
-            // forward +, strafe + = right, turn + = clockwise. Order FL, FR, BL, BR.
-            // Mix and normalize the full stick values first, THEN scale, so no wheel ever goes
-            // above DRIVE_SCALE (scaling first let stick combinations reach 100% on one wheel).
-            double forward = -gamepad1.left_stick_y;
-            double strafe = gamepad1.left_stick_x;
-            double turn = gamepad1.right_stick_x;
-            double[] powers = {forward + strafe + turn, forward - strafe - turn,
-                    forward - strafe + turn, forward + strafe - turn};
-            double max = 1;
-            for (double p : powers) max = Math.max(max, Math.abs(p));
-            for (int i = 0; i < drive.length; i++) drive[i].setPower(powers[i] / max * DRIVE_SCALE);
+            double[] powers = PollenFacing.mix(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+            for (int i = 0; i < drive.length; i++) drive[i].setPower(powers[i] * DRIVE_SCALE);
         }
         readAndShow(driveReady ? "RUNNING - sticks drive at " + (int) (DRIVE_SCALE * 100) + "%"
                 : "RUNNING - drive motors missing, sticks do nothing");
@@ -132,12 +168,20 @@ public class OdometryCheck extends OpMode {
 
     @Override
     public void stop() {
-        for (DcMotor motor : drive) if (motor != null) motor.setPower(0);
+        try {
+            for (DcMotor motor : drive) if (motor != null) motor.setPower(0);
+        } finally {
+            running = false;
+            recording.close();
+        }
     }
 
     /** Pose and spin numbers restart from here. Does not recalibrate the IMU. */
     private void zero() {
         if (pinpoint == null) return;
+        if (running) trial++;
+        turns = 0;
+        sampleAt = 0;
         pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES, 0));
         sinceZero.reset();
     }
@@ -162,7 +206,14 @@ public class OdometryCheck extends OpMode {
         previousTriangle = gamepad1.triangle;
         previousCross = gamepad1.cross;
 
-        pinpoint.update();
+        try {
+            pinpoint.update();
+        } catch (RuntimeException ex) {
+            if (running) recording.sample(getRuntime(), PollenConfig.BUILD, trial, getRuntime(), "READ_ERROR");
+            telemetry.addData("Pinpoint error", ex.getMessage());
+            telemetry.update();
+            return;
+        }
         double x = pinpoint.getPosX(DistanceUnit.INCH);
         double y = pinpoint.getPosY(DistanceUnit.INCH);
         double headingDeg = pinpoint.getHeading(AngleUnit.DEGREES);
@@ -180,6 +231,23 @@ public class OdometryCheck extends OpMode {
         int rawX = pinpoint.getEncoderX() - rawXAtZero;
         int rawY = pinpoint.getEncoderY() - rawYAtZero;
 
+        if (running) {
+            double now = getRuntime();
+            if (sinceZero.seconds() >= ZERO_SETTLE_SECONDS && now >= sampleAt) {
+                sampleAt = now + .04;
+                recording.sample(now, PollenConfig.BUILD, trial, now, pinpoint.getDeviceStatus(),
+                        offsets.get("xPodMm"), offsets.get("yPodMm"), x, y, turnedDeg, rawX, rawY,
+                        (double)gamepad1.left_stick_x, (double)gamepad1.left_stick_y, (double)gamepad1.right_stick_x);
+            }
+            if (turns < 2 && Math.abs(turnedDeg) >= 360 * (turns + 1) - 5) {
+                turns++;
+                gamepad1.rumble(turns == 1 ? 120 : 450);
+            }
+            telemetry.addData("Recording", recording.status());
+            telemetry.addLine(turns < 2 ? "Hold still 1 s, then turn twice in place. Right stick only."
+                    : "Line up on start marks, pause 1 s. STOP or Cross for another trial.");
+        }
+
         telemetry.addData("Pinpoint status", "%s   (%.0f Hz, OpMode loop %.0f ms)",
                 pinpoint.getDeviceStatus(), pinpoint.getFrequency(), loopMs);
         telemetry.addLine("--- Since zero (Cross) ---");
@@ -189,11 +257,11 @@ public class OdometryCheck extends OpMode {
         telemetry.addData("Raw X pod", "%7d ticks = %6.2f in", rawX, rawX / ticksPerInch());
         telemetry.addData("Raw Y pod", "%7d ticks = %6.2f in", rawY, rawY / ticksPerInch());
         telemetry.addData("From zero now / max (in)", "%5.2f / %5.2f", distance, maxDistanceIn);
-        telemetry.addData("Offset suggestion", offsetSuggestion(x, y));
+        if (!running) telemetry.addData("Offset suggestion", offsetSuggestion(x, y));
         telemetry.addLine("--- Settings in use ---");
-        telemetry.addData("Pinpoint (Constants)", "%s; offsets x %.1f, y %.1f %s; dirs X %s, Y %s",
+        telemetry.addData("Pinpoint (active)", "%s; offsets x %.1f, y %.1f %s; dirs X %s, Y %s",
                 cfg.ticksPerUnit.get().isPresent() ? "custom pods" : cfg.podType.get(),
-                cfg.xPodOffset.get(), cfg.yPodOffset.get(), cfg.offsetUnits.get(),
+                offsets.get("xPodMm"), offsets.get("yPodMm"), cfg.offsetUnits.get(),
                 cfg.xPodDirection.get(), cfg.yPodDirection.get());
         telemetry.addData("Pedro drive vs PollenConfig", pedroDriveCheck());
         telemetry.addData("Cross / Triangle", "zero here / recalibrate IMU + zero (robot still!)");
@@ -214,7 +282,7 @@ public class OdometryCheck extends OpMode {
             return "zero, then turn in place 180 deg (now " + Math.round(turnedDeg) + ")";
         }
         double unitPerInch = cfg.offsetUnits.get().fromInches(1);
-        double[] suggested = suggestOffsets(cfg.xPodOffset.get(), cfg.yPodOffset.get(),
+        double[] suggested = suggestOffsets(offsets.get("xPodMm"), offsets.get("yPodMm"),
                 unitPerInch, dxIn, dyIn, Math.toRadians(turnedDeg));
         return String.format(Locale.US, "xPodOffset %.1f, yPodOffset %.1f %s (after %.0f deg)",
                 suggested[0], suggested[1], cfg.offsetUnits.get(), turnedDeg);
@@ -265,6 +333,7 @@ public class OdometryCheck extends OpMode {
     }
 
     private static double wrapDegrees(double degrees) {
+        if (!Double.isFinite(degrees)) return Double.NaN;
         while (degrees > 180) degrees -= 360;
         while (degrees <= -180) degrees += 360;
         return degrees;

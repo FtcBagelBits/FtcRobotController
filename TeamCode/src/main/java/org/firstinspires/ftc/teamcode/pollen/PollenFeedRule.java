@@ -16,7 +16,7 @@ package org.firstinspires.ftc.teamcode.pollen;
  * Once feeding has started it keeps going until the shot is over (R1 released in TeleOp, the
  * feed time used up in autonomous). Each ball slows the wheel a little, and that dip must not
  * switch the feed off in the middle of a volley. Remembering "feeding has started" is the
- * caller's job: see launch() in the TeleOp and shootStep() in PollenSequence.
+ * caller's job: see PollenManualLauncher and PollenHiveAuto.
  *
  * Pure Java, no hardware, so it is tested on a computer.
  */

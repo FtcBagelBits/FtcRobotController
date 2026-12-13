@@ -59,13 +59,6 @@ public final class PollenFacing {
     public static double[] routePose(double x, double y, double heading, boolean backToHive) {
         return backToHive ? new double[] {flip(x), flip(y), heading} : new double[] {x, y, heading};
     }
-
-    /** The four drive motor powers (frontLeft, frontRight, backLeft, backRight) for this output,
-     * whose forward and strafe are in route directions. */
-    public static double[] wheelPowers(PollenSequence.Output out) {
-        return wheelPowers(out, START_BACK_TO_HIVE);
-    }
-
     /** Express a physical forward command (intake first) in the match controller's route convention. */
     public static double routeForwardFromRobot(double forward) {
         return START_BACK_TO_HIVE ? flip(forward) : forward;
@@ -73,13 +66,21 @@ public final class PollenFacing {
 
     /** Same conversion for the experimental hive controller's robot-relative commands. */
     public static double[] wheelPowers(double forward, double strafe, double turn) {
-        return PollenSequence.wheelPowers(START_BACK_TO_HIVE ? flip(forward) : forward,
+        return mix(START_BACK_TO_HIVE ? flip(forward) : forward,
                 START_BACK_TO_HIVE ? flip(strafe) : strafe, turn);
     }
 
-    public static double[] wheelPowers(PollenSequence.Output out, boolean backToHive) {
-        if (!backToHive) return PollenSequence.wheelPowers(out);
-        return PollenSequence.wheelPowers(flip(out.forward), flip(out.strafe), out.turn);
+    /** The same mixer for powers in the robot's own directions (forward +, strafe + = right,
+     * turn + = clockwise). PollenFacing uses it to drive a robot that starts with its back to the hive. */
+    public static double[] mix(double forward, double strafe, double turn) {
+        double[] powers = {forward + strafe + turn,
+                forward - strafe - turn,
+                forward - strafe + turn,
+                forward + strafe - turn};
+        double max = 1;
+        for (double power : powers) max = Math.max(max, Math.abs(power));
+        for (int i = 0; i < powers.length; i++) powers[i] /= max;
+        return powers;
     }
 
     /** For the INIT screens and the robot log. */

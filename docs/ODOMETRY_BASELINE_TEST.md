@@ -1,5 +1,9 @@
 # Odometry baseline test
 
+**Start with [the two-direction spin test](REBUILD_CALIBRATION.md).** It records the
+turns and calculates trial offsets on the laptop. Use the detailed checks below
+only for wiring, scale, drift or further troubleshooting.
+
 Run this before trusting Pedro Pathing. It answers one question: **is the Pinpoint
 odometry wired and configured so that the numbers it reports match what the robot
 actually did?** Pedro can only be as good as these numbers.
@@ -7,9 +11,8 @@ actually did?** Pedro can only be as good as these numbers.
 OpMode: **Calibration Odometry** (TeleOp, group 4 Calibration), file
 `TeamCode/.../teamcode/OdometryCheck.java`.
 
-It sets the Pinpoint up with exactly the values Pedro uses
-(`pedroPathing/Constants.java`, `localizerConfig`), so a pass here is a pass for Pedro.
-Those values were copied from another robot, so expect to change some of them.
+Pollen modes use Pedro defaults with any saved pod offsets. Standalone Pedro
+tuning still uses code defaults. Check the values shown in INIT.
 
 ## What you need
 
@@ -36,7 +39,7 @@ Steps 1-6 are done by hand **during INIT** (motors are off). Steps 7-8 need STAR
 | 4 | Pull it back to the start line. | X back within +/-0.25 of 0. | Doesn't come back: the forward pod is skipping. Check it touches the floor with spring pressure. |
 | 5 | Cross. Push the robot straight **left** 48 in. | Y = 47.5 to 48.5. X within +/-0.5. Heading within +/-1. | Y negative: flip `yPodDirection`. |
 | 6 | Square the robot to the corner. Cross. Rotate it by hand counterclockwise exactly 90 deg against the corner. | Heading = +89 to +91. | Heading goes negative: stop and check how the Pinpoint is mounted against the goBILDA user guide before changing any code. |
-| 7 | START. Robot on the floor, clear space. Cross. Turn **in place** with the right stick, slowly, about 180 deg. Read `Offset suggestion`. Cross and repeat 3 times, both directions. | The three suggestions agree within about 5 mm. | Write the average into `xPodOffset` / `yPodOffset` in Constants, rebuild, repeat step 7. When the suggestion stays within about 5 mm of what is in Constants, it's done. |
+| 7 | Use the [paired spins](REBUILD_CALIBRATION.md). | Check the download for repeatability. | Try suggested offsets in INIT before saving. |
 | 8 | Cross. Turn in place 3 full turns. Then drive forward, strafe left, turn left with the sticks. | During the turns `From zero ... max` stays < 0.5 in. Stick forward makes X go up, stick left makes Y go up, turning left makes heading go up. | Max large: redo step 7. Robot moves the right way but the number goes the wrong way: that pod's direction (steps 3/5). Robot moves the wrong way: drive motor directions, which PollenBot TeleOp would also show. |
 
 Why step 7 works: if the offsets are right, the point the Pinpoint tracks is the point the

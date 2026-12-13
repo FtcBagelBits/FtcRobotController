@@ -83,11 +83,20 @@ public final class IsHiveReadyForShot {
         }
     }
 
-    /** Camera mount and hive heights. fromConfig() reads the calibrated numbers in PollenConfig. */
+    /** Camera mount and hive heights. Read the calibrated rows with Mount.from(). */
     public static final class Mount {
         public final double lensHeightIn, tiltUpDeg, sidewaysCorrectionIn, upIn, downIn, bandIn, oursMaxSidewaysIn;
+        public final double extraHighIn;
+        public final int forgivenFrames;
         public Mount(double lensHeightIn, double tiltUpDeg, double sidewaysCorrectionIn, double upIn,
                      double downIn, double bandIn, double oursMaxSidewaysIn) {
+            this(lensHeightIn, tiltUpDeg, sidewaysCorrectionIn, upIn, downIn, bandIn, oursMaxSidewaysIn,
+                    AUTO_UP_EXTRA_HIGH_IN, AUTO_FORGIVE_FRAMES);
+        }
+        Mount(double lensHeightIn, double tiltUpDeg, double sidewaysCorrectionIn, double upIn,
+                double downIn, double bandIn, double oursMaxSidewaysIn, double extraHighIn, int forgivenFrames) {
+            this.extraHighIn = extraHighIn;
+            this.forgivenFrames = forgivenFrames;
             this.lensHeightIn = lensHeightIn; this.tiltUpDeg = tiltUpDeg;
             this.sidewaysCorrectionIn = sidewaysCorrectionIn; this.upIn = upIn; this.downIn = downIn;
             this.bandIn = bandIn; this.oursMaxSidewaysIn = oursMaxSidewaysIn;
@@ -95,11 +104,12 @@ public final class IsHiveReadyForShot {
         /** From the camera rows of PollenHiveSettings (defaults plus any saved changes). */
         public static Mount from(PollenHiveSettings.Values camera) {
             return new Mount(camera.get("lensHeight"), camera.get("tilt"), camera.get("sideways"),
-                    camera.get("upHeight"), camera.get("downHeight"), camera.get("band"), camera.get("oursMaxSideways"));
+                    camera.get("upHeight"), camera.get("downHeight"), camera.get("band"), camera.get("oursMaxSideways"),
+                    camera.get("extraHighIn"), (int) camera.get("forgivenFrames"));
         }
         /** Same mount with a different tilt (TEST Hive camera shows a candidate before it is committed). */
         public Mount withTilt(double tilt) {
-            return new Mount(lensHeightIn, tilt, sidewaysCorrectionIn, upIn, downIn, bandIn, oursMaxSidewaysIn);
+            return new Mount(lensHeightIn, tilt, sidewaysCorrectionIn, upIn, downIn, bandIn, oursMaxSidewaysIn, extraHighIn, forgivenFrames);
         }
         /** Empty when the numbers can classify; otherwise why not. NaN tilt = never calibrated. */
         public String problem() {
@@ -245,14 +255,14 @@ public final class IsHiveReadyForShot {
         if (autonomous) {
             median = median(heights, lastTagCount);
             boolean inWindow = median >= mount.upIn - mount.bandIn
-                    && median <= mount.upIn + mount.bandIn + AUTO_UP_EXTRA_HIGH_IN;
+                    && median <= mount.upIn + mount.bandIn + mount.extraHighIn;
             observed = inWindow ? State.UP : State.UNKNOWN;
             if (inWindow) forgiven = 0;
-            else if (forgiven < AUTO_FORGIVE_FRAMES && (state == State.UP || candidate == State.UP)) {
+            else if (forgiven < mount.forgivenFrames && (state == State.UP || candidate == State.UP)) {
                 // An odd frame neither confirms nor revokes; a longer run of them revokes.
                 forgiven++;
                 reason = String.format(Locale.US, "Ignoring out-of-window frame %d of %d: median %.1f in",
-                        forgiven, AUTO_FORGIVE_FRAMES, median);
+                        forgiven, mount.forgivenFrames, median);
                 return;
             } else forgiven = 0;
         }

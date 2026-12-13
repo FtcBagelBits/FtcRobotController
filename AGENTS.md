@@ -1,5 +1,7 @@
 # FTC Team 31452 — shared agent instructions
 
+For the PollenBot rebuild, also read the [shared rebuild instructions](README.md#rebuild-instructions-for-students-and-agents).
+
 This file is authoritative for repository workflow. `CLAUDE.md` imports it for Claude;
 Codex reads it directly. Use this exact uppercase filename, not `Agents.md`. Keep
 machine-specific credentials, SSH identities and personal workflows outside this repo.

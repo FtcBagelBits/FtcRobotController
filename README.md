@@ -1,17 +1,77 @@
 # Team 31452 — Pollen robot
 
-- **New programmers, start here:** [PollenBot code: start here](docs/POLLEN_START_HERE.md), then
+- **New programmers** — [PollenBot code: start here](docs/POLLEN_START_HERE.md), then
   [set up, test, install, and share your changes](docs/ROBOT_CONNECTION.md) (Windows and Mac).
-- **Drive team:** [drive team guides](docs/drive-team/README.md); full reference in the
-  [operating manual](docs/POLLEN_AUTONOMOUS.md).
-- **Programmers:** [Pollen autonomous code README](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/README.md),
+- **Drive team** — [current calibration steps](docs/REBUILD_CALIBRATION.md) and [earlier competition guides](docs/drive-team/README.md).
+- **Programmers** — [Pollen autonomous code README](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/README.md),
   [what's in TeamCode](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/readme.md).
-- **Claude / Codex desktop:** [shared instructions](AGENTS.md) and [repeatable tools](docs/DESKTOP_TOOLS.md).
-- **More context:** [Documentation index](docs/README.md).
+- **Claude / Codex desktop** — [shared instructions](AGENTS.md) and [repeatable tools](docs/DESKTOP_TOOLS.md).
+- **More context** — [Documentation index](docs/README.md).
 
 Use the documentation from the branch/commit installed on the robot.
 
-Experimental hive-gated autonomous and front-intake garden route: [setup and testing](docs/POLLEN_HIVE_TESTING.md).
+## Rebuild instructions for students and agents
+
+On `codex/pollen-student-cleanup`, start with the [current handoff](docs/research/pollen-student-cleanup.md)
+and [calibration guide](docs/REBUILD_CALIBRATION.md). Older competition guides describe earlier robots.
+
+### What we are trying to do
+
+Two alliance robots share the field. We score pollen in the hive, collect from a flower and
+try to park before time runs out. A cell tips as it fills. The partners agree who goes first.
+Both roles start with four pollen. Our team treats an unknown load as full. Never plan a pickup
+that could bring the load above four. A motor command alone cannot prove a ball left.
+
+| Plan | Opening | Pickup if clear and time allows | Return | Finish |
+| --- | --- | --- | --- | --- |
+| Primary Flower Auto | Shoot first | Side flower | Wait for our cell UP | Inner park |
+| Secondary Shooter - Angled | Wait for our partner to tip our cell UP | End flower | Shoot without another UP wait | Outer park |
+
+Odometry guides travel and the calculated chassis heading. The camera checks when the cell
+is ready. Picking up for the driver can still help when another autonomous volley will not fit.
+PollenBot gives one driver control in TeleOp. See [team constraints](docs/TEAM_CONSTRAINTS.md)
+for the game assumptions, INIT rules and limits.
+
+**When a match goes wrong, choose the next scoring opportunity.**
+Before writing an early exit, ask which part of the plan is still possible.
+
+| What happened | What the robot should do |
+| --- | --- |
+| A saved route fails validation | Keep the role and alliance, use the default route and log why |
+| No drainer servo | Skip pickup. Preserve the opening shot and park |
+| No usable camera reading | Keep the Primary opening shot. Wait only for shots requiring UP, then leave for park |
+| A drive leg stalls | Aim from a usable spot, retry a blocked path or change the destination to park |
+| Pinpoint drops out | Hold the wheels still, keep the clock running and reconsider the remaining time on recovery |
+
+Log the decision and the evidence behind it. Preserve the park budget, 30-second
+cutoff, STOP and hardware limits. Isolated calibration can stop early and explain why.
+Test these cases alongside the ideal run. Never silently treat a failed sensor as a success.
+
+### How we work
+
+Keep reusable team instructions in this README so every agent can find them. Link detailed
+procedures here, keep the current work and next steps in the handoff and keep personal
+machine information out of Git. Update these links when a procedure changes.
+
+- Keep **PollenBot**, **Primary Flower Auto** and **Secondary Shooter - Angled** easy for middle school
+  students to follow. Remove unused paths first. Name settings with units, define each default once,
+  and keep hardware, decisions and recording easy to find. Preserve debugging and downloadable logs.
+- The intake, agitator and shooting mechanism are being rebuilt. Keep the fixed turret disabled
+  until the team has verified the new hardware and authorized control. Recheck old measurements.
+- **Make the robot do the bookkeeping.** Prefer a marked starting pose, simple repeatable actions
+  and an obvious finish. Ask for physical labels or measurements only when sensors cannot supply them.
+  Record effective settings, commands, observations and failures so the team can explain each run.
+- Let the operator adjust calibration in INIT and repeat without rebuilding or installing an APK.
+  Show changed values. Keep trial settings separate from approved defaults. Never promote a guess
+  or a downloaded result automatically.
+- A person runs INIT, START and STOP. After STOP, use [the download tools](docs/DESKTOP_TOOLS.md)
+  and [run history procedure](docs/RUN_HISTORY.md). Analyze the files, report uncertainty and suggest
+  one next adjustment. Avoid asking the driver to copy numbers from a screen.
+- Coordinate one writer per file. Group cleanup into broad passes and test the retained behavior
+  together at the end. Record unfinished work and checks deferred. Check remaining usage when
+  available and allow time to publish the handoff. For this cleanup, push the handoff and related
+  changes together to the cleanup branch when requested and verify its remote tip before stopping. Leave unrelated
+  work and raw downloads out. Follow [AGENTS.md](AGENTS.md) for checkout and robot procedures.
 
 ---
 

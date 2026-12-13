@@ -1,12 +1,48 @@
 # PollenBot student cleanup and handoff
 
-2026-12-13, Codex local on the team Mac. Branch `codex/pollen-student-cleanup` from `main` at `1b655b7`. **Proposed. No robot code changed.**
+2026-12-13, Codex local on the team Mac. Branch `codex/pollen-student-cleanup` from `main` at `1b655b7`. **Trying · v85 implemented and computer-tested. Robot checks pending.**
 
 ## Start here next session
 
 **[reported] Lev, December 13.** Keep PollenBot, Primary Flower Auto, Secondary Shooter - Angled and the full debugging and recording system. The intake, agitator and shooting mechanism will change before the next use. A movable turret is planned. Students need a small baseline they can read, change and measure. Remove unused code first. Intermediate breakage is acceptable. Test the key parts together at the end.
 
-**[inferred] Next task after plan approval** — start pass 1 below. Read [AGENTS.md](../../AGENTS.md) and [team constraints](../TEAM_CONSTRAINTS.md) first. The current turret stays disabled. This plan gives no instruction to install or operate the robot.
+**[reported] Lev, December 13.** Minimize operator work and deployments. Prefer simple
+actions and downloaded diagnostics. Keep adjustments available in INIT. Recover in ways
+that protect scoring when a match goes off plan. Put the reusable instructions where
+every agent can find them in the [root README](../../README.md).
+
+**[repo] Current handoff, Codex local, December 13.** Read [AGENTS.md](../../AGENTS.md),
+[team strategy](../../README.md#rebuild-instructions-for-students-and-agents),
+[constraints](../TEAM_CONSTRAINTS.md), [student guide](../POLLEN_START_HERE.md) and
+[short trials](../REBUILD_CALIBRATION.md). The numbered sections below are the original plan.
+The current source label is `pollen-hive-v85`. The installed label is unknown.
+
+| [repo] Implemented | Where to continue |
+| --- | --- |
+| Removed 16 registrations and the retired route controllers | Three match modes, ten calibration or diagnostic modes, two separate legacy Lox modes. See the [code map](../../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/README.md). The existing printed competition guides are historical |
+| Unified the match routes | PollenHiveRoute.Plan selects the flower and geometry. PollenHiveAuto.Step decides what to do. Follow act, checksHive, finishVolley and motionFailed. A missing or failed drainer skips collection. Missing vision blocks only the gated shot. Lost pose stops driving while time still counts |
+| Simplified driving | PollenBot.loop shows the order. PollenManualLauncher shares R1/L1 decisions with practice. PollenFacing owns wheel mixing. Keep logs and driver feedback |
+| Added short calibration loops | Paired spins, verified camera fit, drainer movement and current checks. INIT edits, shared named profiles and a calibration-summary.md in stopped downloads. No automatic updates from observations |
+| Updated offline tools | The shot chart follows Circle’s TeleOp base. The default promotion preview reads the two live profiles and camera. Practice profiles stay separate. Never promote automatically |
+
+**[tested] Codex local on the team Mac, December 13, source v85.** The computer suite
+passed, including simulated faults, synthetic calibration traces, a fake download and ZIP,
+run-history and desktop tool tests. Android unit tests passed (15 groups) and the debug APK
+assembled. Both route sweeps completed. Default park completion remained Primary 28.78 s
+and Secondary 28.82 s. In the no-tip simulation Secondary waited, skipped pickup and parked
+at 26.84 s. These are modeled commands. No connection, installation or physical test.
+
+**[inferred] Next steps.** After the rebuild, verify hardware mapping and servo clearance
+before powered trials. Start with the three [calibration runs](../REBUILD_CALIBRATION.md),
+download after STOP and compare repeated estimates. Old flower-specific down overrides
+are retired. Review the shared drainer profile before driving. Test tighter camera settings
+on labeled data before changing the defaults. Verify scale independently if needed. Check
+the load after each volley and confirm parking on the field. Recalibrate mechanism values
+on the new hardware. Keep the turret disabled. Do not assume a drive motor, launcher,
+intake, agitator or Pinpoint can be missing from a full match setup. Use isolated checks
+while the rebuild is incomplete.
+
+## Original plan and baseline
 
 **[tested] Baseline only, Codex local, December 13.** Source label `pollen-hive-v84`. Computer suite, Android unit tests and debug APK assembly passed. Default route simulations finished at 28.78 s for `primary-side-flower` and 28.82 s for `secondary-angled`. These are comparisons for later edits. No connection, install, installed label check or field test. Local run-history edits and competition notes are outside this handoff. Remote sessions can start from this branch alone.
 
@@ -47,7 +83,7 @@ Remove garden phases and retries, Fast's nudge, corner waiting, Hero profiles, u
 
 ## 3. Make PollenBot the student starting point
 
-**[repo]** [BioBuzzStarterbotOpMode.java](../../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/BioBuzzStarterbotOpMode.java) is the 1,096-line PollenBot entry. It also handles aim calibration, recording, telemetry and driver feedback. `LauncherTestOpMode` asks maintainers to synchronize two copies of `launch()`.
+**[repo]** [BioBuzzStarterbotOpMode.java at the baseline](https://github.com/FtcBagelBits/FtcRobotController/blob/1b655b7/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/BioBuzzStarterbotOpMode.java) is the 1,096-line PollenBot entry. It also handles aim calibration, recording, telemetry and driver feedback. `LauncherTestOpMode` asks maintainers to synchronize two copies of `launch()`.
 
 **[inferred]** Give the Java entry a recognizable PollenBot name. Keep the Driver Hub name and both auto preselects. Make the loop read like a checklist.
 
@@ -90,3 +126,5 @@ Put the button map beside the loop. Keep device names and directions in one hard
 ## Decision log
 
 - 2026-12-13, Codex local — **Proposed**. Inventory and baseline complete. Lev confirmed the three match modes, full diagnostics, rebuild scope and end-only testing. All removals are pending.
+
+- 2026-12-13, Codex local — **Trying**. [reported] Lev approved implementation. [repo] The v85 handoff above supersedes the proposal. [tested] Computer and Android verification complete. Field checks remain open.

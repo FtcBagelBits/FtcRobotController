@@ -2,11 +2,11 @@ package org.firstinspires.ftc.teamcode.pollen;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.BioBuzzStarterbotOpMode;
+import org.firstinspires.ftc.teamcode.PollenBot;
 
 /**
  * CALIBRATION for Circle's aim (v36). PollenBot TeleOp, plus:
- *  - INIT with the robot at the PRIMARY shooter start (front flat on the end wall, lined up with
+ *  - INIT with the robot at the PRIMARY shooter start (back flat on the end wall, lined up with
  *    our hive cell): the Pinpoint is zeroed there, so odometry knows where the hive is.
  *  - Drive anywhere, press Circle: it turns to aim. D-pad LEFT = aim with the Limelight (as in
  *    PollenBot), RIGHT = aim with odometry only.
@@ -16,6 +16,6 @@ import org.firstinspires.ftc.teamcode.BioBuzzStarterbotOpMode;
  * D-pad UP/DOWN still nudge the drainer, as in PollenBot.
  */
 @TeleOp(name = "Calibration Hive Aim", group = "4 Calibration")
-public final class PollenAimCalibration extends BioBuzzStarterbotOpMode {
+public final class PollenAimCalibration extends PollenBot {
     @Override protected boolean aimCalibration() { return true; }
 }

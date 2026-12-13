@@ -7,33 +7,25 @@ import java.util.Locale;
  * and a simulated run (PollenOdometryTest.SimRobot, PollenHiveTest's fake camera).
  *
  * Run it with: bash tools/ftc.sh routes [MODE] [TIP_SECONDS|sweep [WORKING_S IDLE_S]]
- * MODE: primary-angled (omit mode to print all), secondary-angled, primary, secondary, primary-fast,
- * primary-garden-angled, primary-side-flower.
+ * MODE: primary-side-flower or secondary-angled (omit to print both).
  * TIP_SECONDS: when our cell goes UP in the simulation (default 0 = UP from the start).
  * Positions are inches from START in route directions (forward = toward the hive, left), headings
  * in degrees. The simulation is a model: real turns, contact and timing differ. Default INIT rows. */
 public final class PollenRoutePlan {
     private PollenRoutePlan() { }
 
-    static final String[] MODES = {"primary-angled", "secondary-angled", "primary", "secondary", "primary-fast",
-            "primary-garden-angled", "primary-side-flower"};
+    static final String[] MODES = {"primary-side-flower", "secondary-angled"};
 
     static PollenHiveRoute route(String mode) {
-        PollenHiveRoute c;
-        switch (mode) {
-            case "primary-angled": c = new PollenHiveRoute(false, false, false, true); break;
-            case "secondary-angled": c = new PollenHiveRoute(true, false, false, true); break;
-            case "primary": c = new PollenHiveRoute(false); break;
-            case "secondary": c = new PollenHiveRoute(true); break;
-            case "primary-fast": c = new PollenHiveRoute(false, false, true); break;
-            case "primary-garden-angled": c = new PollenHiveRoute(false, false, false, true, PollenHiveRoute.Pickup.ANGLED_GARDEN); break;
-            case "primary-side-flower": c = new PollenHiveRoute(false, false, false, true, PollenHiveRoute.Pickup.SIDE_FLOWER); break;
-            default: throw new IllegalArgumentException("Unknown mode " + mode + "; use one of " + String.join(", ", MODES));
+        for (PollenHiveRoute.Plan plan : PollenHiveRoute.Plan.values()) {
+            if (plan.profile.equals(mode)) {
+                PollenHiveRoute route = new PollenHiveRoute(plan);
+                route.selectMatchAlliance(false);
+                return route;
+            }
         }
-        c.selectMatchAlliance(false);
-        return c;
+        throw new IllegalArgumentException("Choose " + String.join(" or ", MODES));
     }
-
     static String legs(String title, PollenHiveRoute.Node[] nodes) {
         StringBuilder b = new StringBuilder(title).append('\n');
         for (PollenHiveRoute.Node n : nodes)
@@ -81,8 +73,7 @@ public final class PollenRoutePlan {
                 }
             }
             if (Double.isNaN(pickup) && o.intake > 0 &&
-                    ((o.phase.startsWith("FLOWER: Left ") && o.drainerDown)
-                    || o.phase.startsWith("GARDEN: Inward pass "))) pickup = t;
+                    o.phase.startsWith("FLOWER: Left ") && o.drainerDown) pickup = t;
             if (Double.isNaN(parkStart) && o.phase.startsWith("PARK:")) {
                 parkStart = t;
                 plan = o.decision.contains("park_plan=idle") ? "idle" : "work";
@@ -115,8 +106,8 @@ public final class PollenRoutePlan {
     static String sweep(String mode, String[] args) {
         PollenHiveRoute c = route(mode);
         if (args.length == 4) {
-            c.v[c.values.index("parkActiveAt")] = Double.parseDouble(args[2]);
-            c.v[c.values.index("parkIdleAt")] = Double.parseDouble(args[3]);
+            c.values.v[c.values.index("parkActiveAt")] = Double.parseDouble(args[2]);
+            c.values.v[c.values.index("parkIdleAt")] = Double.parseDouble(args[3]);
         } else if (args.length != 2) throw new IllegalArgumentException("Use sweep [WORKING_S IDLE_S]");
         c.validateForStart(true);
         StringBuilder b = new StringBuilder(mode + " / " + PollenConfig.BUILD
@@ -129,7 +120,7 @@ public final class PollenRoutePlan {
                     Double.isFinite(tip) ? seconds(tip) : "Never", seconds(r.first), seconds(r.pickup),
                     seconds(r.second), seconds(r.secondFeed), r.plan, seconds(r.parkStart), r.parked ? seconds(r.done) : "CHECK " + r.endReason));
         }
-        return b.append("Pickup = first powered inward garden pass or lateral flower stroke. - = not observed.\n"
+        return b.append("Pickup = first powered lateral flower stroke. - = not observed.\n"
                 + "Feed = volley commands only, excluding clear-out. Park done = route finished.\n"
                 + "No ball counts, scoring or physical park verified. Treat an uncertain load as full.\n").toString();
     }
@@ -146,24 +137,6 @@ public final class PollenRoutePlan {
         if (!c.secondary && robot.y > sideStop) { robot.y = sideStop; robot.vf = 0; }
     }
 
-    /** A wall takes away only the speed into it (field direction nx, ny), not the speed along it. */
-    private static void wall(PollenOdometryTest.SimRobot r, double nx, double ny) {
-        double c = Math.cos(r.h), s = Math.sin(r.h), vx = c * r.vf - s * r.vl, vy = s * r.vf + c * r.vl;
-        double into = Math.max(0, vx * nx + vy * ny);
-        vx -= into * nx; vy -= into * ny;
-        r.vf = c * vx + s * vy; r.vl = -s * vx + c * vy;
-    }
-
-    /** Stop the corners of the 18-inch square at each wall, even when the robot is turned. */
-    static double gardenWalls(PollenHiveRoute c, PollenOdometryTest.SimRobot r) {
-        double extra = 9 * (Math.abs(Math.cos(r.h)) + Math.abs(Math.sin(r.h)) - 1);
-        double sideLimit = PollenFieldGeometry.END_WALL_INCHES + c.startXInches() - 9 - extra;
-        double press = Math.max(0, r.y - sideLimit);
-        if (press > 0) { r.y = sideLimit; wall(r, 0, 1); }
-        if (r.x < extra) { r.x = extra; wall(r, -1, 0); }
-        return press;
-    }
-
     private static Run simulate(PollenHiveRoute c, double upFrom, double upUntil, StringBuilder b) {
         return simulate(c, upFrom, upUntil, b, 10, 5.1);
     }
@@ -174,7 +147,7 @@ public final class PollenRoutePlan {
         PollenHiveAuto auto = new PollenHiveAuto(c, new IsHiveReadyForShot(PollenHiveTest.M, cell));
         auto.start(0);
         PollenOdometryTest.SimRobot robot = new PollenOdometryTest.SimRobot();
-        if (!c.secondary && c.pickup != PollenHiveRoute.Pickup.ANGLED_GARDEN) robot.leftLimit = PollenFieldGeometry.END_WALL_INCHES - 9 + c.startXInches();
+        if (!c.secondary) robot.leftLimit = PollenFieldGeometry.END_WALL_INCHES - 9 + c.startXInches();
         PollenHiveAuto.Output o = null;
         String last = "";
         for (int i = 1; i <= 1501; i++) {
@@ -196,7 +169,6 @@ public final class PollenRoutePlan {
                 last = o.phase;
             }
             robot.step(o.forward, o.strafe, o.turn, false, STEP);
-            if (c.pickup == PollenHiveRoute.Pickup.ANGLED_GARDEN) gardenWalls(c, robot);
             flowerStops(c, o, robot, gap);
             if (o.finished) break;
         }

@@ -4,12 +4,8 @@ import java.io.*;
 import java.util.Properties;
 import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 
-/** Saved CHANGES (never full copies) on the Control Hub, in FIRST/pollen-hive (normally
- * /sdcard/FIRST/pollen-hive): camera.properties (all hive modes), primary.properties,
- * secondary.properties. The run recordings live in its subfolders (PollenRunLog lists them).
- * Pull the folder to promote changes to code defaults:
- *   adb pull /sdcard/FIRST/pollen-hive ~/Desktop/pollen-hive
- *   python3 tools/hive-promote-defaults.py ~/Desktop/pollen-hive */
+/** Named profiles in FIRST/pollen-hive store just the differences from code defaults.
+ * The download includes these files alongside the reports and traces. */
 public final class PollenHiveStore {
     private PollenHiveStore() { }
     public static final String CAMERA = "camera", PRIMARY = "primary", SECONDARY = "secondary", ALLIANCE = "alliance";
@@ -62,7 +58,7 @@ public final class PollenHiveStore {
         if (!f.isFile()) return null;
         Properties p = new Properties();
         try (InputStream in = new FileInputStream(f)) { p.load(in); }
-        catch (IOException ex) { return null; }
+        catch (IOException | IllegalArgumentException ex) { return null; }
         return PollenAlliance.parse(p);
     }
 
@@ -72,7 +68,7 @@ public final class PollenHiveStore {
         if (!f.isFile()) return "no saved changes";
         Properties p = new Properties();
         try (InputStream in = new FileInputStream(f)) { p.load(in); }
-        catch (IOException ex) { return "COULD NOT READ " + f + ": " + ex.getMessage(); }
+        catch (IOException | IllegalArgumentException ex) { return "COULD NOT READ " + f + ": " + ex.getMessage(); }
         String header = "";
         try (BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"))) { header = in.readLine(); }
         catch (IOException ex) { /* no header: keep every saved row */ }
@@ -88,7 +84,7 @@ public final class PollenHiveStore {
         if (file(name).isFile() || !file(base).isFile()) return load(name, values);
         Properties p = new Properties();
         try (InputStream in = new FileInputStream(file(base))) { p.load(in); }
-        catch (IOException ex) { return "COULD NOT READ " + file(base) + ": " + ex.getMessage(); }
+        catch (IOException | IllegalArgumentException ex) { return "COULD NOT READ " + file(base) + ": " + ex.getMessage(); }
         String header = "";
         try (BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(file(base)), "UTF-8"))) { header = in.readLine(); }
         catch (IOException ex) { /* no header: keep every saved row */ }

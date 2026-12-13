@@ -13,7 +13,7 @@ wins until a mentor changes AGENTS.md.
 
 | Note | Question | Status |
 | --- | --- | --- |
-| [PollenBot student cleanup and handoff](pollen-student-cleanup.md) | What can we remove before the hardware rebuild, and where should the next session start? | Proposed, source inventory complete |
+| [PollenBot student cleanup and handoff](pollen-student-cleanup.md) | What can we remove before the hardware rebuild, and where should the next session start? | Trying v85, laptop tests passed, field checks pending |
 | [Meet 3 strategy](meet-3-strategy.md) | What can we promise a partner, and what should we measure before February? | v60 simulation and rebuild checks |
 | [Agent and robot loop](agent-robot-loop.md) | Can a Mac act as the Robot Controller? How can agents observe the robot and iterate faster? | Open: options listed, most untested |
 | [Logging, Hub storage and rehearsal](logging-and-rehearsal.md) | Is every run recorded, can recordings fill the Hub, and can a move driven in TeleOp become autonomous waypoints? | Trying in `pollen-hive-v10`: computer-tested, not yet run on the robot |

@@ -6,7 +6,7 @@ package org.firstinspires.ftc.teamcode.pollen;
  *
  * Pose: inches and radians, measured from where the odometry was last zeroed, in the
  * Pinpoint/Pedro directions: x forward, y LEFT, heading counterclockwise-positive.
- * Outputs: PollenSequence's directions: forward +, strafe + = RIGHT, turn + = CLOCKWISE.
+ * Outputs: drive directions: forward +, strafe + = RIGHT, turn + = CLOCKWISE.
  *
  * The controller is deliberately simple: drive straight at the end point, fast when far away and
  * slowing down evenly as it gets close (power proportional to the square root of the distance
@@ -119,7 +119,7 @@ public final class PollenOdometryDrive {
 
     /** What {@link #command} returns: this loop's drive powers, and how far the leg has left to go. */
     public static final class Command {
-        /** Drive powers in PollenSequence's directions: forward +, strafe + = RIGHT, turn + = CLOCKWISE. */
+        /** Drive powers in drive directions: forward +, strafe + = RIGHT, turn + = CLOCKWISE. */
         public final double forward, strafe, turn;
         /** Straight-line inches from the robot to the leg's end point. */
         public final double inchesToGo;

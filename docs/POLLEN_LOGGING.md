@@ -1,5 +1,11 @@
 # Recordings and Control Hub storage
 
+**Student rebuild, v85.** The [short runs](REBUILD_CALIBRATION.md) add odometry and
+drainer CSVs to the existing traces budget and labeled camera results to reports.
+The download includes calibration-summary.md alongside auto-summary.md, inside
+the ZIP too. These traces stay with the raw session. The older recording reference
+below includes modes retired on this branch.
+
 Build **pollen-hive-v75**. What the robot writes down in each mode, where it goes, how much room
 it may use, how to get it off the Control Hub, and how to turn a move rehearsed in TeleOp into
 draft autonomous waypoints.

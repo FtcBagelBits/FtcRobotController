@@ -1,5 +1,10 @@
 # Hive calibration and practice
 
+**For the student rebuild use [short calibration runs](REBUILD_CALIBRATION.md).**
+The live matches are Primary Flower Auto and Secondary Shooter - Angled. The
+camera now checks UP automatically after the fit, then R1 checks DOWN.
+The instructions below record earlier builds, including retired routes and controls.
+
 For the v8 motion investigation and exact retest order, see [Hive auto diagnostics](POLLEN_HIVE_DIAGNOSTICS.md).
 
 Intermittent tags? Start with the [automatic pipeline benchmark](POLLEN_HIVE_BENCHMARK.md).

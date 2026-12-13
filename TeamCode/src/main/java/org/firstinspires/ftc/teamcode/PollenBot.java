@@ -66,25 +66,14 @@ import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpRecorder;
 import org.firstinspires.ftc.teamcode.pollen.PollenServoCurrent;
 import org.firstinspires.ftc.teamcode.pollen.PollenServoWatch;
 import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpTuning;
+import org.firstinspires.ftc.teamcode.pollen.PollenManualLauncher;
+import org.firstinspires.ftc.teamcode.pollen.PollenDrainerHold;
+import org.firstinspires.ftc.teamcode.pollen.PollenDrainer;
 
-/*
- * This file includes a teleop (driver-controlled) file for the goBILDA® StarterBot with Mecanum
- * Wheels for the 2026-2027 FIRST® Tech Challenge. On top of a mecanum wheel drivetrain, it uses
- * one motor driving an intake roller, two servos which pull elements out of corners, and a high-speed
- * launcher motor.
- *
- * Likely the most niche concept we'll use in this example is closed-loop motor velocity control.
- * This control method reads the current speed as reported by the motor's encoder and applies a varying
- * amount of power to reach, and then hold a target velocity. The FTC SDK calls this control method
- * "RUN_USING_ENCODER". This contrasts to the default "RUN_WITHOUT_ENCODER" where you control the power
- * applied to the motor directly.
- * Since the dynamics of a launcher wheel system varies greatly from those of most other FTC mechanisms,
- * we will also need to adjust the "PIDF" coefficients with some that are a better fit for our application.
- */
-
+/** Start at loop(). Each pass reads the robot, handles one driver's controls and records the result. */
 @TeleOp(name = "PollenBot", group = "1 Match")
 //@Disabled
-public class BioBuzzStarterbotOpMode extends OpMode {
+public class PollenBot extends OpMode {
 
     // Declare OpMode members.
     private DcMotor leftFrontDrive = null;
@@ -97,54 +86,22 @@ public class BioBuzzStarterbotOpMode extends OpMode {
     private CRServo leftIntakeServo = null;
     private CRServo rightIntakeServo = null;
 
-
-    /*
-     * These two variables are used to control the velocity of the launcher motor.
-     * They are both in encoder ticks per second. The motors we use in the FIRST Tech Challenge
-     * have encoders with a resolution of 28 ticks per revolution. We can convert this to RPM
-     * by dividing the value by 28, to get to revolutions per second, before multiplying by 60
-     * to get revolutions per minute.
-     * We pass the target velocity variable to our motor to set the goal. Feeding starts when the
-     * launcher reads 96% of target or when the spin-up time runs out, whichever is first, so a
-     * low encoder reading can delay feeding by at most the spin-up time but never block it.
-     * That feed rule is written once, in pollen/PollenFeedRule.java, and autonomous and
-     * LauncherTest use the same one. The default speed is shared too (pollen/PollenConfig.java).
-     */
     public final int LAUNCHER_TARGET_VELOCITY = PollenConfig.TELEOP_LAUNCHER_TARGET_VELOCITY; //1160 = 2486 RPM (was 1250, then 1180)
     public final double LAUNCHER_SPINUP_SECONDS = PollenConfig.LAUNCHER_SPINUP_SECONDS; // 3 s
-    // Hold Square to run the launcher BACKWARDS slowly and push a jammed ball back out.
-    // 300 RPM = 300 x 28 / 60 = 140 ticks per second.
     public final int LAUNCHER_REVERSE_VELOCITY = PollenConfig.LAUNCHER_REVERSE_VELOCITY; //140 = 300 RPM
-    // While feeding the launcher, this much is added to the intake power from the triggers,
-    // so the intake keeps pushing balls toward the launcher. (Autonomous has its own
-    // "Intake power while feeding" row, which also defaults to 0.5.)
     public final double INTAKE_FEED_BOOST = PollenConfig.INTAKE_FEED_BOOST; // 0.5
     // The launcher's MEASURED speed in ticks per second (the target is tuning.launcherVelocity()).
     // We read it ONCE in each loop, so the feed decision and the Driver Station screen always
     // use the same number.
     double launcherMeasuredVelocity;
     private boolean reversing = false;
-    private final ElapsedTime launchTimer = new ElapsedTime();
+    private final PollenManualLauncher manual = new PollenManualLauncher();
     private boolean launching = false;
     private boolean feeding = false;   // latched on until R1 is released
-    private String feedStartedBy = "";
-    private double feedStartedAt = 0;
-
-    /*
-     * INIT menu (like the Pollen autonomous menus): before START the driver can raise or lower the
-     * launcher speed and spin-up time and turn down the drive power. The numbers above are the defaults, so an
-     * untouched menu drives and launches exactly as before. Settings lock at START and are kept
-     * for the next INIT until the Robot Controller app restarts; Triangle restores the defaults.
-     */
     private static PollenTeleOpTuning.Snapshot remembered;
     private PollenTeleOpTuning tuning;
 
 
-    /*
-     * These four variables store the power we need to apply to the motors. In other cases, we may
-     * choose to declare these variables inside the mecanumDrive() function, instead we declare them
-     * here so that we can access them in our main loop for telemetry.
-     */
     double leftFrontPower;
     double rightFrontPower;
     double leftBackPower;
@@ -154,7 +111,6 @@ public class BioBuzzStarterbotOpMode extends OpMode {
     double intakePower;
     private double agitatorPower;
 
-    private static final String SERVO_NAME    = "pollenDrainer";
 
     private Servo armServo;
     // v64: what the drainer was told, and the hub's servo current just after (a servo reports nothing back).
@@ -164,6 +120,7 @@ public class BioBuzzStarterbotOpMode extends OpMode {
 
     // Tracks where we told the servo to go
     private double armPosition;
+    private PollenDrainer arm;
     private boolean drainerDown;
 
     // Used so holding a button only acts once, not every loop
@@ -253,57 +210,23 @@ public class BioBuzzStarterbotOpMode extends OpMode {
      */
     @Override
     public void init() {
-
-        /*
-         * Initialize the hardware variables. Note that the strings used here as parameters
-         * to 'get' must correspond to the names assigned during the robot configuration
-         * step.
-         */
-        leftFrontDrive = hardwareMap.get(DcMotor.class, "frontLeft");
-        rightFrontDrive = hardwareMap.get(DcMotor.class, "frontRight");
-        leftBackDrive = hardwareMap.get(DcMotor.class, "backLeft");
-        rightBackDrive = hardwareMap.get(DcMotor.class, "backRight");
+        leftFrontDrive = driveMotor(0);
+        rightFrontDrive = driveMotor(1);
+        leftBackDrive = driveMotor(2);
+        rightBackDrive = driveMotor(3);
         agitator = hardwareMap.get(DcMotor.class, "agitator");
         intake = hardwareMap.get(DcMotor.class, "intake");
         launcher = hardwareMap.get(DcMotorEx.class, "pollenLauncher");
-        armServo = hardwareMap.get(Servo.class, SERVO_NAME);
+        armServo = hardwareMap.get(Servo.class, PollenDrainerHold.SERVO_NAME);
         servoCurrent = new PollenServoCurrent(hardwareMap);
 //        leftIntakeServo = hardwareMap.get(CRServo.class, "leftIntakeServo");
 //        rightIntakeServo = hardwareMap.get(CRServo.class, "rightIntakeServo");
 
-        /*
-         * To drive forward, most robots need the motor on one side to be reversed,
-         * because the axles point in opposite directions. Pushing the left stick forward
-         * MUST make robot go forward. So adjust these two lines based on your first test drive.
-         * Note: The settings here assume direct drive on left and right wheels. Gear
-         * Reduction or 90 Deg drives may require direction flips
-         */
-        leftFrontDrive.setDirection(DcMotor.Direction.REVERSE);
-        rightFrontDrive.setDirection(DcMotor.Direction.FORWARD);
-        leftBackDrive.setDirection(DcMotor.Direction.FORWARD);
-        rightBackDrive.setDirection(DcMotor.Direction.REVERSE);
         agitator.setDirection(DcMotor.Direction.REVERSE);
         launcher.setDirection(DcMotor.Direction.REVERSE);
 
-        /*
-         * Setting zeroPowerBehavior to BRAKE enables a "brake mode". This causes the motor to
-         * slow down much faster when it is coasting. This creates a much more controllable
-         * drivetrain. As the robot stops much quicker.
-         */
-        leftFrontDrive.setZeroPowerBehavior(BRAKE);
-        rightFrontDrive.setZeroPowerBehavior(BRAKE);
-        leftBackDrive.setZeroPowerBehavior(BRAKE);
-        rightBackDrive.setZeroPowerBehavior(BRAKE);
         agitator.setZeroPowerBehavior(BRAKE);
         intake.setZeroPowerBehavior(BRAKE);
-
-        /*
-         * Here we set our launcher to the RUN_USING_ENCODER runmode.
-         * If you notice that you have no control over the velocity of the motor, it just jumps
-         * right to a number much higher than your set point, make sure that your encoders are plugged
-         * into the port right beside the motor itself. And that the motors polarity is consistent
-         * through any wiring.
-         */
 
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         // The shared launcher gains (pollen/PollenLauncherPidf.java). START sends the INIT rows' P and F.
@@ -324,6 +247,7 @@ public class BioBuzzStarterbotOpMode extends OpMode {
 
         tuning = new PollenTeleOpTuning(LAUNCHER_TARGET_VELOCITY, LAUNCHER_SPINUP_SECONDS,
                 PollenConfig.AGITATOR_FEED_POWER, remembered, true);
+        tuning.useArm(PollenDrainerHold.load());
 
         /*
          * Odometry is OPTIONAL here: TeleOp only writes the robot's position into the recording.
@@ -416,6 +340,7 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         telemetry.addData(marker(PollenTeleOpTuning.Row.AGITATOR) + "Agitator power while feeding", "%.2f (default %.2f)",
                 tuning.agitatorPower(), PollenConfig.AGITATOR_FEED_POWER);
         addLauncherRows();
+        telemetry.addData("Drainer clearance", "%.3f", tuning.arm().clear());
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_UP) + "Drainer up position", "%.2f (+/- 0.01)", tuning.drainerUpPosition());
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_DOWN) + "Drainer down position", "%.2f (+/- 0.01)", tuning.drainerDownPosition());
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_STEP) + "Drainer step", "%.3f (+/- 0.002)", tuning.drainerStep());
@@ -426,6 +351,7 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                 : alliance.describe(System.currentTimeMillis()) + " cells");
         telemetry.addData(tuning.circleFeedSeconds() > 0 ? "Circle = aim + shoot" : "Circle = aim only", camera == null ? "NO CAMERA (" + cameraProblem + ")" : "Limelight " + camera.status
                 + (aimCalibration() ? ". CALIBRATION: start at the PRIMARY shooter start; D-pad LEFT camera / RIGHT odometry" : ""));
+        if (odometry != null) telemetry.addData("Pod offsets", PollenOdometryHardware.appliedOffsets());
         telemetry.addData("Recorded position", odometry == null ? "none (" + odometryProblem + "); the run is still recorded"
                 : "Pinpoint " + PollenOdometryHardware.status(pinpoint) + " - keep the robot still during INIT");
         telemetry.addData("Hub storage", storageLine);
@@ -465,7 +391,8 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         startRecording();
         sendPidf(runTimer.seconds());
         // Apply the selected up position only after START.
-        armPosition = tuning.drainerUpPosition();
+        arm = tuning.arm();
+        armPosition = arm.up();
         drainerDown = false;
         aWasPressed = gamepad1.a;
         squareWasPressed = gamepad1.square;
@@ -483,26 +410,31 @@ public class BioBuzzStarterbotOpMode extends OpMode {
      */
     @Override
     public void loop() {
-        /*
-         * Here we call a function called mecanumDrive. The mecanumDrive function takes the input from
-         * the joysticks, and applies power to the drive motors to move the robot as requested
-         * by the driver. Moving the left joystick forwards/back moves all motors forwards/back,
-         * moving the right joystick left/right rotates the robot clockwise or counterclockwise,
-         * and moving the left joystick left moves the motors in the right way to create a sideways
-         * "strafe" movement. Combinations of these inputs can be used to create more complex maneuvers.
-         * Note, moving the joystick forward on most gamepads results in a negative signal, so
-         * we invert it before passing it to the function.
-         */
         updatePose();
         readCamera();
         updateAnchor();
-        aimLoop();
-        // While Circle's aim is turning, it owns the turn; the left stick still drives.
-        mecanumDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, aim.active() ? aimTurn : gamepad1.right_stick_x);
-
-        // Read the launcher's speed sensor (its encoder) once for this loop.
         launcherMeasuredVelocity = launcher.getVelocity();
 
+        // Left stick drives. Circle can take over the turn until the driver moves the right stick.
+        aimLoop();
+        mecanumDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x,
+                aim.active() ? aimTurn : gamepad1.right_stick_x);
+
+        readDrainerButtons();
+        launch();
+        double sentPosition = moveDrainer();
+        runIntakeAndAgitator();
+
+        trackShots();
+        updateLight();
+        sendPidf(runTimer.seconds());
+        readCurrent();
+        showDriverFeedback(sentPosition);
+        record();
+    }
+
+    // Cross toggles, Square raises, and D-pad up/down fine-tune the arm.
+    private void readDrainerButtons() {
         // D-pad: nudge the position one STEP, only on the moment it is first pressed
         boolean upIsPressed = gamepad1.dpad_up;
         if (upIsPressed && !upWasPressed) {
@@ -541,16 +473,18 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         armPosition = Math.max(0.0, Math.min(1.0, armPosition));
 
         drainerDown = tuning.drainerIsDown(armPosition, drainerDown);
+    }
 
-        launch();
-
+    private double moveDrainer() {
         // Send the servo to the chosen position. v63: while the launcher spins to shoot, it is at least
         // 20% down so it does not block the shot; it goes back by itself when the launcher stops.
-        double drainerSent = PollenTeleOpTuning.drainerPosition(armPosition, launcherTargetNow > 0,
-                tuning.drainerUpPosition(), tuning.drainerDownPosition());
+        double drainerSent = arm.position(armPosition, launcherTargetNow > 0);
         armServo.setPosition(drainerSent);
         watchDrainer(drainerSent);
+        return drainerSent;
+    }
 
+    private void runIntakeAndAgitator() {
         double triggerPower = gamepad1.right_trigger - gamepad1.left_trigger;
         // L1 (unjam): the triggers may only push balls OUT, never feed toward the launcher.
         if (gamepad1.left_bumper) triggerPower = Math.min(triggerPower, 0);
@@ -566,15 +500,9 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         intake.setPower(intakePower);
 //        leftIntakeServo.setPower(intakePower);
 //        rightIntakeServo.setPower(intakePower);
+    }
 
-        trackShots();
-        updateLight();
-        sendPidf(runTimer.seconds());
-        readCurrent();
-
-        /*
-         * Show motor powers on the Driver Station via telemetry.
-         */
+    private void showDriverFeedback(double drainerSent) {
         telemetry.addData("Motors", "left (%.2f), right (%.2f)", leftFrontPower, rightFrontPower);
         telemetry.addData("Triggers", "left (%.2f), right (%.2f)", gamepad1.left_trigger, gamepad1.right_trigger);
         telemetry.addData("Launcher target / measured", "%.0f / %.0f ticks/s%s",
@@ -585,7 +513,7 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                 : gamepad1.left_bumper ? "Raise drainer (Square) to unjam with L1"
                 : flywheelBrake.braking() ? "BRAKING the flywheel to a stop"
                 : !launching ? "off (hold R1; L1 = reverse to clear a jam)"
-                : feeding ? String.format("FEEDING (started at %.1f s: %s)", feedStartedAt, feedStartedBy)
+                : feeding ? String.format("FEEDING (started at %.1f s: %s)", manual.feedStartedAt, manual.feedStartedBy)
                 : "spinning up");
         telemetry.addData("Drainer", "%s (%.3f)", drainerDown ? "DOWN - intake ON" : launcherTargetNow > 0 ? "PARTLY DOWN to shoot" : "UP", drainerSent);
         telemetry.addData("Servo current", servoWatch.screen());
@@ -613,8 +541,6 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                     routeX, routeY, Math.toDegrees(routeH), PollenHiveAim.odometryAimDegrees(routeX, routeY, aim.targetLeftIn())) : "none");
         }
 
-        // Last, after every motor has its command: write this loop to the recording.
-        record();
     }
 
     /*
@@ -656,6 +582,8 @@ public class BioBuzzStarterbotOpMode extends OpMode {
                     + " drain_agitator=" + tuning.drainAgitator() + " drain_reverse=" + tuning.drainReverse()
                     + " drive=" + tuning.driveScale() + " settings=" + (tuning.isDefault() ? "DEFAULTS" : "CHANGED")
                     + " reverse=" + LAUNCHER_REVERSE_VELOCITY + " feedBoost=" + INTAKE_FEED_BOOST
+                    + " arm=[" + arm + "]"
+                    + " pods=[" + (odometry == null ? "none" : PollenOdometryHardware.appliedOffsets()) + "]"
                     + " facing=" + PollenFacing.logName() + " pinpoint=" + (odometry == null ? "none" : sample.odometry.replace(' ', '_'))
                     + " battery=" + batteryVolts + " storage=[" + storageLine + "]"
                     + " camera=" + (camera == null ? "none" : "open") + " aim_tolerance_deg=" + PollenHiveAim.TOLERANCE_DEG
@@ -988,62 +916,36 @@ public class BioBuzzStarterbotOpMode extends OpMode {
         recorder.event(runTimer.seconds(), System.currentTimeMillis(), "DRAINER", note, sample);
     }
 
-    void mecanumDrive(double forward, double strafe, double rotate) {
-        leftFrontPower = forward + strafe + rotate;
-        rightFrontPower = forward - strafe - rotate;
-        leftBackPower = forward - strafe + rotate;
-        rightBackPower = forward + strafe - rotate;
 
-        double max = Math.max(Math.abs(leftFrontPower), Math.abs(rightFrontPower));
-        max = Math.max(max, Math.abs(leftBackPower));
-        max = Math.max(max, Math.abs(rightBackPower));
+    private DcMotor driveMotor(int index) {
+        DcMotor motor = hardwareMap.get(DcMotor.class, PollenConfig.DRIVE_NAMES[index]);
+        motor.setDirection(PollenConfig.DRIVE_REVERSED[index] ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
+        motor.setZeroPowerBehavior(BRAKE);
+        return motor;
+    }
 
-        if (max > 1.0) {
-            leftFrontPower /= max;
-            rightFrontPower /= max;
-            leftBackPower /= max;
-            rightBackPower /= max;
-        }
-
-        // INIT drive-power setting: 100% leaves the normal stick response unchanged.
-        leftFrontPower *= tuning.driveScale();
-        rightFrontPower *= tuning.driveScale();
-        leftBackPower *= tuning.driveScale();
-        rightBackPower *= tuning.driveScale();
-
-        /*
-         * Send calculated power to wheels
-         */
+    private void mecanumDrive(double forward, double strafe, double rotate) {
+        double[] wheels = PollenFacing.mix(forward, strafe, rotate);
+        leftFrontPower = wheels[0] * tuning.driveScale();
+        rightFrontPower = wheels[1] * tuning.driveScale();
+        leftBackPower = wheels[2] * tuning.driveScale();
+        rightBackPower = wheels[3] * tuning.driveScale();
         leftFrontDrive.setPower(leftFrontPower);
         rightFrontDrive.setPower(rightFrontPower);
         leftBackDrive.setPower(leftBackPower);
         rightBackDrive.setPower(rightBackPower);
     }
 
-    void launch() {
-        /*
-         * Calling gamepad1.right_bumper returns a boolean which will be true if the bumper is
-         * held down, and false if it is not. Notably, this will continue to be true for every
-         * cycle of our code that the driver holds down that bumper.
-         * The first step of our launch() function is checking to see if the user is currently
-         * holding down the right gamepad. If they are, then we want to start spinning up the launcher.
-         * Otherwise, we start spinning the launcher down.
-         */
-        /*
-         * L1 clears a jam (Square before v39): the launcher runs backwards at 300 RPM while L1 is
-         * held. L1 wins over R1, and nothing feeds while reversing, so no ball is pushed into a wheel
-         * turning the wrong way. Let go of L1 and R1 works as normal (with a fresh spin-up).
-         */
-        /*
-         * Circle shot (v55): while it runs it owns the launcher and the feed. R1 or L1 takes the
-         * launcher back at once (the shot is cancelled and R1/L1 work exactly as before).
-         */
+
+    /** R1 shoots, L1 clears a jam. Either takes control back from Circle. */
+    private void launch() {
         double now = runTimer.seconds();
         if (circleShot.active() && (gamepad1.right_bumper || gamepad1.left_bumper))
             logAim(circleShot.cancel(now, gamepad1.right_bumper ? "driver_r1" : "driver_l1"));
         // While the agitator backs off (INIT row), Circle's shot waits: no feeding yet.
         if (circleShot.active() && !backOff.active(now)) logAim(circleShot.tick(now, launcherMeasuredVelocity));
         if (circleShot.active()) {
+            manual.reset();
             reversing = false;
             launching = false;
             launcherTargetNow = circleShot.launcherTarget();
@@ -1054,43 +956,14 @@ public class BioBuzzStarterbotOpMode extends OpMode {
             return;
         }
 
-        // Raise the drainer before reversing: the intake must pull inward while draining.
-        reversing = gamepad1.left_bumper && !drainerDown;
-        if (reversing) {
-            launching = false;
-            launcherTargetNow = -LAUNCHER_REVERSE_VELOCITY;
-        } else if (gamepad1.right_bumper && !gamepad1.left_bumper) {
-            if (!launching) { // R1 just pressed: start the spin-up clock (and the back-off, if on)
-                launchTimer.reset();
-                backOff.start(now);
-            }
-            launching = true;
-            launcherTargetNow = tuning.launcherVelocity();
-        } else {
-            launching = false;
-            launcherTargetNow = 0;
-        }
-        if (!launching) backOff.cancel();
-        // v68: 1.5 s after the last shot, brake the flywheel instead of letting it coast for 14 s.
+        manual.update(now, gamepad1.right_bumper, gamepad1.left_bumper, drainerDown,
+                launcherMeasuredVelocity, tuning, backOff);
+        reversing = manual.reversing;
+        launching = manual.launching;
+        feeding = manual.feeding;
+        launcherTargetNow = manual.target;
         PollenHiveHardware.driveLauncher(launcher, launcherTargetNow,
                 flywheelBrake.power(now, launcherTargetNow, launcherMeasuredVelocity));
         logEvent("LAUNCHER", flywheelBrake.note());
-
-        /*
-         * When do we start feeding balls into the launcher? Whichever happens FIRST:
-         *   1. the encoder says the launcher is up to speed (96%: about 1133 ticks/s for an 1180 target), or
-         *   2. R1 has been held for the spin-up time (3 s), in case the encoder reading is wrong.
-         * Once feeding starts, keep feeding until R1 is released. Each ball slows the wheel a
-         * little, and we don't want that dip to switch the agitator off in the middle of a volley.
-         */
-        boolean upToSpeed = tuning.launcherIsUpToSpeed(launcherMeasuredVelocity);
-        boolean spinUpTimeIsOver = tuning.spinUpTimeIsOver(launchTimer.seconds());
-        if (!launching) {
-            feeding = false;
-        } else if (!feeding && !backOff.active(now) && (upToSpeed || spinUpTimeIsOver)) {
-            feeding = true;
-            feedStartedAt = launchTimer.seconds();
-            feedStartedBy = upToSpeed ? "up to speed" : "spin-up timer";
-        }
     }
 }

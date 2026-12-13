@@ -1,5 +1,9 @@
 # Pollen documentation
 
+**Student rebuild** — [Strategy and team instructions](../README.md) · [Read the code](POLLEN_START_HERE.md) · [Calibrate and download](REBUILD_CALIBRATION.md) · [Current handoff](research/pollen-student-cleanup.md)
+
+Earlier competition guides below include retired OpModes. Use the branch code map for the current menu.
+
 **Meet 3 • pollen-hive-v75** — [Event index](drive-team/event-index.md) · [Print and mode list](drive-team/README.md) · [Beta pickups](drive-team/11-beta-pickups.md) · [Beta roles](drive-team/12-beta-roles.md).
 
 Use these documents with the code installed on the robot. New to the code?

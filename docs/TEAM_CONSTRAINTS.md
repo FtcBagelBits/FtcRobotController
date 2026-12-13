@@ -42,10 +42,9 @@ Check the current manual and team updates at [ftc.game](https://ftc.game) before
   changes go last.
 - Any setting changed from its default must be obvious on the screen. Saved changes can later be
   promoted to code defaults (`tools/hive-promote-defaults.py`).
-- Match autos always run LIVE. The hive menu's Execution row is never saved and every INIT resets
-  it to LIVE, so a forgotten DRY test cannot make a match auto sit still.
+- Match autos always run LIVE. The execution choice is hidden. Old saved execution values are ignored.
 - **A match auto never just sits or quits** (2026-12-11, after three v60 autos stopped without parking). Recover, or park; stand still only without a position.
-- **Every hive match INIT asks for a fresh alliance choice.** Out of the Way requires a selection. If a collection auto starts without one, the camera chooses the cell and TeleOp Circle keeps the last saved alliance. D-pad left RED, right BLUE. Read back the tag range. Camera autodetection with a manual override is a design goal. TeleOp Circle reads the last saved alliance and can use any cell if none is saved.
+- **Every hive match INIT asks for a fresh alliance choice.** If a collection auto starts without one, the camera chooses the cell and TeleOp Circle keeps the last saved alliance. D-pad left RED, right BLUE. Read back the tag range. Camera autodetection with a manual override is a design goal. TeleOp Circle reads the last saved alliance and can use any cell if none is saved.
 
 ## Aiming
 
@@ -55,8 +54,8 @@ Check the current manual and team updates at [ftc.game](https://ftc.game) before
 
 ## Current goals
 
-**Events:** compete at the December 12, 2026 tournament, mainly for match experience. The
-target event is the Notre Dame tournament in February.
+**After December 12** the team is rebuilding the mechanisms. Start with the [team strategy](../README.md)
+and [calibration loop](REBUILD_CALIBRATION.md). The earlier goals below give context for the rebuild.
 
 **Meet 3 goals** (team meeting notes, 2026-11-30):
 

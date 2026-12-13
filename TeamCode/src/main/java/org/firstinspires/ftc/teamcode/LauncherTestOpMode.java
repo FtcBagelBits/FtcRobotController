@@ -38,7 +38,10 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 import org.firstinspires.ftc.teamcode.pollen.PollenAgitatorBackOff;
 import org.firstinspires.ftc.teamcode.pollen.PollenConfig;
+import org.firstinspires.ftc.teamcode.pollen.PollenManualLauncher;
 import org.firstinspires.ftc.teamcode.pollen.PollenDrainerHold;
+import org.firstinspires.ftc.teamcode.pollen.PollenDrainer;
+
 import org.firstinspires.ftc.teamcode.pollen.PollenFlywheelBrake;
 import org.firstinspires.ftc.teamcode.pollen.PollenHiveHardware;
 import org.firstinspires.ftc.teamcode.pollen.PollenLauncherPidf;
@@ -49,7 +52,7 @@ import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpTuning;
  * LauncherTest runs PollenBot's launcher, intake and agitator on their own, with the wheels off,
  * so the robot can sit on a table or a stand while you test a shot.
  *
- * It launches EXACTLY like PollenBot TeleOp (BioBuzzStarterbotOpMode) and like the autonomous
+ * It launches EXACTLY like PollenBot TeleOp (PollenBot) and like the autonomous
  * shot:
  *   - the same launcher speed, spin-up time and agitator power, from pollen/PollenConfig.java,
  *     with the same INIT menu as the TeleOp to change them;
@@ -58,7 +61,7 @@ import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpTuning;
  *   - the same buttons: hold R1 to launch, hold L1 to run the launcher backwards and clear a
  *     jam, right trigger = intake in, left trigger = intake out.
  *
- * If you change launch() here or in the TeleOp, change the other one the same way.
+ * PollenManualLauncher makes the manual feed decisions in both modes.
  *
  * PIDF TUNING: the INIT menu also has the agitator back-off, launcher P and F, and "F follows
  * battery" (the same rows as the TeleOp). After every volley the screen shows how long the
@@ -74,6 +77,7 @@ public class LauncherTestOpMode extends OpMode {
     private DcMotorEx launcher = null;
     private DcMotor intake = null;
     private DcMotor agitator = null;
+    private PollenDrainer arm;
     private Servo drainer = null;
     private final PollenFlywheelBrake flywheelBrake = new PollenFlywheelBrake(); // v68, as in the TeleOp
 
@@ -91,11 +95,10 @@ public class LauncherTestOpMode extends OpMode {
     // The launcher's MEASURED speed in ticks per second, read ONCE in each loop.
     double launcherMeasuredVelocity;
     private boolean reversing = false;
-    private final ElapsedTime launchTimer = new ElapsedTime();
+    private final PollenManualLauncher manual = new PollenManualLauncher();
     private boolean launching = false;
     private boolean feeding = false;   // latched on until R1 is released
-    private String feedStartedBy = "";
-    private double feedStartedAt = 0;
+
 
     /*
      * The same INIT menu as the TeleOp. LauncherTest keeps its own remembered settings, so a
@@ -125,6 +128,7 @@ public class LauncherTestOpMode extends OpMode {
         agitator = hardwareMap.get(DcMotor.class, "agitator");
         intake = hardwareMap.get(DcMotor.class, "intake");
         launcher = hardwareMap.get(DcMotorEx.class, "pollenLauncher");
+        arm = PollenDrainerHold.load();
         drainer = hardwareMap.tryGet(Servo.class, PollenDrainerHold.SERVO_NAME);
 
         agitator.setDirection(DcMotor.Direction.REVERSE);
@@ -167,6 +171,7 @@ public class LauncherTestOpMode extends OpMode {
         tuning.update(gamepad1.dpad_up, gamepad1.dpad_down, gamepad1.dpad_left, gamepad1.dpad_right,
                 gamepad1.triangle);
         remembered = tuning.snapshot();
+        telemetry.addData("Drainer", arm);
         telemetry.addData("Build", PollenConfig.BUILD);
         telemetry.addData("Mode", "Calibration Launcher: launcher, intake and agitator only. The wheels stay off.");
         telemetry.addData(marker(PollenTeleOpTuning.Row.LAUNCHER) + "Launcher ticks/s", "%.0f (default %d)",
@@ -284,7 +289,7 @@ public class LauncherTestOpMode extends OpMode {
         telemetry.addData("Up to speed at", "%.0f ticks/s", tuning.launcherReadyVelocity());
         telemetry.addData("Feed", reversing ? "REVERSING launcher (L1) - no feed"
                 : !launching ? "off (hold R1; L1 = reverse to clear a jam)"
-                : feeding ? String.format("FEEDING (started at %.1f s: %s)", feedStartedAt, feedStartedBy)
+                : feeding ? String.format("FEEDING (started at %.1f s: %s)", manual.feedStartedAt, manual.feedStartedBy)
                 : "spinning up");
         telemetry.addData("Intake / agitator command", "%.2f / %.2f%s",
                 intakePower, agitatorPower, backOff.active(runTimer.seconds()) ? " (backing off)" : "");
@@ -301,55 +306,20 @@ public class LauncherTestOpMode extends OpMode {
     public void stop() {
     }
 
-    /*
-     * The same as launch() in the TeleOp (BioBuzzStarterbotOpMode). Keep the two the same.
-     */
-    void launch() {
-        /*
-         * L1 clears a jam: the launcher runs backwards at 300 RPM while L1 is held. L1 wins over
-         * R1, and nothing feeds while reversing. Let go of L1 and R1 works as normal (with a
-         * fresh spin-up).
-         */
-        reversing = gamepad1.left_bumper;
-        if (reversing) {
-            launching = false;
-            launcherTargetNow = -LAUNCHER_REVERSE_VELOCITY;
-        } else if (gamepad1.right_bumper) {
-            if (!launching) { // R1 just pressed: start the spin-up clock (and the back-off, if on)
-                launchTimer.reset();
-                backOff.start(runTimer.seconds());
-            }
-            launching = true;
-            launcherTargetNow = tuning.launcherVelocity();
-        } else {
-            launching = false;
-            launcherTargetNow = 0;
-        }
-        if (!launching) backOff.cancel();
+
+    private void launch() {
+        double now = runTimer.seconds();
+        manual.update(now, gamepad1.right_bumper, gamepad1.left_bumper, false,
+                launcherMeasuredVelocity, tuning, backOff);
+        reversing = manual.reversing;
+        launching = manual.launching;
+        feeding = manual.feeding;
+        launcherTargetNow = manual.target;
         PollenHiveHardware.driveLauncher(launcher, launcherTargetNow,
-                flywheelBrake.power(runTimer.seconds(), launcherTargetNow, launcherMeasuredVelocity));
+                flywheelBrake.power(now, launcherTargetNow, launcherMeasuredVelocity));
         String braked = flywheelBrake.note();
         if (braked != null) RobotLog.ii("PollenLauncher", "%s", braked);
-        if (drainer != null) drainer.setPosition(PollenTeleOpTuning.autoDrainer(launcherTargetNow > 0)); // v63
-
-        /*
-         * When do we start feeding balls into the launcher? Whichever happens FIRST:
-         *   1. the encoder says the launcher is up to speed (96% of the target), or
-         *   2. R1 has been held for the spin-up time (3 s), in case the encoder reading is wrong.
-         * Once feeding starts, keep feeding until R1 is released. Each ball slows the wheel a
-         * little, and we don't want that dip to switch the agitator off in the middle of a volley.
-         */
-        boolean upToSpeed = tuning.launcherIsUpToSpeed(launcherMeasuredVelocity);
-        boolean spinUpTimeIsOver = tuning.spinUpTimeIsOver(launchTimer.seconds());
-        if (!launching) {
-            feeding = false;
-        } else if (!feeding && !backOff.active(runTimer.seconds()) && (upToSpeed || spinUpTimeIsOver)) {
-            feeding = true;
-            feedStartedAt = launchTimer.seconds();
-            feedStartedBy = upToSpeed ? "up to speed" : "spin-up timer";
-        }
-        if (feeding) {
-            intakePower += INTAKE_FEED_BOOST;
-        }
+        if (drainer != null) drainer.setPosition(arm.position(arm.up(), launcherTargetNow > 0));
+        if (feeding) intakePower += INTAKE_FEED_BOOST;
     }
 }

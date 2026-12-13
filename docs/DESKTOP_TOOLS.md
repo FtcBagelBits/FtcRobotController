@@ -1,5 +1,8 @@
 # Desktop tools for PollenBot
 
+[Rebuild calibration](REBUILD_CALIBRATION.md) explains short runs and the
+calibration-summary.md produced with each stopped download.
+
 Use these scripts from a **local checkout on the laptop connected to the robot**.
 They work with Claude Code's local desktop sessions, Codex local sessions, or a terminal.
 The command is `adb devices -l` (plural `devices`; `adb`, not `adp`). You no longer
@@ -48,7 +51,7 @@ can also call `bash /absolute/path/to/FtcRobotController/tools/ftc.sh ...` from 
 | Inspect setup | `bash tools/ftc.sh doctor` | Checkout/branch/status, Java, SDK discovery, ADB path/version, device list; nonzero for missing prerequisites |
 | Reconnect | `bash tools/ftc.sh connect` | Check the target, attempt connection, restart ADB once if necessary, retry and verify |
 | Computer tests | `bash tools/ftc.sh test` | Existing Java/Python suite plus desktop-tool regression tests, and SDK-touching helpers against the stand-ins in `TeamCode/src/test/standins`; no robot |
-| Hive auto plan | `bash tools/ftc.sh routes [MODE] [TIP_S]` | For each hive auto (or one MODE: `primary-angled`, `secondary-angled`, `primary`, `secondary`, `primary-fast`, `primary-garden-angled`, `primary-side-flower`): the collection trip out and back with where the turnarounds land, the time budgets, and a simulated run with our cell UP from TIP_S seconds. Uses default INIT rows and a simulated 10 Hz camera. Reports commanded second feed time, which can be shorter than requested |
+| Hive auto plan | `bash tools/ftc.sh routes [MODE] [TIP_S]` | For each hive auto (or one MODE: `primary-side-flower`, `secondary-angled`): the collection trip out and back with where the turnarounds land, the time budgets, and a simulated run with our cell UP from TIP_S seconds. Uses default INIT rows and a simulated 10 Hz camera. Reports commanded second feed time, which can be shorter than requested |
 | Compare first tip times | `bash tools/ftc.sh routes secondary-angled sweep` | Substitute any mode above. Append working and idle park arrival times, e.g. `28 26`, to override both in the model only. One tip flips Primary DOWN and Secondary UP. Shows simulated feed commands, pickup motion, return feed duration and park completion. See [match strategy](POLLEN_MATCH_STRATEGY.md). |
 | Android unit tests and build | `bash tools/ftc.sh gradle :TeamCode:testDebugUnitTest :TeamCode:assembleDebug` | Gradle uses an explicit full JDK; no robot |
 | Build | `bash tools/ftc.sh build` | Fresh debug APK; no install |

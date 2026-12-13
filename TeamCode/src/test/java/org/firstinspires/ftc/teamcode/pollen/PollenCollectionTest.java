@@ -92,44 +92,12 @@ public final class PollenCollectionTest {
     }
 
     public static void main(String[] args) {
-        PollenHiveSettings.Values g = PollenCollectionSequence.settings(GARDEN);
+        PollenHiveSettings.Values g = PollenCollectionSequence.settings(FLOWER);
         Properties oldProfile = new Properties();
         oldProfile.setProperty("sideLimit", "2.54");
         oldProfile.setProperty("intake", "0.5");
         check(g.load(oldProfile).contains("sideLimit") && g.get("intake") == .5,
                 "Old intake power remains readable for profile compatibility");
-        Trial garden = new Trial(GARDEN,g,.7,38,false,-24);
-        check(garden.fault == null && garden.limited.equals(java.util.Arrays.asList(
-                "Find right wall", "Inward pass 1", "Inward pass 2")), "Garden wall order and repeats");
-        near(garden.forward,38,"Finish past the old search limit against garden wall");
-        near(garden.left,-24,"Finish past the old side search limit against right wall");
-        check(garden.backoffPositions.size() == 1, "One backoff gives two total passes");
-        for (double p : garden.backoffPositions) near(p,38-7.62,"Three-inch backoff");
-
-        PollenCollectionSequence againstWall = new PollenCollectionSequence(GARDEN,g,0,0,0);
-        againstWall.tick(0,0,0,0,true);
-        boolean startedInward = false;
-        for (int i = 1; i <= 50; i++) {
-            PollenCollectionSequence.Output o = againstWall.tick(i*.02,0,0,Math.toRadians(2.41),true);
-            check(o.fault == null, "Wall-induced heading shift must not fault: " + o.fault);
-            startedInward |= o.phase.equals("Inward pass 1");
-        }
-        check(startedInward, "Wall stall at 2.41 degrees advances to the garden");
-
-        edit(g,"repeats",1);
-        edit(g,"backoffIn",5);
-        Trial oneRepeat = new Trial(GARDEN,g,.7,18,false,-4);
-        check(oneRepeat.fault == null && oneRepeat.backoffPositions.size() == 1, "One repeat");
-        near(oneRepeat.left,-4,"Right side wall");
-        near(oneRepeat.backoffPositions.get(0),18-12.7,"Adjusted five-inch backoff");
-
-        edit(g,"repeats",0);
-        Trial one = new Trial(GARDEN,g,0,18,false,-4);
-        check(one.fault == null && one.limited.size() == 2 && one.backoffPositions.isEmpty(), "Zero repeats");
-        Trial distant = new Trial(GARDEN,g,.7,250,false,-4);
-        check(distant.fault == null && distant.seconds > 12 && distant.limited.size() == 2,
-                "Keep advancing after the old time limit until a wall blocks motion");
-        near(distant.forward,250,"Distant wall contact");
 
         PollenHiveSettings.Values f = PollenCollectionSequence.settings(FLOWER);
         Trial flower = new Trial(FLOWER,f,-1.4);
@@ -176,7 +144,7 @@ public final class PollenCollectionTest {
         check(seq.tick(0,0,0,0,true).drainerDown,"Lower on START");
         off(seq.stop());
         off(seq.tick(.02,0,0,0,true));
-        seq = new PollenCollectionSequence(GARDEN,g,0,0,0);
+        seq = new PollenCollectionSequence(FLOWER,g,0,0,0);
         seq.tick(0,0,0,0,true);
         PollenCollectionSequence.Output stalled = seq.tick(.4,0,0,0,true);
         check(stalled.fault != null,"Loop stall");
@@ -190,7 +158,7 @@ public final class PollenCollectionTest {
         edit(f,"stroke",f.get("back"));
         expectInvalid(FLOWER,f);
         edit(g,"repeats",1.5);
-        expectInvalid(GARDEN,g);
-        System.out.println("Collection practice: garden, flower, rotated entry, stop/fault and profile checks passed");
+        expectInvalid(FLOWER,g);
+        System.out.println("Collection practice: flower, rotated entry, stop/fault and profile checks passed");
     }
 }

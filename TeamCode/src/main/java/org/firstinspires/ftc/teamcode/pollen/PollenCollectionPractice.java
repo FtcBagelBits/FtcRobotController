@@ -13,13 +13,13 @@ import java.io.IOException;
 /** Driver Hub adapter. Match autos can use PollenCollectionSequence without this menu or hardware setup. */
 public abstract class PollenCollectionPractice extends OpMode {
     protected abstract PollenCollectionSequence.Kind kind();
-    private boolean flower() { return kind() == PollenCollectionSequence.Kind.FLOWER; }
-    private String profile() { return flower() ? "flower-practice" : "garden-practice"; }
+    private String profile() { return "flower-practice"; }
 
     private final ElapsedTime clock = new ElapsedTime();
     private final DcMotor[] drive = new DcMotor[4];
     private DcMotor intake;
     private Servo drainer;
+    private PollenDrainer arm;
     private PinpointLocalizer localizer;
     private GoBildaPinpointDriver pinpoint;
     private PollenHiveSettings.Values settings;
@@ -39,12 +39,12 @@ public abstract class PollenCollectionPractice extends OpMode {
         sequence = null;
         trace = null;
         recording = "";
+        arm = PollenDrainerHold.load();
         settings = PollenCollectionSequence.settings(kind());
         message = PollenHiveStore.load(profile(), settings);
         try {
-            drainer = flower() ? hardwareMap.get(Servo.class, PollenDrainerHold.SERVO_NAME)
-                    : hardwareMap.tryGet(Servo.class, PollenDrainerHold.SERVO_NAME);
-            if (drainer != null) drainer.setPosition(PollenTeleOpTuning.DEFAULT_DRAINER_UP);
+            drainer = hardwareMap.get(Servo.class, PollenDrainerHold.SERVO_NAME);
+            if (drainer != null) drainer.setPosition(arm.up());
             for (int i = 0; i < drive.length; i++) {
                 drive[i] = hardwareMap.get(DcMotor.class, PollenConfig.DRIVE_NAMES[i]);
                 configure(drive[i], PollenConfig.DRIVE_REVERSED[i]);
@@ -84,11 +84,8 @@ public abstract class PollenCollectionPractice extends OpMode {
         try { if (localizer != null) localizer.update(); }
         catch (RuntimeException ex) { block(ex.toString()); }
         telemetry.addData("Build / practice", "%s / %s", PollenConfig.BUILD, kind());
-        if (flower()) {
-            telemetry.addData("Placement", "Drainer centered on flower, %.2f cm back from seated mark", settings.get("gap"));
-        } else {
-            telemetry.addLine("Intake faces garden wall. Side wall on robot right.");
-        }
+        telemetry.addData("Arm", arm);
+        telemetry.addData("Placement", "Drainer centered on flower, %.2f cm back from seated mark", settings.get("gap"));
         telemetry.addData("Pinpoint", PollenOdometryHardware.status(pinpoint));
         telemetry.addData("Settings", fault == null ? validation : fault);
         for (int i = Math.max(0,row - 2); i <= Math.min(n - 1,row + 2); i++)
@@ -108,7 +105,7 @@ public abstract class PollenCollectionPractice extends OpMode {
             sequence = new PollenCollectionSequence(kind(), settings, entry[0], entry[1], entry[2]);
             try {
                 trace = PollenRunLog.open(PollenHiveStore.folder(), PollenRunLog.Kind.AUTO, System.currentTimeMillis());
-                trace.row(0, true, "START", PollenConfig.BUILD, profile(), settings.overrides());
+                trace.row(0, true, "START", PollenConfig.BUILD, profile(), settings.overrides(), arm);
                 trace.row(0, false, "seconds", "phase", "route_x_in", "route_y_in", "heading_deg", "intake", "drainer_down", "event");
                 recording = trace.fileName;
             } catch (IOException | RuntimeException ex) { recording = "Recording unavailable: " + ex.getMessage(); }
@@ -144,7 +141,7 @@ public abstract class PollenCollectionPractice extends OpMode {
         forwardCm = (cos * delta[0] + sin * delta[1]) * 2.54;
         leftCm = (-sin * delta[0] + cos * delta[1]) * 2.54;
         intake.setPower(o.intake);
-        if (drainer != null) drainer.setPosition(o.drainerDown ? settings.get("down") : PollenTeleOpTuning.DEFAULT_DRAINER_UP);
+        if (drainer != null) drainer.setPosition(o.drainerDown ? arm.down() : arm.up());
         double[] powers = PollenFacing.wheelPowers(o.forward, o.strafe, o.turn);
         for (int i = 0; i < drive.length; i++) drive[i].setPower(powers[i]);
         if (trace != null && (!o.phase.equals(lastPhase) || now - lastSample >= .1 || o.contactLimit != null)) {
@@ -164,7 +161,7 @@ public abstract class PollenCollectionPractice extends OpMode {
 
     private void zero() {
         for (DcMotor m : drive) if (m != null) try { m.setPower(0); } catch (RuntimeException ignored) { }
-        if (drainer != null) try { drainer.setPosition(PollenTeleOpTuning.DEFAULT_DRAINER_UP); } catch (RuntimeException ignored) { }
+        if (drainer != null) try { drainer.setPosition(arm.up()); } catch (RuntimeException ignored) { }
         if (intake != null) try { intake.setPower(0); } catch (RuntimeException ignored) { }
     }
 

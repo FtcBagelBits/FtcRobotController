@@ -6,7 +6,7 @@ package org.firstinspires.ftc.teamcode.pollen;
  * (PollenLauncherPidf), and optional drainer settings. Pure Java, no hardware calls. Defaults come
  * from the TeleOp's own constants and PollenConfig. */
 public final class PollenTeleOpTuning {
-    public enum Row { LAUNCHER, SPINUP, AGITATOR, DRIVE, DRAINER_UP, DRAINER_DOWN, DRAINER_STEP, AIM_LEFT, INTAKE_AGITATOR,
+    public enum Row { LAUNCHER, SPINUP, AGITATOR, DRIVE, DRAINER_UP, DRAINER_DOWN, DRAINER_STEP, DRAINER_CLEAR, AIM_LEFT, INTAKE_AGITATOR,
         CIRCLE_FEED, CIRCLE_BASE, CIRCLE_SLOPE, CIRCLE_DISTANCE, LIGHT_NEAR, LIGHT_FAR,
         BACKOFF, LAUNCHER_P, LAUNCHER_F, F_COMP, DRAIN_AGITATOR, DRAIN_REVERSE }
     /** PollenBot menu order (match 2): the rows a driver checks or might change first, then the rows
@@ -19,7 +19,7 @@ public final class PollenTeleOpTuning {
     /** Calibration Launcher: everything that changes a volley, so P, F and back-off can be A/B tested. */
     private static final Row[] LAUNCHER_MENU = { Row.LAUNCHER, Row.SPINUP, Row.AGITATOR, Row.BACKOFF,
             Row.LAUNCHER_P, Row.LAUNCHER_F, Row.F_COMP, Row.DRIVE };
-    private static final Row[] DRAINER_MENU = { Row.DRAINER_UP, Row.DRAINER_DOWN, Row.DRAINER_STEP };
+    private static final Row[] DRAINER_MENU = { Row.DRAINER_UP, Row.DRAINER_DOWN, Row.DRAINER_CLEAR, Row.DRAINER_STEP };
     public static final double MIN_LAUNCHER = 500, MAX_LAUNCHER = 2500, LAUNCHER_STEP = 20;
     public static final double MIN_SPINUP = 0, MAX_SPINUP = 6, SPINUP_STEP = .5;
     public static final double MIN_AGITATOR = .10, MAX_AGITATOR = 1.0, AGITATOR_STEP = .05;
@@ -35,7 +35,7 @@ public final class PollenTeleOpTuning {
     /** Launcher gains (PollenLauncherPidf). Steps are small enough to A/B in Calibration Launcher. */
     public static final double MAX_P = 200, P_STEP = 5, MAX_F = 40, F_STEP = .5;
 
-    public static final double DEFAULT_DRAINER_UP = .45, DEFAULT_DRAINER_DOWN = .02, DEFAULT_DRAINER_STEP = .01;
+    public static final double DEFAULT_DRAINER_UP = PollenDrainer.UP, DEFAULT_DRAINER_DOWN = PollenDrainer.DOWN, DEFAULT_DRAINER_STEP = .01;
     public static final double DRAINER_POSITION_INCREMENT = .01, DRAINER_STEP_INCREMENT = .002;
     public static final double MIN_DRAINER_STEP = .002, MAX_DRAINER_STEP = 1;
 
@@ -71,6 +71,7 @@ public final class PollenTeleOpTuning {
     }
 
     private final double defaultLauncher, defaultSpinup, defaultAgitator;
+    private double clearance = PollenDrainer.CLEAR_PERCENT;
     private double launcher, spinup, agitator, drive;
     private double drainerUp, drainerDown, drainerStep, aimLeft;
     private double circleFeed, circleBase, circleSlope, circleDistance;
@@ -141,6 +142,7 @@ public final class PollenTeleOpTuning {
         boolean[] keys = {up, down, left, right, reset};
         if (reset) {
             if (!previous[4]) { launcher = defaultLauncher; spinup = defaultSpinup; agitator = defaultAgitator; drive = MAX_DRIVE;
+                clearance = PollenDrainer.CLEAR_PERCENT;
                 drainerUp = DEFAULT_DRAINER_UP; drainerDown = DEFAULT_DRAINER_DOWN; drainerStep = DEFAULT_DRAINER_STEP;
                 aimLeft = PollenConfig.AIM_TARGET_LEFT_IN;
                 circleFeed = PollenConfig.CIRCLE_FEED_SECONDS; circleBase = PollenConfig.CIRCLE_BASE_TPS;
@@ -177,6 +179,7 @@ public final class PollenTeleOpTuning {
             if (sign != 0 && selected == Row.F_COMP) fComp = sign > 0;
             if (sign != 0 && selected == Row.DRAIN_AGITATOR) drainAgitator = sign > 0;
             if (sign != 0 && selected == Row.DRAIN_REVERSE) drainReverse = sign > 0;
+            if (sign != 0 && selected == Row.DRAINER_CLEAR) clearance = step(clearance, sign, 0, 100);
             if (sign != 0 && selected == Row.DRAINER_STEP) drainerStep = step(drainerStep, sign * DRAINER_STEP_INCREMENT, MIN_DRAINER_STEP, MAX_DRAINER_STEP);
         }
         System.arraycopy(keys, 0, previous, 0, keys.length);
@@ -205,19 +208,22 @@ public final class PollenTeleOpTuning {
     }
 
     public double drainerStep() { return drainerStep; }
-    /** v63: fully up, the drainer blocks the shot. Whenever the launcher spins forward, lower it this
-     * share of the way from up to down. */
-    public static final double DRAINER_SHOOT_FRACTION = .20;
-    /** Where the servo goes: at least the shooting distance down while shooting, else where it was asked to be. */
-    public static double drainerPosition(double wanted, boolean shooting, double up, double down) {
-        if (!shooting) return wanted;
-        double shoot = up + DRAINER_SHOOT_FRACTION * (down - up);
-        return down < up ? Math.min(wanted, shoot) : Math.max(wanted, shoot);
+    public void useArm(PollenDrainer arm) {
+        if (locked) return;
+        drainerUp = arm.up();
+        drainerDown = arm.down();
+        clearance = arm.percent();
     }
-    /** The autos' version, with the default up and down positions. */
-    public static double autoDrainer(boolean shooting) {
-        return drainerPosition(DEFAULT_DRAINER_UP, shooting, DEFAULT_DRAINER_UP, DEFAULT_DRAINER_DOWN);
+
+    /** Freeze the arm settings once at START. */
+    public PollenDrainer arm() {
+        PollenDrainer arm = new PollenDrainer();
+        arm.values.set("up", drainerUp);
+        arm.values.set("down", drainerDown);
+        arm.values.set("clearPct", clearance);
+        return arm;
     }
+
     /** Circle aims this many inches left of our hive cell's middle (negative = right). */
     public double aimTargetLeftIn() { return aimLeft; }
     public double launcherVelocity() { return launcher; }
@@ -292,7 +298,7 @@ public final class PollenTeleOpTuning {
         return launcher == defaultLauncher && spinup == defaultSpinup && agitator == defaultAgitator && drive == MAX_DRIVE
                 && backOff == 0 && p == PollenLauncherPidf.P && f == PollenLauncherPidf.F && !fComp
                 && (!drainerEnabled || (lightNear == PollenShotLight.DEFAULT_NEAR_IN && lightFar == PollenShotLight.DEFAULT_FAR_IN))
-                && (!drainerEnabled || (drainerUp == DEFAULT_DRAINER_UP && drainerDown == DEFAULT_DRAINER_DOWN
+                && (!drainerEnabled || (clearance == PollenDrainer.CLEAR_PERCENT && drainerUp == DEFAULT_DRAINER_UP && drainerDown == DEFAULT_DRAINER_DOWN
                 && drainerStep == DEFAULT_DRAINER_STEP && intakeAgitator == PollenConfig.AGITATOR_INTAKE_POWER
                 && drainAgitator == DEFAULT_DRAIN_AGITATOR && drainReverse == DEFAULT_DRAIN_REVERSE && aimLeft == PollenConfig.AIM_TARGET_LEFT_IN
                 && circleFeed == PollenConfig.CIRCLE_FEED_SECONDS && circleBase == PollenConfig.CIRCLE_BASE_TPS

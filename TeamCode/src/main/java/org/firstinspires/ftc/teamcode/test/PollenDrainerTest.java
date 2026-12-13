@@ -6,6 +6,10 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.pollen.PollenConfig;
+import org.firstinspires.ftc.teamcode.pollen.PollenDrainer;
+import org.firstinspires.ftc.teamcode.pollen.PollenHiveStore;
+import org.firstinspires.ftc.teamcode.pollen.PollenDrainerHold;
+import org.firstinspires.ftc.teamcode.pollen.PollenCalibrationLog;
 import org.firstinspires.ftc.teamcode.pollen.PollenServoCurrent;
 import org.firstinspires.ftc.teamcode.pollen.PollenServoWatch;
 import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpTuning;
@@ -35,8 +39,10 @@ import org.firstinspires.ftc.teamcode.pollen.PollenTeleOpTuning;
 public class PollenDrainerTest extends OpMode {
 
     // ---- Things you will probably want to tune ----
-    private static final String SERVO_NAME    = "pollenDrainer";
-    private static PollenTeleOpTuning.Snapshot remembered;
+    private final PollenCalibrationLog log = new PollenCalibrationLog();
+    private PollenDrainer arm;
+    private String profile;
+    private boolean square;
     private PollenTeleOpTuning tuning;
 
     private Servo armServo;
@@ -59,13 +65,16 @@ public class PollenDrainerTest extends OpMode {
     @Override
     public void init() {
         // Connect to the servo using its configuration name
-        armServo = hardwareMap.get(Servo.class, SERVO_NAME);
+        armServo = hardwareMap.get(Servo.class, PollenDrainerHold.SERVO_NAME);
         servoCurrent = new PollenServoCurrent(hardwareMap);
 
         // If "up" goes the wrong way on your robot, uncomment this line:
         // armServo.setDirection(Servo.Direction.REVERSE);
 
-        tuning = PollenTeleOpTuning.drainerOnly(remembered);
+        tuning = PollenTeleOpTuning.drainerOnly(null);
+        arm = PollenDrainerHold.load();
+        tuning.useArm(arm);
+        profile = "Shared: " + arm;
         telemetry.addData("Status", "Ready - adjust drainer settings before PLAY");
     }
 
@@ -73,10 +82,21 @@ public class PollenDrainerTest extends OpMode {
     public void init_loop() {
         tuning.update(gamepad1.dpad_up, gamepad1.dpad_down, gamepad1.dpad_left, gamepad1.dpad_right,
                 gamepad1.triangle);
-        remembered = tuning.snapshot();
+        arm = tuning.arm();
+        if (gamepad1.square && !square) {
+            if (arm.up() == arm.down()) profile = "NOT SAVED. Up and down must differ.";
+            else try {
+                PollenHiveStore.save(PollenDrainer.PROFILE, arm.values);
+                profile = "Saved for all Pollen modes: " + arm;
+            } catch (Exception ex) { profile = "NOT SAVED: " + ex.getMessage(); }
+        }
+        square = gamepad1.square;
+        telemetry.addData("Profile", profile);
+        telemetry.addLine("START trials these values. Square in INIT saves up, down and clearance for ALL modes.");
         telemetry.addData("Build", PollenConfig.BUILD);
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_UP) + "Drainer up position", "%.2f (+/- 0.01)", tuning.drainerUpPosition());
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_DOWN) + "Drainer down position", "%.2f (+/- 0.01)", tuning.drainerDownPosition());
+        telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_CLEAR) + "Shot clearance", "%.0f%% = %.3f", arm.percent(), arm.clear());
         telemetry.addData(marker(PollenTeleOpTuning.Row.DRAINER_STEP) + "Drainer step", "%.3f (+/- 0.002)", tuning.drainerStep());
         telemetry.addData("Controls", "D-pad UP/DOWN selects; LEFT/RIGHT edits; Triangle = defaults");
         telemetry.addData("Settings", tuning.isDefault() ? "DEFAULTS" : "CHANGED - check before START");
@@ -90,6 +110,7 @@ public class PollenDrainerTest extends OpMode {
     //    (Servos don't move during INIT unless we tell them to.)
     @Override
     public void start() {
+        log.start("drainer", "build", "t_s", "position", "up", "down", "step", "current_ma", "hub", "result", "clear");
         tuning.lock();
         armPosition = tuning.drainerUpPosition();
         drainerDown = false;
@@ -124,6 +145,11 @@ public class PollenDrainerTest extends OpMode {
         }
         aWasPressed = aIsPressed;
 
+        if (gamepad1.circleWasPressed()) {
+            drainerDown = false;
+            armPosition = arm.clear();
+        }
+
         // Keep the position inside the servo's 0.0 - 1.0 range
         armPosition = Math.max(0.0, Math.min(1.0, armPosition));
 
@@ -132,10 +158,12 @@ public class PollenDrainerTest extends OpMode {
         // Send the servo to the chosen position
         armServo.setPosition(armPosition);
         double now = getRuntime();
-        if (watch.command(now, armPosition)) RobotLog.ii("PollenDrainer", "TEST command %.3f", armPosition);
+        boolean changed = watch.command(now, armPosition);
+        if (changed) RobotLog.ii("PollenDrainer", "TEST command %.3f", armPosition);
         if (watch.wantsReading(now)) watch.reading(now, servoCurrent.milliamps());
         String result = watch.result(now);
-        if (now - readbackAt >= .5 || result != null) {
+        boolean poll = now - readbackAt >= .5 || result != null;
+        if (poll) {
             readbackAt = now;
             readback = servoCurrent.readback(armServo.getPortNumber());
         }
@@ -143,11 +171,16 @@ public class PollenDrainerTest extends OpMode {
         String expected = String.format(java.util.Locale.US, "%.0f us", 600 + 1800 * armPosition);
         if (result != null) RobotLog.ii("PollenDrainer", "TEST servo current %s | hub: %s (expected %s)", result, readback, expected);
 
+        if (poll || changed) log.sample(now, PollenConfig.BUILD, now, armPosition,
+                tuning.drainerUpPosition(), tuning.drainerDownPosition(), tuning.drainerStep(),
+                watch.milliamps(), poll ? readback : "", result == null ? "" : result, arm.clear());
+        telemetry.addData("Recording", log.status());
         // Show what's happening on the Driver Station
         telemetry.addData("Toggle state", drainerDown ? "DOWN" : "UP");
         telemetry.addData("Commanded position", "%.2f", armServo.getPosition());
         telemetry.addData("Servo current", watch.screen());
         telemetry.addData("Hub says", "%s (expected %s)", readback, expected);
-        telemetry.addLine("D-pad up/down to step, A to toggle");
+        telemetry.addLine("Cross toggles. Circle checks clearance. D-pad up/down to step.");
     }
+    @Override public void stop() { log.close(); }
 }

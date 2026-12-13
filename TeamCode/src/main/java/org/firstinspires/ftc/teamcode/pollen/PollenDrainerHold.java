@@ -11,13 +11,24 @@ public final class PollenDrainerHold {
 
     public static final String SERVO_NAME = "pollenDrainer";
 
+    public static PollenDrainer load() {
+        PollenDrainer arm = new PollenDrainer();
+        String status = PollenHiveStore.load(PollenDrainer.PROFILE, arm.values);
+        if (arm.up() == arm.down() || status.contains("IGNORED")) {
+            status += " invalid profile, using defaults";
+            arm.values.resetAll();
+        }
+        RobotLog.ii("PollenDrainer", "%s %s", status, arm);
+        return arm;
+    }
+
     /** @return a short status for telemetry/logs; never throws. */
-    public static String holdUp(HardwareMap hardwareMap) {
+    public static String holdUp(HardwareMap hardwareMap, double up) {
         String status;
         try {
             Servo drainer = hardwareMap.get(Servo.class, SERVO_NAME);
-            drainer.setPosition(PollenTeleOpTuning.DEFAULT_DRAINER_UP);
-            status = "held UP at " + PollenTeleOpTuning.DEFAULT_DRAINER_UP;
+            drainer.setPosition(up);
+            status = "held UP at " + up;
         } catch (RuntimeException ex) {
             status = "not held (" + ex.getMessage() + ")";
         }

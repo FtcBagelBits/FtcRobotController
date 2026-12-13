@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.pollen;
 
 import com.pedropathing.math.Pose;
+import com.pedropathing.revhub.localizers.PinpointConfig;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -13,14 +14,40 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 public final class PollenOdometryHardware {
     private PollenOdometryHardware() { }
 
+    public static final String PROFILE = "odometry";
+
+    /** Defaults come from Pedro. Trials change only Calibration Odometry until the operator saves. */
+    public static PollenHiveSettings.Values offsets() {
+        PinpointConfig defaults = Constants.localizerConfig;
+        return new PollenHiveSettings.Values(new PollenHiveSettings.Row[]{
+            offset("xPodMm", "X pod left mm", defaults.xPodOffset.get()),
+            offset("yPodMm", "Y pod forward mm", defaults.yPodOffset.get())
+        }, false);
+    }
+
+    private static PollenHiveSettings.Row offset(String key, String label, double mm) {
+        return new PollenHiveSettings.Row(key, label, mm, mm, .5, -300, 300);
+    }
+
+    private static String applied = "not opened";
+    public static String appliedOffsets() { return applied; }
+
+    private static PinpointConfig configured(PinpointLocalizer.ResetMode mode) {
+        PollenHiveSettings.Values saved = offsets();
+        String status = PollenHiveStore.load(PROFILE, saved);
+        double x = saved.get("xPodMm"), y = saved.get("yPodMm");
+        applied = "X=" + x + " Y=" + y + " mm, " + status + (saved.changedCount() > 0 ? " CHANGED" : "");
+        return Constants.pinpointConfig(mode, x, y);
+    }
+
     /** Call during INIT with the robot still: the Pinpoint recalibrates its IMU here. */
     public static PinpointLocalizer open(HardwareMap hardwareMap) {
         String name = Constants.localizerConfig.name.get();
         if (hardwareMap.tryGet(GoBildaPinpointDriver.class, name) == null) {
             throw new IllegalStateException("No goBILDA Pinpoint named \"" + name
-                    + "\" in the active configuration; odometry autos cannot run (use the EMERGENCY Timed autos)");
+                    + "\" in the active configuration; odometry autos cannot run");
         }
-        return new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
+        return new PinpointLocalizer(hardwareMap, configured(PinpointLocalizer.ResetMode.RECALIBRATE_IMU));
     }
 
     /** Call in INIT with every motor idle and the robot at the route origin. */
@@ -30,7 +57,7 @@ public final class PollenOdometryHardware {
         pinpoint.setErrorDetectionType(GoBildaPinpointDriver.ErrorDetectionType.NONE);
         try {
             return new PinpointLocalizer(hardwareMap,
-                    Constants.pinpointConfig(PinpointLocalizer.ResetMode.RESET_AND_RECALIBRATE_IMU));
+                    configured(PinpointLocalizer.ResetMode.RESET_AND_RECALIBRATE_IMU));
         } finally {
             pinpoint.setErrorDetectionType(GoBildaPinpointDriver.ErrorDetectionType.LOCAL_TEST);
         }

@@ -197,6 +197,14 @@ public final class PollenTeleOpTuningTest {
         near(servoOnly.drainerDownPosition(), .03, "servo-only down +0.01");
         select(servoOnly, DRAINER_STEP); tap(servoOnly, 1, 1);
         near(servoOnly.drainerStep(), .012, "servo-only step +0.002");
+        select(servoOnly, DRAINER_CLEAR); tap(servoOnly, 1, 1);
+        PollenDrainer savedArm = new PollenDrainer();
+        check(savedArm.values.load(servoOnly.arm().values.overrides()).isEmpty(), "Load saved arm");
+        near(savedArm.clear(), .46 - .43 * .21, "Calibration shot clearance");
+        PollenTeleOpTuning driving = PollenTeleOpTuning.drainerOnly(null);
+        driving.useArm(savedArm);
+        near(driving.arm().clear(), savedArm.clear(), "TeleOp matches calibration");
+        select(servoOnly, DRAINER_STEP);
         PollenTeleOpTuning servoRemembered = PollenTeleOpTuning.drainerOnly(servoOnly.snapshot());
         near(servoRemembered.drainerUpPosition(), .46, "servo-only up remembered");
         near(servoRemembered.drainerDownPosition(), .03, "servo-only down remembered");
