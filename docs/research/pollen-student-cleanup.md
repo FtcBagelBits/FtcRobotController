@@ -1,6 +1,6 @@
 # PollenBot student cleanup and handoff
 
-2026-12-13, Codex local on the team Mac. Branch `codex/pollen-student-cleanup` from `main` at `1b655b7`. **Trying · v86 implemented and computer-tested. Robot checks pending.**
+2026-12-13, Codex local on the team Mac. Branch `codex/pollen-student-cleanup` from `main` at `1b655b7`. **Trying · v87 implemented and computer-tested. Robot checks pending.**
 
 ## Start here next session
 
@@ -15,7 +15,7 @@ every agent can find them in the [root README](../../README.md).
 [team strategy](../../README.md#rebuild-instructions-for-students-and-agents),
 [constraints](../TEAM_CONSTRAINTS.md), [student guide](../POLLEN_START_HERE.md) and
 [short trials](../REBUILD_CALIBRATION.md). The numbered sections below are the original plan.
-The current source label is `pollen-hive-v86`. The installed label is unknown.
+The current source label is `pollen-hive-v87`. The installed label is unknown.
 
 | [repo] Implemented | Where to continue |
 | --- | --- |
@@ -24,6 +24,18 @@ The current source label is `pollen-hive-v86`. The installed label is unknown.
 | Simplified driving | PollenBot.loop shows the order. PollenManualLauncher shares R1/L1 decisions with practice. PollenFacing owns wheel mixing. Keep logs and driver feedback |
 | Added short calibration loops | Paired spins, verified camera fit, drainer movement and current checks. INIT edits, shared named profiles and a calibration-summary.md in stopped downloads. No automatic updates from observations |
 | Updated offline tools | The shot chart follows Circle’s TeleOp base. The default promotion preview reads the two live profiles and camera. Practice profiles stay separate. Never promote automatically |
+
+**[repo] Driver recovery, v87 after 7554830.** [PollenDriverPose](../../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/PollenDriverPose.java)
+retries temporary read errors or invalid readings every 0.25 s. Drivers can keep steering.
+It reports loss and recovery once per outage, clears stale coordinates and forgets old
+cell locations. A valid position restores heading. A fresh sighting restores the camera
+reference. A device that never opened at INIT remains unavailable for the run. No change
+to autonomous recovery or measured settings.
+
+**[tested] Codex local, team Mac, December 13, source v87.** Computer suite, 15 Android
+test groups and debug APK assembly passed. PollenOdometryTest covers turn wrap, read
+errors, calibration status, invalid numbers, recovery timing and clearing old coordinates.
+No connection, install or robot test. Installed label unknown.
 
 **[repo] Second pass after 313ea9f, Codex local, December 13.** PollenHiveHardware
 now owns the common setup for the match motors. PollenBot and Calibration Launcher
@@ -65,10 +77,9 @@ while the rebuild is incomplete.
 
 **[inferred] Next code pass.** Trace one shot from the Circle press to the saved event.
 Keep the driver controls visible in PollenBot and move recording details to the existing
-recorder where possible. Check event timing and field names against a saved run. Separate
-a temporary odometry read failure from a disconnected device. Today a TeleOp read
-exception disables odometry for that run, while the driver can still drive manually.
-Keep the match controller’s lost-pose protection and its tests.
+recorder where possible. Check event timing and field names against a saved run. Check how
+the offline summaries show loss and recovery before a field trial. Keep the
+match controller’s lost-pose protection and its tests.
 
 ## Original plan and baseline
 
@@ -158,3 +169,5 @@ Put the button map beside the loop. Keep device names and directions in one hard
 - 2026-12-13, Codex local — **Trying**. [reported] Lev approved implementation. [repo] The v85 handoff above supersedes the proposal. [tested] Computer and Android verification complete. Field checks remain open.
 
 - 2026-12-13, Codex local — **Trying**. [repo] v86 adds shared motor setup and launcher diagnostics. [tested] Laptop checks passed. Next steps are in the handoff above.
+
+- 2026-12-13, Codex local — **Trying**. [repo] v87 recovers from temporary TeleOp Pinpoint failures. [tested] Computer and Android checks passed.

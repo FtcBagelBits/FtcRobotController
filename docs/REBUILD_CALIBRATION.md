@@ -1,6 +1,6 @@
 # Calibrate PollenBot with short runs
 
-Use the **pollen-hive-v86** controls below only after checking the build in INIT.
+Use the **pollen-hive-v87** controls below only after checking the build in INIT.
 The operator moves the robot and labels what only a person can see. The laptop does
 the math. Keep the turret disabled. Check mechanical travel before powered tests.
 

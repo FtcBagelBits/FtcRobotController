@@ -5,7 +5,7 @@ public final class PollenConfig {
     private PollenConfig() { }
 
     /** Shown at INIT and recorded at START. Change when robot behavior changes. */
-    public static final String BUILD = "pollen-hive-v86";
+    public static final String BUILD = "pollen-hive-v87";
     /** Circle and autonomous aim this far left of our cell center. Negative means right. */
     public static final double AIM_TARGET_LEFT_IN = 2.0, AIM_TARGET_STEP_IN = .5, AIM_TARGET_MAX_IN = 12;
 

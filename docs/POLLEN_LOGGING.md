@@ -1,6 +1,10 @@
 # Recordings and Control Hub storage
 
-**Student rebuild, v86.** The [short runs](REBUILD_CALIBRATION.md) add odometry,
+**Student rebuild, v87.** In TeleOp look for ODOMETRY events with PINPOINT lost
+and PINPOINT back. Coordinates stay unknown during a gap. Driver steering remains
+available. A new camera sighting is needed before the remembered target works again.
+
+The [short runs](REBUILD_CALIBRATION.md) add odometry,
 drainer and launcher CSVs to the existing traces budget and labeled camera results to reports.
 The download includes calibration-summary.md alongside auto-summary.md, inside
 the ZIP too. These traces stay with the raw session. The older recording reference

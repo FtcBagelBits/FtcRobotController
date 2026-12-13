@@ -92,5 +92,11 @@ public final class PollenHiveAnchor {
         return best;
     }
 
+    /** A new Pinpoint coordinate system needs a new camera sighting. */
+    public void forget() {
+        spots.clear();
+        lastX = lastY = lastAt = Double.NaN;
+    }
+
     public boolean known() { return !spots.isEmpty(); }
 }

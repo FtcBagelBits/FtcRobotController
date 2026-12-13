@@ -86,7 +86,27 @@ public final class PollenOdometryTest {
                 "give-up time exceeds the plan");
     }
 
+    private static void driverRecovery() {
+        PollenDriverPose pose = new PollenDriverPose();
+        check(pose.update(0, "READY", 1, 2, 3.13) == null, "Normal start");
+        pose.update(.1, "READY", 1, 2, -3.13);
+        check(Math.abs(pose.turnRate) < .3, "Wrap at half a turn");
+        pose.hive.see(.1, 1, 2, 0, 0, new PollenHiveAim.Bearing(34, 4, 0, 50));
+        check(pose.hive.known(), "Saw a cell");
+        check(pose.unavailable(.2, "READ ERROR").contains("lost"), "Report failure");
+        check(!pose.hive.known() && Double.isNaN(pose.heading), "Forget the old reference");
+        check(!pose.shouldRead(.4) && pose.shouldRead(.45), "Rate limit failed reads");
+        check(pose.update(.45, "CALIBRATING", 0, 0, 0) == null, "No duplicate warning");
+        check(pose.update(.8, "READY", Double.NaN, 0, 0) == null && Double.isNaN(pose.x),
+                "Invalid position cannot restore aim");
+        check(pose.update(1.1, "READY", 9, 0, 1).contains("back"), "Report recovery");
+        check(pose.turnRate == 0 && pose.x == 9 && !pose.hive.known(), "Fresh pose and no false spin");
+        check(pose.update(1.2, "READY", 9, 0, 1.1) == null, "One recovery event");
+        check(Math.abs(pose.turnRate - 1) < 1e-8, "Turn rate resumes");
+    }
+
     public static void main(String[] args) {
+        driverRecovery();
         controller();
         double[] wheels = PollenFacing.mix(1, 1, 1);
         check(wheels[0] == 1 && wheels[1] == -1.0/3 && wheels[2] == 1.0/3 && wheels[3] == 1.0/3, "wheel order and normalization");

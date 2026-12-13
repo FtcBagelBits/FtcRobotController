@@ -46,6 +46,7 @@ import org.firstinspires.ftc.teamcode.pollen.PollenAgitatorBackOff;
 import org.firstinspires.ftc.teamcode.pollen.PollenAlliance;
 import org.firstinspires.ftc.teamcode.pollen.PollenCircleShot;
 import org.firstinspires.ftc.teamcode.pollen.PollenHiveAnchor;
+import org.firstinspires.ftc.teamcode.pollen.PollenDriverPose;
 import org.firstinspires.ftc.teamcode.pollen.PollenConfig;
 import org.firstinspires.ftc.teamcode.pollen.PollenFlywheelBrake;
 import org.firstinspires.ftc.teamcode.pollen.PollenHiveHardware;
@@ -152,7 +153,7 @@ public class PollenBot extends OpMode {
     private PollenHiveAim.Source aimSource = PollenHiveAim.Source.CAMERA;
     private IsHiveReadyForShot.Frame lastFrame;
     private double lastFrameStamp = Double.NaN, lastFrameAt = Double.NEGATIVE_INFINITY;
-    private double routeX = Double.NaN, routeY = Double.NaN, routeH = Double.NaN, previousH = Double.NaN, previousHAt, headingRate;
+    private final PollenDriverPose pose = new PollenDriverPose();
     private boolean circleWasPressed, aimLeftWas, aimRightWas;
     private double aimTurn;
     /*
@@ -163,7 +164,6 @@ public class PollenBot extends OpMode {
      * cancel the shot; Circle again starts it over.
      */
     private PollenCircleShot circleShot;         // built at START from the INIT rows
-    private final PollenHiveAnchor anchor = new PollenHiveAnchor();
     private double anchorFrameStamp = Double.NaN;
     /** What the launcher was told this loop, ticks/s (negative = reversing), for screen and recording. */
     private double launcherTargetNow;
@@ -196,6 +196,7 @@ public class PollenBot extends OpMode {
     private String odometryProblem = "";
     private PollenHiveTrace recordingFile;       // stays null if recording could not start
     private PollenTeleOpRecorder recorder;
+    private boolean recordingStarted;
     private final PollenTeleOpRecorder.Sample sample = new PollenTeleOpRecorder.Sample();
     private final ElapsedTime runTimer = new ElapsedTime();
     private String storageLine = "", storageWarning = "", recordingProblem = "";
@@ -234,11 +235,7 @@ public class PollenBot extends OpMode {
                 PollenConfig.AGITATOR_FEED_POWER, remembered, true);
         tuning.useArm(PollenDrainerHold.load());
 
-        /*
-         * Odometry is OPTIONAL here: TeleOp only writes the robot's position into the recording.
-         * Like the autonomous modes, the Pinpoint recalibrates now, so keep the robot still
-         * during INIT. With no Pinpoint (or a broken one) TeleOp works exactly as before.
-         */
+        // Circle uses the Pinpoint for heading. Stick driving works without it.
         try {
             if (aimCalibration()) {
                 // The calibration mode starts at the primary shooter start: zero the Pinpoint there.
@@ -456,23 +453,24 @@ public class PollenBot extends OpMode {
         telemetry.addData("Drive power", "%.0f%%", tuning.driveScale() * 100);
         telemetry.addData("Aim (Circle)", aim.active() ? aimScreen : aim.lastResult());
         telemetry.addData("Circle shot", circleShot.enabled() ? circleShot.screen() : "off (Circle feed s = 0)");
-        PollenHiveAnchor.Fix fix = anchor.fix(runTimer.seconds(), routeX, routeY);
+        PollenHiveAnchor.Fix fix = pose.hive.fix(runTimer.seconds(), pose.x, pose.y);
         telemetry.addData("Light", light.screen());
         telemetry.addData("Shots", shots.screen());
         telemetry.addData("Launcher", launcherWatch.screen());
         telemetry.addData("Amps intake / agitator / launcher", "%.1f / %.1f / %.1f", intakeAmps, agitatorAmps, launcherAmps);
+        telemetry.addData("Pinpoint", pose.status);
         telemetry.addData("Hive by odometry", fix == null ? "not yet (the camera has not seen our cell this run)" : fix.describe());
         if (aimCalibration()) {
             PollenHiveAim.Bearing b = PollenHiveAim.bearing(freshFrame(), mount, aim.targetLeftIn());
             telemetry.addData("CALIBRATION source", aimSource + " (D-pad LEFT camera / RIGHT odometry)");
             telemetry.addData("Camera sees", b == null ? "no hive tags" : String.format("cell %d (%d tags): %.1f deg %s, %.0f in",
                     b.cluster, b.tags, Math.abs(b.degrees), b.degrees >= 0 ? "right" : "left", b.distanceIn));
-            double sideways = PollenHiveAim.sidewaysToCenter(freshFrame(), mount, routeY, routeH);
+            double sideways = PollenHiveAim.sidewaysToCenter(freshFrame(), mount, pose.y, pose.heading);
             telemetry.addData("Camera sideways correction", Double.isFinite(sideways) ? String.format(
                     "now %.2f in; to center this cell %.2f in (valid with the robot centered on the cell)",
                     mount.sidewaysCorrectionIn, sideways) : "needs hive tags and the Pinpoint");
-            telemetry.addData("Odometry", Double.isFinite(routeX) ? String.format("%.1f in away, %.1f in left, heading %.1f; aim %.1f deg",
-                    routeX, routeY, Math.toDegrees(routeH), PollenHiveAim.odometryAimDegrees(routeX, routeY, aim.targetLeftIn())) : "none");
+            telemetry.addData("Odometry", Double.isFinite(pose.x) ? String.format("%.1f in away, %.1f in left, heading %.1f; aim %.1f deg",
+                    pose.x, pose.y, Math.toDegrees(pose.heading), PollenHiveAim.odometryAimDegrees(pose.x, pose.y, aim.targetLeftIn())) : "none");
         }
 
     }
@@ -482,7 +480,7 @@ public class PollenBot extends OpMode {
      */
     @Override
     public void stop() {
-        logAim(aim.cancel(runTimer.seconds(), routeH, "stop"));
+        logAim(aim.cancel(runTimer.seconds(), pose.heading, "stop"));
         if (circleShot != null) logAim(circleShot.cancel(runTimer.seconds(), "stop"));
         try { if (camera != null) camera.stop(); } catch (RuntimeException ignored) { }
         // Finish the recording so the file is complete when it is downloaded.
@@ -531,6 +529,7 @@ public class PollenBot extends OpMode {
                     + " lensHeight=" + (mount == null ? "NaN" : mount.lensHeightIn) + " tilt=" + (mount == null ? "NaN" : mount.tiltUpDeg)
                     + " sideways=" + (mount == null ? "NaN" : mount.sidewaysCorrectionIn);
             recorder.start(System.currentTimeMillis(), settings, sample);
+            recordingStarted = true;
             // The robot log gets the same line, so robotControllerLog.txt also shows the settings.
             RobotLog.ii("PollenTeleOp", "START %s recording=%s", settings,
                     recordingFile == null ? "OFF: " + recordingProblem : recordingFile.fileName);
@@ -588,10 +587,10 @@ public class PollenBot extends OpMode {
             sample.rawX = sample.rawY = sample.rawHeading = Double.NaN;
             return;
         }
-        sample.odometry = PollenOdometryHardware.status(pinpoint);
-        sample.x = routeX;
-        sample.y = routeY;
-        sample.headingDegrees = Math.toDegrees(routeH);
+        sample.odometry = pose.status;
+        sample.x = pose.x;
+        sample.y = pose.y;
+        sample.headingDegrees = Math.toDegrees(pose.heading);
     }
 
     /* Every loop: write a row if it is time. No rehearsal marks in this TeleOp (match 2). */
@@ -610,26 +609,26 @@ public class PollenBot extends OpMode {
         }
     }
 
-    /* Read the Pinpoint once per loop (route directions) and how fast the heading is changing. */
+    /** Read once for aiming and recording. Retry without resetting the device or stopping the driver. */
     private void updatePose() {
-        if (odometry == null) { routeX = routeY = routeH = Double.NaN; return; }
+        double now = runTimer.seconds();
+        if (odometry == null || !pose.shouldRead(now)) return;
+        String event;
         try {
             odometry.update();
-            Pose pose = odometry.pose();
-            sample.rawX = pose.x();
-            sample.rawY = pose.y();
-            sample.rawHeading = pose.heading();
-            double[] route = PollenFacing.routePose(pose.x(), pose.y(), pose.heading());
-            double now = runTimer.seconds();
-            if (Double.isFinite(previousH) && now > previousHAt)
-                headingRate = PollenOdometryDrive.wrap(route[2] - previousH) / (now - previousHAt);
-            previousH = route[2]; previousHAt = now;
-            routeX = route[0]; routeY = route[1]; routeH = route[2];
+            Pose raw = odometry.pose();
+            sample.rawX = raw.x();
+            sample.rawY = raw.y();
+            sample.rawHeading = raw.heading();
+            event = pose.update(now, PollenOdometryHardware.status(pinpoint), raw.x(), raw.y(), raw.heading());
         } catch (RuntimeException ex) {
-            odometry = null;
-            odometryProblem = "read failed: " + ex;
-            routeX = routeY = routeH = Double.NaN;
+            event = pose.unavailable(now, "READ ERROR " + ex);
         }
+        if (!Double.isFinite(pose.heading)) {
+            sample.rawX = sample.rawY = sample.rawHeading = Double.NaN;
+        }
+        // startRecording calls us once before writing its START row.
+        if (event != null && recordingStarted) logEvent("ODOMETRY", event);
     }
 
     /* Keep the newest camera frame and when it arrived (a frame is new when its stamp changes). */
@@ -654,7 +653,7 @@ public class PollenBot extends OpMode {
         if (lastFrame == null || lastFrameStamp == anchorFrameStamp) return;
         anchorFrameStamp = lastFrameStamp;
         PollenHiveAim.Bearing b = PollenHiveAim.bearing(freshFrame(), mount, aim.targetLeftIn(), aim.cells());
-        anchor.see(runTimer.seconds(), routeX, routeY, routeH, headingRate, b);
+        pose.hive.see(runTimer.seconds(), pose.x, pose.y, pose.heading, pose.turnRate, b);
     }
 
     private static final class ShotDistance {
@@ -670,7 +669,7 @@ public class PollenBot extends OpMode {
     private ShotDistance shotDistance(double now) {
         PollenHiveAim.Bearing b = PollenHiveAim.bearing(freshFrame(), mount, aim.targetLeftIn(), aim.cells());
         if (b != null) return new ShotDistance(b.distanceIn, "camera");
-        PollenHiveAnchor.Fix fix = anchor.fix(now, routeX, routeY);
+        PollenHiveAnchor.Fix fix = pose.hive.fix(now, pose.x, pose.y);
         if (fix != null) return new ShotDistance(fix.distanceIn, "odometry");
         return new ShotDistance(Double.NaN, "none");
     }
@@ -688,18 +687,18 @@ public class PollenBot extends OpMode {
         if (circle && !circleWasPressed) {
             // Circle while aiming = aim again from here (v37; v36 cancelled, and drivers pressed
             // again while the slow finish looked stuck). The right stick still cancels.
-            if (aim.active()) logAim(aim.cancel(now, routeH, "restarted_by_circle"));
+            if (aim.active()) logAim(aim.cancel(now, pose.heading, "restarted_by_circle"));
             // v55: no fresh camera view of our cell, but the camera saw it earlier this run: aim by
             // odometry (PollenHiveAnchor). Otherwise the aim works as before.
             PollenHiveAim.Bearing seen = PollenHiveAim.bearing(freshFrame(), mount, aim.targetLeftIn(), aim.cells());
-            PollenHiveAnchor.Fix fix = anchor.fix(now, routeX, routeY);
+            PollenHiveAnchor.Fix fix = pose.hive.fix(now, pose.x, pose.y);
             String event;
             if (aimSource == PollenHiveAim.Source.CAMERA && seen == null && fix != null) {
-                event = aim.startAnchor(now, routeH, fix.headingRad, String.format(java.util.Locale.US,
+                event = aim.startAnchor(now, pose.heading, fix.headingRad, String.format(java.util.Locale.US,
                         "camera=none anchor_cell=%d anchor_distance_in=%.2f anchor_sightings=%d anchor_age_s=%.1f x_in=%.2f y_in=%.2f",
-                        fix.cell, fix.distanceIn, fix.sightings, fix.ageS, routeX, routeY));
+                        fix.cell, fix.distanceIn, fix.sightings, fix.ageS, pose.x, pose.y));
             } else {
-                event = aim.start(now, aimSource, routeH, routeX, routeY, aimCalibration(),
+                event = aim.start(now, aimSource, pose.heading, pose.x, pose.y, aimCalibration(),
                         freshFrame(), now - lastFrameAt, mount);
             }
             logAim(event);
@@ -719,12 +718,12 @@ public class PollenBot extends OpMode {
         // The turn stick cancels the shot too, in any phase (also while spinning up or feeding).
         if (circleShot.active() && Math.abs(gamepad1.right_stick_x) > 0.25) logAim(circleShot.cancel(now, "driver_turned"));
         if (!aim.active()) return;
-        if (Math.abs(gamepad1.right_stick_x) > 0.25 || !Double.isFinite(routeH)) {
-            logAim(aim.cancel(now, routeH, Double.isFinite(routeH) ? "driver_turned" : "no_heading"));
-            logAim(circleShot.cancel(now, Double.isFinite(routeH) ? "driver_turned" : "no_heading"));
+        if (Math.abs(gamepad1.right_stick_x) > 0.25 || !Double.isFinite(pose.heading)) {
+            logAim(aim.cancel(now, pose.heading, Double.isFinite(pose.heading) ? "driver_turned" : "no_heading"));
+            logAim(circleShot.cancel(now, Double.isFinite(pose.heading) ? "driver_turned" : "no_heading"));
             return;
         }
-        PollenHiveAim.Output o = aim.tick(now, routeH, headingRate, freshFrame(), now - lastFrameAt, mount);
+        PollenHiveAim.Output o = aim.tick(now, pose.heading, pose.turnRate, freshFrame(), now - lastFrameAt, mount);
         aimTurn = o.turn;
         aimScreen = o.screen;
         logAim(o.event);
@@ -771,7 +770,7 @@ public class PollenBot extends OpMode {
             if (circle) { distance = circleShot.distanceIn(); source = circleShot.distanceSource(); }
             else { ShotDistance d = shotDistance(now); distance = d.inches; source = d.source; }
             logEvent("SHOT", shots.start(circle ? "circle" : "r1", distance, source, launcherTargetNow,
-                    routeX, routeY, Math.toDegrees(routeH), batteryVolts));
+                    pose.x, pose.y, Math.toDegrees(pose.heading), batteryVolts));
         }
         if (volley != null) {
             logEvent("LAUNCHER", volley);
@@ -792,7 +791,7 @@ public class PollenBot extends OpMode {
         double now = runTimer.seconds();
         IsHiveReadyForShot.Frame frame = freshFrame();
         PollenHiveAim.Bearing b = PollenHiveAim.bearing(frame, mount, aim.targetLeftIn(), aim.cells());
-        PollenHiveAnchor.Fix fix = anchor.fix(now, routeX, routeY);
+        PollenHiveAnchor.Fix fix = pose.hive.fix(now, pose.x, pose.y);
         PollenShotLight.Reading r = PollenShotLight.decide(b == null ? Double.NaN : b.distanceIn,
                 b == null ? IsHiveReadyForShot.State.UNKNOWN : PollenShotLight.cellState(frame, mount, b.cluster),
                 fix == null ? Double.NaN : fix.distanceIn, tuning.lightNearIn(), tuning.lightFarIn());

@@ -28,6 +28,13 @@ Each pass reads sensors, responds to the driver, runs the motors and records wha
 During INIT the D-pad changes settings instead. Check the build and changed
 rows before START. For practice see [short calibration runs](REBUILD_CALIBRATION.md).
 
+### What if a position reading fails?
+
+In TeleOp, keep driving with the sticks. The program checks again every quarter
+second. When the Pinpoint returns, let the camera see your cell again before you
+rely on the remembered location. The recording tells you when position went
+missing and when it returned.
+
 ### How can the robot play without a driver?
 
 Our partners decide who shoots first. We start with four pollen, so we must
