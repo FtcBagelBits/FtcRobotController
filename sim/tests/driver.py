@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 from subprocess import Popen, PIPE, check_output
 import os
 import shutil
+import csv
 from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[1]
@@ -31,6 +32,12 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             click = page.click
             press = page.keyboard.press
             evaluate = page.evaluate
+            def shot_export(suffix):
+                with page.expect_download() as download:
+                    click('#shotCsv')
+                assert download.value.suggested_filename.endswith(suffix)
+                with download.value.path().open(newline='') as data:
+                    return list(csv.DictReader(data))
             expect(loc('#intake')).to_have_attribute('aria-pressed', 'true')
             if launch == 2:
                 expect(loc('#keys')).to_contain_text('K')
@@ -88,6 +95,12 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.select_option('#pickShot',chosen)
             expect(loc('#releaseFacts')).to_contain_text('Feed')
             expect(loc('#move')).to_contain_text('Shift release')
+            misses=shot_export('-misses.csv')
+            assert len(misses)==loc('#pickShot option').count()
+            assert all(row['result'] not in ('Scored','In flight') for row in misses)
+            row=next(row for row in misses if row['shot']==chosen)
+            assert row['alternative_x_in'] and row['check_z_in']
+            assert int(row['flight_ms'])==(int(row['check_frame'])-int(row['release_frame'])+1)*20
             assert evaluate('shots.every(b=>scene.point(b,0)[2]===b.height && b.feedMs>0)')
             evaluate("""() => {const el=document.querySelector('#scrub');
                      el.value=el.max*.6;el.dispatchEvent(new Event('input'))}""")
@@ -107,6 +120,20 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             click('#close')
             expect(loc('#timeline')).to_have_value('0')
             assert evaluate('frames.length')==len(demo.read_text().splitlines())-1
+            click('#reviewShots')
+            page.select_option('#pickShot',chosen)
+            click('#jumpRelease')
+            expect(loc('#timeline')).to_have_value(row['release_frame'])
+            assert evaluate('frames[at].release.id')==int(chosen)
+            assert float(row['release_frame_s'])==evaluate('at/50')
+            expect(loc('#history button').first).to_contain_text(loc('#position').inner_text())
+            click('#back')
+            assert evaluate('at')==int(row['release_frame'])-1
+            click('#step')
+            expect(loc('#timeline')).to_have_value(row['release_frame'])
+            click('#latest')
+            expect(loc('#step')).to_be_disabled()
+            assert evaluate('frames.length')==len(demo.read_text().splitlines())-1
             # Cut immediately after a departure. No invented arrival or correction.
             stop_at=evaluate('shots[0].start+1')
             short=Path(tmp)/'unfinished.bob'
@@ -116,6 +143,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             click('#reviewShots')
             expect(loc('#reason')).to_have_text('Flight incomplete')
             expect(loc('#overlay')).not_to_be_visible()
+            unfinished,=shot_export('-shots.csv')
+            assert unfinished['result']=='In flight'
+            assert all(not unfinished[k] for k in ('flight_ms','check_frame','check_x_in','alternative_x_in'))
             click('#close')
         finally:
             proc.terminate()

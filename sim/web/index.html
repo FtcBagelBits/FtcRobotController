@@ -37,10 +37,15 @@
   <div class="bar"><span id="badge">READY</span><div class="grow"></div><strong id="clock">2:00</strong><div class="grow"></div><button id="three" aria-pressed="false">3D</button><button id="view">Overlays</button></div>
   <div class="stage"><div id="orbitHint" hidden>Drag to orbit · Scroll to zoom <button id="home3">Reset view</button></div><canvas width="1200" height="1200" id="pitch" aria-label="Overhead practice field with the hive and Bob"></canvas></div>
   <div class="transport">
-   <input type="range" min="0" max="0" value="0" step="1" id="timeline" aria-label="Review the recorded run">
+   <div class="row scrubber">
+    <button id="back" disabled title="Previous recorded frame">−20 ms</button>
+    <input type="range" min="0" max="0" value="0" step="1" id="timeline" aria-label="Review the recorded run">
+    <button id="step" disabled title="Next frame or advance live practice one tick">+20 ms</button>
+    <span id="position"></span>
+   </div>
    <div class="row">
     <button id="start" class="go" disabled>▶ &nbsp; Start drill</button>
-    <button id="reset">Reset</button><button id="step" title="Advance one turn of the controller">+20 ms</button>
+    <button id="reset">Reset</button><button id="latest" hidden>Latest</button>
     <div class="grow"></div><button id="tip">Tip hive</button>
     <select id="rate" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
    </div>

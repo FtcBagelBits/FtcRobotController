@@ -4,17 +4,28 @@ const shotRoom=(()=>{
  const num=x=>x.toFixed(1);
  const missed=b=>b.reason&&b.reason!=='Scored';
  const type=b=>!b.reason?'In flight':missed(b)?'Miss':'Scored';
+ function exportShots(list){
+   const header='shot,release_frame,release_frame_s,mode,release_x_in,release_y_in,height_in,feed_ms,result,check_frame,flight_ms,check_x_in,check_y_in,check_z_in,alternative_x_in,alternative_y_in';
+   const rows=list.map(b=>{
+     // A tape may end in midair. Export only completed checks and available alternatives.
+     const check=b.reason?[b.end,Math.round((b.end-b.start)*b.dt*1000),...scene.point(b,1)]:Array(5).fill('');
+     return [b.id,b.releaseTick,(b.releaseTick*b.dt).toFixed(2),b.auto?'Auto':'Manual',
+       b.x,b.y,b.height,b.feedMs,b.reason||'In flight',...check,...(b.alt||['',''])].join(',')
+   });
+   save(name($('missOnly').checked?'-misses.csv':'-shots.csv'),[header,...rows].join('\n'))
+ }
  function open(book,history,side,atTick){
    if(!book.length)return;
    pause();
    const shots=book.map(b=>({...b})),last=history.length-1;
-   let shot=shots.findLast(b=>b.start<atTick)||shots[0],cursor=0,finish=0,playing=false,prior=0,raf;
+   let shot=shots.findLast(b=>b.releaseTick<=atTick)||shots[0],cursor=0,finish=0,playing=false,prior=0,raf;
    $('dialog').classList.add('cinema');
    panel('Shot review',`
     <div class="picker">
      <button id="prev" aria-label="Previous shot">‹</button><select id="pickShot" aria-label="Choose shot"></select>
      <button id="next" aria-label="Next shot">›</button>
      <label><input id="missOnly" type="checkbox"> Misses only</label><span id="count"></span>
+     <button id="shotCsv" class="link">Export shots ↓</button>
     </div>
     <div class="theater">
      <div class="viewer">
@@ -31,7 +42,9 @@ const shotRoom=(()=>{
      </div>
      <div class="analysis">
       <div id="verdict"></div><div id="reason"></div>
-      <div id="releaseFacts"></div><div id="offsets"></div>
+      <div id="releaseFacts"></div>
+      <button id="jumpRelease" class="link">Go to release frame ↗</button>
+      <div id="offsets"></div>
       <div class="mapRow"><canvas id="locator" width="380" height="380" aria-label="Overhead release position"></canvas><div id="move"></div></div>
       <label id="overlay"><span>Show alternative</span><input id="showAlt" type="checkbox" checked></label>
       <div id="assume"></div>
@@ -40,10 +53,9 @@ const shotRoom=(()=>{
    const film=$('flight'),select=$('pickShot'),slider=$('scrub');
    const cam=scene.camera(film,draw,()=>true,true);
    const end=()=>scene.point(shot,1);
-   const clock=n=>(n*shot.dt).toFixed(2)+' s';
    function draw(){
      const tick=shot.start+cursor;
-     const state=history[Math.min(last,Math.max(shot.start+1,Math.floor(tick+1e-7)))];
+     const state=history[Math.min(last,Math.max(shot.releaseTick,Math.floor(tick+1e-7)))];
      scene.draw(film,cam,state,side,history,shot,cursor/(shot.end-shot.start),$('showAlt').checked);
      slider.value=cursor;
      $('elapsed').textContent=Math.round(cursor*shot.dt*1000)+' / '+Math.round(finish*shot.dt*1000)+' ms';
@@ -75,7 +87,7 @@ const shotRoom=(()=>{
      const [x,y,z]=end(),dx=x+12.742*side,dy=y-15.7*shot.face;
      const v=$('verdict');
      v.className=missed(shot)?'bad':'';
-     v.textContent=type(shot)+'   /   '+(shot.auto?'Auto':'Manual')+'   ·   '+clock(shot.start);
+     v.textContent=type(shot)+'   /   '+(shot.auto?'Auto':'Manual')+'   ·   '+frameTime(shot.releaseTick);
      const gap=Math.hypot(Math.max(0,Math.abs(dx)-8.4),Math.max(0,Math.abs(dy)-5.5));
      const geometric=['Wide','Short','Long','Off both axes'].includes(shot.reason);
      $('reason').textContent=geometric?shot.reason+' by '+(gap<.05?'<0.1':num(gap))+' in':shot.reason||'Flight incomplete';
@@ -109,6 +121,7 @@ const shotRoom=(()=>{
    }
    function frame(now){
      if(!playing)return;
+     if(now<prior){raf=requestAnimationFrame(frame);return}
      cursor=Math.min(finish,cursor+Math.max(0,now-prior)*Number($('slow').value)/(shot.dt*1000));prior=now;
      draw();
      if(cursor>=finish){
@@ -130,10 +143,13 @@ const shotRoom=(()=>{
    }
    function populate(){
      const list=shots.filter(b=>!$('missOnly').checked||missed(b));
-     select.replaceChildren(...list.map(b=>new Option('#'+b.id+'   ·   '+clock(b.start)+'   ·   '+type(b),b.id)));
+     $('shotCsv').textContent=$('missOnly').checked?'Misses CSV ↓':'Shots CSV ↓';
+     $('shotCsv').onclick=()=>exportShots(list);
+     select.replaceChildren(...list.map(b=>new Option('#'+b.id+'   ·   '+frameTime(b.releaseTick)+'   ·   '+type(b),b.id)));
      select.value=(list.includes(shot)?shot:list.find(b=>b.id>shot.id)||list.at(-1)).id;choose()
    }
    $('missOnly').disabled=!shots.some(missed);$('missOnly').onchange=populate;
+   $('jumpRelease').onclick=()=>{stop();$('dialog').close();seek(shot.releaseTick);$('timeline').focus()};
    $('prev').onclick=()=>{select.selectedIndex--;choose()};
    $('next').onclick=()=>{select.selectedIndex++;choose()};select.onchange=choose;
    $('playShot').onclick=()=>playing?stop():play();

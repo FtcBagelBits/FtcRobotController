@@ -71,7 +71,9 @@ function controls(){
  $('badge').textContent=review?'REVIEW':end>=6000?'FINISHED':playing?(pilot?'PILOT':'LIVE'):end>0?'PAUSED':'READY';
  $('timeline').max=Math.max(end,0);$('timeline').value=at;
  $('export').disabled=end<1||opening;$('csv').disabled=end<1;
- $('step').disabled=playing||opening||at>=6000||!!imported&&at===end;
+ $('back').disabled=playing||opening||at===0;
+ $('step').disabled=playing||opening||!frames.length||at>=6000||!!imported&&at===end;
+ $('latest').hidden=playing||opening||at>=end;
  $('tip').disabled=!playing||review||pilot;
  all('[data-p]').forEach(b=>{b.classList.toggle('selected',b.dataset.p===cfg[0]);b.disabled=playing||opening});
  for(let k of ['red','blue','manual','pilot','example','tune','import','teleop','reset'])$(k).disabled=playing||opening;
@@ -80,7 +82,8 @@ function controls(){
 }
 function add(s){
  frames.push(s);
- if(s.release)shots.push(s.release);
+ // The frame after a controller step records its departure. Keep the flight's own time origin.
+ if(s.release)shots.push({...s.release,releaseTick:s.tick});
  for(const result of s.arrivals||[])Object.assign(shots[result.id-1],result);
  if(s.tick===0)log.push([0,s.event]);
  if(s.notes)for(let msg of s.notes.split(' | '))log.push([s.tick,msg]);
@@ -117,6 +120,7 @@ $('tune').onclick=()=>{
  $('tuning').onsubmit=async e=>{e.preventDefault();const next=[...cfg.slice(0,2),...all('#tuning input').map(el=>Number(el.value))];$('dialog').close();await change(next)}
 };
 function time(t){return Math.floor(t/3000)+':'+String(Math.floor(t/50)%60).padStart(2,'0')}
+function frameTime(t){return time(t)+'.'+String((t%50)*2).padStart(2,'0')}
 function paint(){
  const s=frames[at];if(!s)return;
  if(three)scene.draw($('pitch'),liveCamera,s,cfg[1],frames);
@@ -135,10 +139,12 @@ function paint(){
  const measures=[['Camera',s.cam[4]+' · '+(s.cam[3]<0?'—':s.cam[3]+' ms')],['Velocity',Math.hypot(...s.motion.slice(0,2)).toFixed(1)+' in/s'],['Range',s.aim[4].toFixed(1)+' in'],['Turret / hood',s.aim[0].toFixed(1)+'° / '+s.aim[1].toFixed(1)+'°']];
  $('telemetry').innerHTML=measures.map(([k,v])=>'<div class="row"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
  $('timeline').max=frames.length-1;$('timeline').value=at;
+ $('position').textContent=frameTime(at);
+ $('timeline').setAttribute('aria-valuetext',frameTime(at)+' elapsed');
  if(logKey!==s.seq){
    logKey=s.seq;$('history').replaceChildren();
    for(const [tick,event] of log.filter(e=>e[0]<=s.tick).reverse().slice(0,60)){
-     let b=document.createElement('button');b.innerHTML='<time>'+time(tick)+'</time>'+event;b.onclick=()=>seek(tick);$('history').append(b)
+     let b=document.createElement('button');b.innerHTML='<time>'+frameTime(tick)+'</time>'+event;b.onclick=()=>seek(tick);$('history').append(b)
    }
    $('history').scrollTop=0
  }
@@ -200,6 +206,8 @@ function toggle(){
  playing=true;lastTime=performance.now();debt=0;controls()
 }
 $('start').onclick=toggle;
+$('back').onclick=()=>seek(at-1);
+$('latest').onclick=()=>seek(frames.length-1);
 $('step').onclick=()=>{if(at<frames.length-1)seek(at+1);else if(!imported){review=false;advance(1)}};
 async function advance(n){
  if(ticking||opening||!id)return;
@@ -209,7 +217,9 @@ async function advance(n){
    if(g!==generation||!data)return;
    data.trim().split('\n').forEach(l=>add(JSON.parse(l)));
    if(!review)at=frames.length-1;
-   if(at>=6000)pause();paint();$('export').disabled=false;$('csv').disabled=false
+   if(at>=6000)pause();
+   else if(!playing)controls();
+   paint();$('export').disabled=false;$('csv').disabled=false
  }catch(e){if(g===generation){pause();warn(e.message)}}finally{ticking=false}
 }
 function loop(now){
