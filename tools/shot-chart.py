@@ -84,7 +84,8 @@ def parse_note(note):
 
 
 def rows_of(text):
-    reader = csv.DictReader(io.StringIO(text))
+    # A recording cut off mid-write can end in NUL padding, which the csv module refuses.
+    reader = csv.DictReader(io.StringIO(text.replace('\0', '')))
     if not reader.fieldnames or 'kind' not in reader.fieldnames or 'note' not in reader.fieldnames:
         return []
     return [r for r in reader if r.get('kind') in SHOT_KINDS]

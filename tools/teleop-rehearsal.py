@@ -11,6 +11,7 @@ Review any draft waypoints for clearances before using them. Both match autos ru
 """
 import argparse
 import csv
+import io
 import math
 from pathlib import Path
 
@@ -243,8 +244,9 @@ def position_gaps(rows):
 
 
 def summarize(recording, args):
-    with recording.open(newline='') as f:
-        rows = list(csv.DictReader(f))
+    # A recording cut off mid-write can end in NUL padding, which the csv module refuses.
+    text = recording.read_text(errors='replace').replace('\0', '')
+    rows = list(csv.DictReader(io.StringIO(text, newline='')))
     lines = [f'# {recording.name}', '']
     if not rows:
         return lines + ['Empty file: the run never reached START.', ''], []

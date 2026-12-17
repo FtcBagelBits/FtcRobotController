@@ -125,7 +125,8 @@ def iso_from_stamp(stamp):
 
 
 def text_of(data):
-    return data.decode('utf-8', errors='replace')
+    # A recording cut off mid-write can end in NUL padding, which the csv module refuses.
+    return data.decode('utf-8', errors='replace').replace('\0', '')
 
 
 def csv_rows(data):

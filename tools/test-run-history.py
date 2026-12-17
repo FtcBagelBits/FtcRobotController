@@ -214,6 +214,13 @@ class RunHistoryTest(unittest.TestCase):
                          ('1.00', '15.50', '', ''))
         self.assertFalse((self.runs / '2026-11-18' / RUN / 'slim-trace.csv').exists())
 
+    def test_recording_cut_off_with_nul_padding_still_reads(self):
+        teleop = self.session / 'pollen-hive' / 'teleop' / 'teleop-20261118-193713.csv'
+        teleop.write_bytes(teleop.read_bytes() + b'\0' * 3206)  # As on the Hub after an interrupted write.
+        self.tool(self.session)
+        r = self.index()['teleop-20261118-193713']
+        self.assertEqual((r['r1_presses'], r['rehearsals'], r['slowest_loop_ms']), ('2', '1', '30.00'))
+
     def test_session_without_hive_folder_fails(self):
         empty = self.tmp / 'broken-20261118-120000'
         empty.mkdir()
