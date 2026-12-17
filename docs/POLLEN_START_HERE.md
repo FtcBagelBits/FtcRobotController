@@ -39,18 +39,19 @@ If the robot starts a distance shot, `PollenBot.launch()` checks it each loop.
 When feeding begins, `trackShots()` starts a volley. `markScore()` lets you tell
 the robot what went in. Calibration Hive Aim uses the D-pad to pick a sensor instead.
 
-Find these four rows in the [December 3 recording](../runs/2026-12-03/teleop-20261203-174804/timeline.csv).
-Search for `SHOT_START n=1` to get to the first one.
+Open the [December 12 TeleOp timeline](../runs/2026-12-12/teleop-20261212-103143/timeline.csv)
+from 10:31 a.m. (v81). Search for `SHOT_START n=2` to follow the second Circle
+attempt. Times are in seconds from START.
 
 | Seconds | Event | What did we learn? |
 | ---: | --- | --- |
-| 160.9176 | SHOT_START | The first target was 1166 ticks/s |
-| 161.7596 | SHOT_SPEED | A new distance reading changed the target to 1167 ticks/s |
-| 161.7704 | SHOT_FEED | The wheel measured 1140 ticks/s, close enough to start feeding |
-| 164.7734 | SHOT_DONE | The program finished the feed command |
+| 43.1129 | SHOT_START | The camera measured 49.0 inches, so the target was 1,032 ticks/s |
+| 46.1289 | SHOT_SPEED | A new reading of 48.9 inches changed the target to 1,031 ticks/s |
+| 46.1405 | SHOT_FEED | The wheel measured 1,040 ticks/s, close enough to start feeding |
+| 49.1465 | SHOT_DONE | The program finished the feed command |
 
-How many went in? This older file has no driver marks, so we cannot tell. Find
-the next `SHOT_CANCEL` to see what happens when the driver turns during a feed.
+How many went in? The driver left no score marks, so we cannot tell. Find
+`SHOT_CANCEL n=3` to see what happens when the driver turns during the next feed.
 The [download](POLLEN_LOGGING.md) now puts each attempt on one row.
 
 ### What if a position reading fails?
