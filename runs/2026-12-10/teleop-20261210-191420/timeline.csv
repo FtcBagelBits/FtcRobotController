@@ -1,0 +1,21 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v57 installed=2026-12-10T19:08:37 opmode=PollenBot launcher=1040.0 spinup=3.0 agitator=1.0 drive=1.0 settings=CHANGED reverse=140 feedBoost=0.5 facing=back-to-hive pinpoint=READY bat
+0.1095,LIGHT,0,LIGHT color=YELLOW why=camera_56_in:_outside_38-52
+13.6908,LIGHT,0,LIGHT color=GREEN why=camera_46_in
+14.7554,LIGHT,0,LIGHT color=YELLOW why=camera_30_in:_outside_38-52
+15.7504,LIGHT,0,LIGHT color=GREEN why=camera_50_in
+19.5572,SHOT,0,SHOT n=1 how=r1 distance_in=52.1 source=camera target_tps=1040 x_in=-35.2 y_in=-7.3 heading_deg=250.0 battery_v=12.49
+24.3217,LIGHT,0,LIGHT color=YELLOW why=camera_52_in:_outside_38-52
+28.0311,LAUNCHER,0,VOLLEY n=1 target_tps=1040 spinup_s=1.76 feed_s=8.47 dips=2 min_pct=88.5 worst_recover_s=0.74 unrecovered=false last_dip_s=4.13
+28.0336,SHOT,0,SHOT_END n=1 feed_s=8.47 dips=2 min_pct=88.5
+30.3895,LIGHT,0,LIGHT color=GREEN why=camera_49_in
+31.2714,LIGHT,0,LIGHT color=YELLOW why=camera_37_in:_outside_38-52
+32.1281,SHOT,0,SHOT n=2 how=r1 distance_in=37.3 source=camera target_tps=1040 x_in=-29.0 y_in=7.6 heading_deg=264.3 battery_v=12.19
+32.6478,LIGHT,0,LIGHT color=GREEN why=camera_43_in
+40.8921,LAUNCHER,0,VOLLEY n=2 target_tps=1040 spinup_s=0.94 feed_s=8.76 dips=4 min_pct=90.4 worst_recover_s=0.36 unrecovered=false last_dip_s=7.00
+40.8947,SHOT,0,SHOT_END n=2 feed_s=8.76 dips=4 min_pct=90.4
+41.3670,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_40_in"
+48.9633,LIGHT,0,LIGHT color=GREEN why=camera_43_in
+107.5576,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+107.8667,LIGHT,0,LIGHT color=GREEN why=camera_43_in
+119.5387,STOP,0,

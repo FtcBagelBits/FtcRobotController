@@ -1,0 +1,25 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.150,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -12.7 deg)",0.00,0.00,0.00
+0.220,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -12.7 deg)",0.00,0.00,0.00
+1.655,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -12.7 degrees,7.54,10.48,0.25
+2.171,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,8.23,10.35,-12.35
+2.574,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,8.27,10.34,-12.20
+2.663,FIRST,UNKNOWN,true,Feeding primary preload,8.27,10.34,-12.22
+6.167,OUTBOUND:,UNKNOWN,false,First feed duration complete; starting collection trip,8.27,10.34,-12.13
+6.249,OUTBOUND: TO TURN SPOT,UNKNOWN,false,First feed duration complete; starting collection trip,8.27,10.34,-12.14
+6.373,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,First feed duration complete; starting collection trip,8.29,10.33,-12.18
+7.806,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,7.93,10.59,88.41
+10.419,FLOWER:,UNKNOWN,false,First feed duration complete; starting collection trip,38.01,35.36,90.25
+10.507,FLOWER: Lower drainer,UNKNOWN,false,First feed duration complete; starting collection trip,38.00,35.31,90.34
+10.926,FLOWER: Approach flower,UNKNOWN,false,First feed duration complete; starting collection trip,37.98,35.35,90.24
+12.056,RETURN:,UNKNOWN,false,Approach flower did not settle | node=Approach flower target_in=38.01/45.60 target_deg=90.00 distance_in=0.11 heading_error_deg=-0.12 node_s=1.116 no_progress_s=0.378; returning to shooting position,38.05,45.70,89.88
+12.133,RETURN: CLEAR COLLECTION SITE,UNKNOWN,false,Approach flower did not settle | node=Approach flower target_in=38.01/45.60 target_deg=90.00 distance_in=0.11 heading_error_deg=-0.12 node_s=1.116 no_progress_s=0.378; returning to shooting position,38.05,45.36,90.33
+13.406,RETURN: TURN SHOOTER TO HIVE,UNKNOWN,false,Approach flower did not settle | node=Approach flower target_in=38.01/45.60 target_deg=90.00 distance_in=0.11 heading_error_deg=-0.12 node_s=1.116 no_progress_s=0.378; returning to shooting position,38.02,35.17,90.26
+14.915,RETURN: RETURN SHOOT POSITION,UNKNOWN,false,Approach flower did not settle | node=Approach flower target_in=38.01/45.60 target_deg=90.00 distance_in=0.11 heading_error_deg=-0.12 node_s=1.116 no_progress_s=0.378; returning to shooting position,38.02,35.32,1.04
+16.327,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -12.7 degrees,8.16,11.39,1.33
+16.537,SECOND,UNKNOWN,false,Aim turn incomplete (10.0 deg off); shooting anyway,5.26,9.01,-2.72
+21.557,PARK: CLEAR COLLECTION SITE,UNKNOWN,false,"Park deadline during SECOND, 8.46 s left, idle by 27.0",4.36,8.38,-8.59
+21.986,PARK: RETURN SHOOT POSITION,UNKNOWN,false,"Park deadline during SECOND, 8.46 s left, idle by 27.0",4.38,8.34,-1.10
+22.991,PARK: PARK CORNER,UNKNOWN,false,"Park deadline during SECOND, 8.46 s left, idle by 27.0",7.98,10.42,-0.03
+24.580,PARK: PARK,UNKNOWN,false,"Park deadline during SECOND, 8.46 s left, idle by 27.0",4.01,27.82,-0.13
+27.748,DONE,UNKNOWN,false,Finished departure,87.30,46.18,0.44

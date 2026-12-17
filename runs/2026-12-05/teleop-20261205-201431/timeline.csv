@@ -1,0 +1,201 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v56 installed=2026-12-03T18:11:51 opmode=PollenBot launcher=1160.0 spinup=3.0 agitator=1.0 drive=1.0 settings=DEFAULTS reverse=140 feedBoost=0.5 facing=back-to-hive pinpoint=READY ba
+0.1279,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+1.4913,SHOT,0,SHOT n=1 how=r1 distance_in=NaN source=none target_tps=1160 x_in=0.0 y_in=0.0 heading_deg=0.0 battery_v=12.14
+1.5762,LAUNCHER,0,VOLLEY n=1 target_tps=1160 spinup_s=NaN feed_s=0.08 dips=1 min_pct=117.2 worst_recover_s=0.00 unrecovered=true last_dip_s=0.05
+1.5797,SHOT,0,SHOT_END n=1 feed_s=0.08 dips=1 min_pct=117.2
+2.6024,SHOT,0,SHOT n=2 how=r1 distance_in=NaN source=none target_tps=1160 x_in=0.0 y_in=0.0 heading_deg=0.0 battery_v=12.14
+2.6850,LAUNCHER,0,VOLLEY n=2 target_tps=1160 spinup_s=NaN feed_s=0.08 dips=0 min_pct=150.0 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+2.6900,SHOT,0,SHOT_END n=2 feed_s=0.08 dips=0 min_pct=150.0
+18.0023,SHOT,0,SHOT n=3 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.1 battery_v=12.09
+18.0318,LAUNCHER,0,VOLLEY n=3 target_tps=1160 spinup_s=NaN feed_s=0.03 dips=0 min_pct=151.7 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+18.0348,SHOT,0,SHOT_END n=3 feed_s=0.03 dips=0 min_pct=151.7
+20.3591,SHOT,0,SHOT n=4 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.1 battery_v=12.11
+20.4879,LAUNCHER,0,VOLLEY n=4 target_tps=1160 spinup_s=NaN feed_s=0.13 dips=1 min_pct=6.9 worst_recover_s=0.00 unrecovered=true last_dip_s=0.04
+20.4906,SHOT,0,SHOT_END n=4 feed_s=0.13 dips=1 min_pct=6.9
+20.7992,SHOT,0,SHOT n=5 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.1 battery_v=12.11
+21.6730,LAUNCHER,0,VOLLEY n=5 target_tps=1160 spinup_s=NaN feed_s=0.87 dips=5 min_pct=-82.8 worst_recover_s=0.00 unrecovered=true last_dip_s=0.75
+21.6761,SHOT,0,SHOT_END n=5 feed_s=0.87 dips=5 min_pct=-82.8
+22.1947,SHOT,0,SHOT n=6 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.1 battery_v=10.90
+23.7654,LAUNCHER,0,VOLLEY n=6 target_tps=1160 spinup_s=1.40 feed_s=1.57 dips=10 min_pct=-122.4 worst_recover_s=0.10 unrecovered=true last_dip_s=1.48
+23.7689,SHOT,0,SHOT_END n=6 feed_s=1.57 dips=10 min_pct=-122.4
+24.9391,SHOT,0,SHOT n=7 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.1 battery_v=12.06
+25.0209,LAUNCHER,0,VOLLEY n=7 target_tps=1160 spinup_s=NaN feed_s=0.08 dips=1 min_pct=155.2 worst_recover_s=0.00 unrecovered=true last_dip_s=0.04
+25.0235,SHOT,0,SHOT_END n=7 feed_s=0.08 dips=1 min_pct=155.2
+25.7645,SHOT,0,SHOT n=8 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.1 battery_v=12.06
+25.8153,LAUNCHER,0,VOLLEY n=8 target_tps=1160 spinup_s=NaN feed_s=0.05 dips=0 min_pct=153.4 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+25.8193,SHOT,0,SHOT_END n=8 feed_s=0.05 dips=0 min_pct=153.4
+26.3314,SHOT,0,SHOT n=9 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.1 battery_v=12.06
+26.4461,LAUNCHER,0,VOLLEY n=9 target_tps=1160 spinup_s=0.20 feed_s=0.12 dips=1 min_pct=34.5 worst_recover_s=0.06 unrecovered=false last_dip_s=0.02
+26.4503,SHOT,0,SHOT_END n=9 feed_s=0.12 dips=1 min_pct=34.5
+29.9915,AIM,0,AIM_REFUSED source=CAMERA reason=no_tags target_left_in=-2.0 camera_bearing_deg=none cell=none tags=0 cam_dist_in=none odo_target_deg=unknown odo_turn_deg=unknown x_in=-0.00 y_in=0.00 heading_deg=0.15
+31.9112,AIM,0,AIM_REFUSED source=CAMERA reason=no_tags target_left_in=-2.0 camera_bearing_deg=none cell=none tags=0 cam_dist_in=none odo_target_deg=unknown odo_turn_deg=unknown x_in=-0.00 y_in=0.00 heading_deg=0.15
+33.5594,AIM,0,AIM_REFUSED source=CAMERA reason=no_tags target_left_in=-2.0 camera_bearing_deg=none cell=none tags=0 cam_dist_in=none odo_target_deg=unknown odo_turn_deg=unknown x_in=-0.00 y_in=0.00 heading_deg=0.15
+36.1646,SHOT,0,SHOT n=10 how=r1 distance_in=NaN source=none target_tps=1160 x_in=0.0 y_in=0.0 heading_deg=0.2 battery_v=12.08
+36.4437,LAUNCHER,0,VOLLEY n=10 target_tps=1160 spinup_s=NaN feed_s=0.28 dips=2 min_pct=5.2 worst_recover_s=0.00 unrecovered=true last_dip_s=0.14
+36.4477,SHOT,0,SHOT_END n=10 feed_s=0.28 dips=2 min_pct=5.2
+36.7669,SHOT,0,SHOT n=11 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.2 battery_v=11.98
+38.0493,LAUNCHER,0,VOLLEY n=11 target_tps=1160 spinup_s=0.15 feed_s=1.28 dips=8 min_pct=-94.8 worst_recover_s=0.03 unrecovered=true last_dip_s=1.16
+38.0547,SHOT,0,SHOT_END n=11 feed_s=1.28 dips=8 min_pct=-94.8
+50.6039,SHOT,0,SHOT n=12 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.2 battery_v=12.07
+50.7574,LAUNCHER,0,VOLLEY n=12 target_tps=1160 spinup_s=NaN feed_s=0.15 dips=1 min_pct=-51.7 worst_recover_s=0.00 unrecovered=true last_dip_s=0.05
+50.7623,SHOT,0,SHOT_END n=12 feed_s=0.15 dips=1 min_pct=-51.7
+50.9643,SHOT,0,SHOT n=13 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.2 battery_v=11.28
+51.2483,LAUNCHER,0,VOLLEY n=13 target_tps=1160 spinup_s=0.06 feed_s=0.28 dips=2 min_pct=96.6 worst_recover_s=0.05 unrecovered=false last_dip_s=0.25
+51.2522,SHOT,0,SHOT_END n=13 feed_s=0.28 dips=2 min_pct=96.6
+54.2125,SHOT,0,SHOT n=14 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.3 battery_v=12.04
+54.3233,LAUNCHER,0,VOLLEY n=14 target_tps=1160 spinup_s=NaN feed_s=0.11 dips=1 min_pct=-13.8 worst_recover_s=0.00 unrecovered=true last_dip_s=0.05
+54.3267,SHOT,0,SHOT_END n=14 feed_s=0.11 dips=1 min_pct=-13.8
+54.5731,SHOT,0,SHOT n=15 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=0.0 heading_deg=0.3 battery_v=12.04
+55.7278,LAUNCHER,0,VOLLEY n=15 target_tps=1160 spinup_s=0.02 feed_s=1.15 dips=5 min_pct=91.4 worst_recover_s=0.04 unrecovered=false last_dip_s=1.00
+55.7314,SHOT,0,SHOT_END n=15 feed_s=1.15 dips=5 min_pct=91.4
+58.7063,SHOT,0,SHOT n=16 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.3 battery_v=11.87
+59.7263,LAUNCHER,0,VOLLEY n=16 target_tps=1160 spinup_s=0.32 feed_s=1.02 dips=7 min_pct=-51.7 worst_recover_s=0.01 unrecovered=true last_dip_s=0.95
+59.7305,SHOT,0,SHOT_END n=16 feed_s=1.02 dips=7 min_pct=-51.7
+61.2524,SHOT,0,SHOT n=17 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=11.90
+61.5374,LAUNCHER,0,VOLLEY n=17 target_tps=1160 spinup_s=0.32 feed_s=0.28 dips=2 min_pct=-50.0 worst_recover_s=0.02 unrecovered=false last_dip_s=0.21
+61.5400,SHOT,0,SHOT_END n=17 feed_s=0.28 dips=2 min_pct=-50.0
+61.7811,SHOT,0,SHOT n=18 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=11.90
+61.9680,LAUNCHER,0,VOLLEY n=18 target_tps=1160 spinup_s=0.08 feed_s=0.19 dips=2 min_pct=93.1 worst_recover_s=0.05 unrecovered=false last_dip_s=0.17
+61.9704,SHOT,0,SHOT_END n=18 feed_s=0.19 dips=2 min_pct=93.1
+62.3098,SHOT,0,SHOT n=19 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=10.58
+62.4077,LAUNCHER,0,VOLLEY n=19 target_tps=1160 spinup_s=NaN feed_s=0.10 dips=1 min_pct=43.1 worst_recover_s=0.00 unrecovered=true last_dip_s=0.03
+62.4102,SHOT,0,SHOT_END n=19 feed_s=0.10 dips=1 min_pct=43.1
+62.9087,SHOT,0,SHOT n=20 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=12.00
+62.9354,LAUNCHER,0,VOLLEY n=20 target_tps=1160 spinup_s=NaN feed_s=0.03 dips=0 min_pct=139.7 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+62.9407,SHOT,0,SHOT_END n=20 feed_s=0.03 dips=0 min_pct=139.7
+63.3080,SHOT,0,SHOT n=21 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=12.00
+63.3637,LAUNCHER,0,VOLLEY n=21 target_tps=1160 spinup_s=NaN feed_s=0.06 dips=0 min_pct=122.4 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+63.3691,SHOT,0,SHOT_END n=21 feed_s=0.06 dips=0 min_pct=122.4
+63.7092,SHOT,0,SHOT n=22 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=12.00
+63.7601,LAUNCHER,0,VOLLEY n=22 target_tps=1160 spinup_s=0.09 feed_s=0.05 dips=0 min_pct=103.4 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+63.7625,SHOT,0,SHOT_END n=22 feed_s=0.05 dips=0 min_pct=103.4
+64.2154,SHOT,0,SHOT n=23 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=11.88
+64.2522,LAUNCHER,0,VOLLEY n=23 target_tps=1160 spinup_s=NaN feed_s=0.04 dips=0 min_pct=115.5 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+64.2549,SHOT,0,SHOT_END n=23 feed_s=0.04 dips=0 min_pct=115.5
+64.7617,SHOT,0,SHOT n=24 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=11.88
+64.7922,LAUNCHER,0,VOLLEY n=24 target_tps=1160 spinup_s=NaN feed_s=0.03 dips=0 min_pct=119.0 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+64.7969,SHOT,0,SHOT_END n=24 feed_s=0.03 dips=0 min_pct=119.0
+65.0471,SHOT,0,SHOT n=25 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=11.93
+65.1992,LAUNCHER,0,VOLLEY n=25 target_tps=1160 spinup_s=0.00 feed_s=0.15 dips=1 min_pct=93.1 worst_recover_s=0.03 unrecovered=false last_dip_s=0.02
+65.2044,SHOT,0,SHOT_END n=25 feed_s=0.15 dips=1 min_pct=93.1
+65.8798,SHOT,0,SHOT n=26 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=11.98
+66.0097,LAUNCHER,0,VOLLEY n=26 target_tps=1160 spinup_s=0.06 feed_s=0.13 dips=1 min_pct=94.8 worst_recover_s=0.05 unrecovered=false last_dip_s=0.02
+66.0132,SHOT,0,SHOT_END n=26 feed_s=0.13 dips=1 min_pct=94.8
+66.5726,SHOT,0,SHOT n=27 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=11.98
+66.6964,LAUNCHER,0,VOLLEY n=27 target_tps=1160 spinup_s=NaN feed_s=0.12 dips=1 min_pct=-50.0 worst_recover_s=0.00 unrecovered=true last_dip_s=0.04
+66.7001,SHOT,0,SHOT_END n=27 feed_s=0.12 dips=1 min_pct=-50.0
+71.0148,SHOT,0,SHOT n=28 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=12.00
+71.0894,LAUNCHER,0,VOLLEY n=28 target_tps=1160 spinup_s=NaN feed_s=0.07 dips=1 min_pct=155.2 worst_recover_s=0.00 unrecovered=true last_dip_s=0.05
+71.0940,SHOT,0,SHOT_END n=28 feed_s=0.07 dips=1 min_pct=155.2
+74.3048,SHOT,0,SHOT n=29 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.1 y_in=-0.0 heading_deg=0.4 battery_v=12.00
+74.4147,LAUNCHER,0,VOLLEY n=29 target_tps=1160 spinup_s=NaN feed_s=0.11 dips=1 min_pct=37.9 worst_recover_s=0.00 unrecovered=true last_dip_s=0.07
+74.4184,SHOT,0,SHOT_END n=29 feed_s=0.11 dips=1 min_pct=37.9
+74.8525,SHOT,0,SHOT n=30 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.1 y_in=-0.0 heading_deg=0.4 battery_v=12.00
+74.8808,LAUNCHER,0,VOLLEY n=30 target_tps=1160 spinup_s=NaN feed_s=0.03 dips=0 min_pct=119.0 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+74.8881,SHOT,0,SHOT_END n=30 feed_s=0.03 dips=0 min_pct=119.0
+78.3134,SHOT,0,SHOT n=31 how=r1 distance_in=NaN source=none target_tps=1160 x_in=0.0 y_in=-0.0 heading_deg=0.3 battery_v=11.99
+78.5024,LAUNCHER,0,VOLLEY n=31 target_tps=1160 spinup_s=NaN feed_s=0.19 dips=1 min_pct=-51.7 worst_recover_s=0.00 unrecovered=true last_dip_s=0.04
+78.5050,SHOT,0,SHOT_END n=31 feed_s=0.19 dips=1 min_pct=-51.7
+78.8218,SHOT,0,SHOT n=32 how=r1 distance_in=NaN source=none target_tps=1160 x_in=0.0 y_in=-0.0 heading_deg=0.3 battery_v=11.99
+79.6512,LAUNCHER,0,VOLLEY n=32 target_tps=1160 spinup_s=NaN feed_s=0.83 dips=6 min_pct=-39.7 worst_recover_s=0.00 unrecovered=true last_dip_s=0.79
+79.6565,SHOT,0,SHOT_END n=32 feed_s=0.83 dips=6 min_pct=-39.7
+79.8975,SHOT,0,SHOT n=33 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.1 y_in=-0.0 heading_deg=0.3 battery_v=10.68
+80.0984,LAUNCHER,0,VOLLEY n=33 target_tps=1160 spinup_s=0.07 feed_s=0.20 dips=1 min_pct=93.1 worst_recover_s=0.03 unrecovered=false last_dip_s=0.04
+80.1094,SHOT,0,SHOT_END n=33 feed_s=0.20 dips=1 min_pct=93.1
+80.3460,SHOT,0,SHOT n=34 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.4 battery_v=11.34
+81.7067,LAUNCHER,0,VOLLEY n=34 target_tps=1160 spinup_s=0.11 feed_s=1.36 dips=9 min_pct=-39.7 worst_recover_s=0.01 unrecovered=true last_dip_s=1.24
+81.7125,SHOT,0,SHOT_END n=34 feed_s=1.36 dips=9 min_pct=-39.7
+83.8724,SHOT,0,SHOT n=35 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.5 battery_v=11.78
+84.8493,LAUNCHER,0,VOLLEY n=35 target_tps=1160 spinup_s=0.32 feed_s=0.98 dips=7 min_pct=-48.3 worst_recover_s=0.01 unrecovered=true last_dip_s=0.94
+84.8520,SHOT,0,SHOT_END n=35 feed_s=0.98 dips=7 min_pct=-48.3
+85.0916,SHOT,0,SHOT n=36 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.5 battery_v=11.90
+85.6265,LAUNCHER,0,VOLLEY n=36 target_tps=1160 spinup_s=0.04 feed_s=0.53 dips=3 min_pct=93.1 worst_recover_s=0.02 unrecovered=false last_dip_s=0.40
+85.6329,SHOT,0,SHOT_END n=36 feed_s=0.53 dips=3 min_pct=93.1
+86.2611,SHOT,0,SHOT n=37 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.5 battery_v=11.92
+86.7364,LAUNCHER,0,VOLLEY n=37 target_tps=1160 spinup_s=0.47 feed_s=0.48 dips=3 min_pct=-48.3 worst_recover_s=0.00 unrecovered=false last_dip_s=0.38
+86.7404,SHOT,0,SHOT_END n=37 feed_s=0.48 dips=3 min_pct=-48.3
+87.5716,SHOT,0,SHOT n=38 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.5 battery_v=11.91
+87.6181,LAUNCHER,0,VOLLEY n=38 target_tps=1160 spinup_s=NaN feed_s=0.05 dips=0 min_pct=172.4 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+87.6218,SHOT,0,SHOT_END n=38 feed_s=0.05 dips=0 min_pct=172.4
+106.8904,SHOT,0,SHOT n=39 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.7 battery_v=11.95
+106.9863,LAUNCHER,0,VOLLEY n=39 target_tps=1160 spinup_s=NaN feed_s=0.10 dips=1 min_pct=1.7 worst_recover_s=0.00 unrecovered=true last_dip_s=0.04
+106.9897,SHOT,0,SHOT_END n=39 feed_s=0.10 dips=1 min_pct=1.7
+107.2521,SHOT,0,SHOT n=40 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.7 battery_v=11.95
+107.3803,LAUNCHER,0,VOLLEY n=40 target_tps=1160 spinup_s=0.00 feed_s=0.13 dips=1 min_pct=82.8 worst_recover_s=0.04 unrecovered=false last_dip_s=0.02
+107.3845,SHOT,0,SHOT_END n=40 feed_s=0.13 dips=1 min_pct=82.8
+107.9516,SHOT,0,SHOT n=41 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.7 battery_v=11.20
+108.0192,LAUNCHER,0,VOLLEY n=41 target_tps=1160 spinup_s=NaN feed_s=0.07 dips=0 min_pct=153.4 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+108.0242,SHOT,0,SHOT_END n=41 feed_s=0.07 dips=0 min_pct=153.4
+108.5221,SHOT,0,SHOT n=42 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.7 battery_v=11.93
+108.5733,LAUNCHER,0,VOLLEY n=42 target_tps=1160 spinup_s=NaN feed_s=0.05 dips=0 min_pct=155.2 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+108.5785,SHOT,0,SHOT_END n=42 feed_s=0.05 dips=0 min_pct=155.2
+108.9813,SHOT,0,SHOT n=43 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.7 battery_v=11.93
+109.0042,LAUNCHER,0,VOLLEY n=43 target_tps=1160 spinup_s=NaN feed_s=0.02 dips=0 min_pct=108.6 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+109.0068,SHOT,0,SHOT_END n=43 feed_s=0.02 dips=0 min_pct=108.6
+109.2426,SHOT,0,SHOT n=44 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.7 battery_v=11.93
+109.3767,LAUNCHER,0,VOLLEY n=44 target_tps=1160 spinup_s=0.00 feed_s=0.13 dips=1 min_pct=87.9 worst_recover_s=0.05 unrecovered=false last_dip_s=0.02
+109.3795,SHOT,0,SHOT_END n=44 feed_s=0.13 dips=1 min_pct=87.9
+109.6242,SHOT,0,SHOT n=45 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.7 battery_v=10.63
+109.6550,LAUNCHER,0,VOLLEY n=45 target_tps=1160 spinup_s=NaN feed_s=0.03 dips=0 min_pct=119.0 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+109.6586,SHOT,0,SHOT_END n=45 feed_s=0.03 dips=0 min_pct=119.0
+112.2770,SHOT,0,SHOT n=46 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.7 battery_v=11.93
+112.3271,LAUNCHER,0,VOLLEY n=46 target_tps=1160 spinup_s=0.11 feed_s=0.05 dips=0 min_pct=98.3 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+112.3314,SHOT,0,SHOT_END n=46 feed_s=0.05 dips=0 min_pct=98.3
+113.6843,SHOT,0,SHOT n=47 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.0 y_in=-0.0 heading_deg=0.7 battery_v=11.93
+113.7188,LAUNCHER,0,VOLLEY n=47 target_tps=1160 spinup_s=NaN feed_s=0.04 dips=0 min_pct=125.9 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+113.7222,SHOT,0,SHOT_END n=47 feed_s=0.04 dips=0 min_pct=125.9
+150.7162,SHOT,0,SHOT n=48 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.2 battery_v=11.79
+151.4494,LAUNCHER,0,VOLLEY n=48 target_tps=1160 spinup_s=NaN feed_s=0.74 dips=5 min_pct=-50.0 worst_recover_s=0.00 unrecovered=true last_dip_s=0.65
+151.4521,SHOT,0,SHOT_END n=48 feed_s=0.74 dips=5 min_pct=-50.0
+151.7956,SHOT,0,SHOT n=49 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.2 battery_v=11.91
+151.9242,LAUNCHER,0,VOLLEY n=49 target_tps=1160 spinup_s=0.07 feed_s=0.13 dips=1 min_pct=60.3 worst_recover_s=0.00 unrecovered=true last_dip_s=0.08
+151.9282,SHOT,0,SHOT_END n=49 feed_s=0.13 dips=1 min_pct=60.3
+152.1810,SHOT,0,SHOT n=50 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.2 battery_v=11.91
+152.3895,LAUNCHER,0,VOLLEY n=50 target_tps=1160 spinup_s=0.02 feed_s=0.21 dips=1 min_pct=91.4 worst_recover_s=0.00 unrecovered=false last_dip_s=0.02
+152.3934,SHOT,0,SHOT_END n=50 feed_s=0.21 dips=1 min_pct=91.4
+152.5630,SHOT,0,SHOT n=51 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.2 battery_v=11.91
+152.8633,LAUNCHER,0,VOLLEY n=51 target_tps=1160 spinup_s=NaN feed_s=0.30 dips=2 min_pct=-36.2 worst_recover_s=0.00 unrecovered=true last_dip_s=0.15
+152.8685,SHOT,0,SHOT_END n=51 feed_s=0.30 dips=2 min_pct=-36.2
+159.1813,SHOT,0,SHOT n=52 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.2 battery_v=11.74
+159.9020,LAUNCHER,0,VOLLEY n=52 target_tps=1160 spinup_s=NaN feed_s=0.72 dips=5 min_pct=-46.6 worst_recover_s=0.00 unrecovered=true last_dip_s=0.64
+159.9067,SHOT,0,SHOT_END n=52 feed_s=0.72 dips=5 min_pct=-46.6
+160.2999,SHOT,0,SHOT n=53 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.2 battery_v=10.76
+160.3707,LAUNCHER,0,VOLLEY n=53 target_tps=1160 spinup_s=0.09 feed_s=0.07 dips=1 min_pct=93.1 worst_recover_s=0.00 unrecovered=true last_dip_s=0.03
+160.3736,SHOT,0,SHOT_END n=53 feed_s=0.07 dips=1 min_pct=93.1
+160.9057,SHOT,0,SHOT n=54 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.2 battery_v=11.89
+160.9837,LAUNCHER,0,VOLLEY n=54 target_tps=1160 spinup_s=NaN feed_s=0.08 dips=1 min_pct=62.1 worst_recover_s=0.00 unrecovered=true last_dip_s=0.04
+160.9902,SHOT,0,SHOT_END n=54 feed_s=0.08 dips=1 min_pct=62.1
+161.1657,SHOT,0,SHOT n=55 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.3 battery_v=11.89
+161.4187,LAUNCHER,0,VOLLEY n=55 target_tps=1160 spinup_s=0.08 feed_s=0.25 dips=1 min_pct=93.1 worst_recover_s=0.06 unrecovered=false last_dip_s=0.03
+161.4213,SHOT,0,SHOT_END n=55 feed_s=0.25 dips=1 min_pct=93.1
+162.1797,SHOT,0,SHOT n=56 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.3 battery_v=11.89
+162.2130,LAUNCHER,0,VOLLEY n=56 target_tps=1160 spinup_s=NaN feed_s=0.03 dips=0 min_pct=153.4 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+162.2161,SHOT,0,SHOT_END n=56 feed_s=0.03 dips=0 min_pct=153.4
+162.6632,SHOT,0,SHOT n=57 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.3 battery_v=11.89
+162.7470,LAUNCHER,0,VOLLEY n=57 target_tps=1160 spinup_s=NaN feed_s=0.08 dips=1 min_pct=113.8 worst_recover_s=0.00 unrecovered=true last_dip_s=0.06
+162.7505,SHOT,0,SHOT_END n=57 feed_s=0.08 dips=1 min_pct=113.8
+163.3621,SHOT,0,SHOT n=58 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.2 battery_v=11.87
+163.4576,LAUNCHER,0,VOLLEY n=58 target_tps=1160 spinup_s=NaN feed_s=0.10 dips=1 min_pct=91.4 worst_recover_s=0.00 unrecovered=true last_dip_s=0.06
+163.4608,SHOT,0,SHOT_END n=58 feed_s=0.10 dips=1 min_pct=91.4
+167.8300,SHOT,0,SHOT n=59 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.3 battery_v=11.91
+167.9114,LAUNCHER,0,VOLLEY n=59 target_tps=1160 spinup_s=NaN feed_s=0.08 dips=1 min_pct=124.1 worst_recover_s=0.00 unrecovered=true last_dip_s=0.05
+167.9167,SHOT,0,SHOT_END n=59 feed_s=0.08 dips=1 min_pct=124.1
+168.2986,SHOT,0,SHOT n=60 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.3 battery_v=10.16
+168.4486,LAUNCHER,0,VOLLEY n=60 target_tps=1160 spinup_s=0.06 feed_s=0.15 dips=1 min_pct=12.1 worst_recover_s=0.00 unrecovered=true last_dip_s=0.08
+168.4521,SHOT,0,SHOT_END n=60 feed_s=0.15 dips=1 min_pct=12.1
+169.0062,SHOT,0,SHOT n=61 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.3 battery_v=11.90
+169.1303,LAUNCHER,0,VOLLEY n=61 target_tps=1160 spinup_s=NaN feed_s=0.12 dips=1 min_pct=43.1 worst_recover_s=0.00 unrecovered=true last_dip_s=0.03
+169.1356,SHOT,0,SHOT_END n=61 feed_s=0.12 dips=1 min_pct=43.1
+169.7764,SHOT,0,SHOT n=62 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.3 battery_v=11.90
+169.8674,LAUNCHER,0,VOLLEY n=62 target_tps=1160 spinup_s=NaN feed_s=0.09 dips=1 min_pct=136.2 worst_recover_s=0.00 unrecovered=true last_dip_s=0.04
+169.8706,SHOT,0,SHOT_END n=62 feed_s=0.09 dips=1 min_pct=136.2
+170.3170,SHOT,0,SHOT n=63 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.3 battery_v=11.85
+170.5801,LAUNCHER,0,VOLLEY n=63 target_tps=1160 spinup_s=NaN feed_s=0.26 dips=2 min_pct=-32.8 worst_recover_s=0.00 unrecovered=true last_dip_s=0.15
+170.5826,SHOT,0,SHOT_END n=63 feed_s=0.26 dips=2 min_pct=-32.8
+170.9193,SHOT,0,SHOT n=64 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.3 battery_v=11.85
+171.1806,LAUNCHER,0,VOLLEY n=64 target_tps=1160 spinup_s=0.16 feed_s=0.26 dips=1 min_pct=93.1 worst_recover_s=0.03 unrecovered=false last_dip_s=0.06
+171.1865,SHOT,0,SHOT_END n=64 feed_s=0.26 dips=1 min_pct=93.1
+175.5161,SHOT,0,SHOT n=65 how=r1 distance_in=NaN source=none target_tps=1160 x_in=-0.3 y_in=1.2 heading_deg=1.3 battery_v=11.89
+175.6124,LAUNCHER,0,VOLLEY n=65 target_tps=1160 spinup_s=NaN feed_s=0.10 dips=1 min_pct=91.4 worst_recover_s=0.00 unrecovered=true last_dip_s=0.06
+175.6164,SHOT,0,SHOT_END n=65 feed_s=0.10 dips=1 min_pct=91.4

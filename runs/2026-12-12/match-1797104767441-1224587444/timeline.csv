@@ -1,0 +1,33 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.201,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -12.7 deg)",0.00,0.00,0.00
+0.282,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -12.7 deg)",0.00,0.00,0.00
+1.474,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -12.7 degrees,8.23,10.80,-0.48
+1.972,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,8.01,10.88,-12.02
+2.347,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,7.99,10.89,-11.77
+2.442,FIRST,UNKNOWN,true,Feeding primary preload,7.98,10.89,-11.80
+5.930,OUTBOUND:,UNKNOWN,false,First feed duration complete; starting collection trip,7.89,10.88,-12.21
+6.010,OUTBOUND: TO TURN SPOT,UNKNOWN,false,First feed duration complete; starting collection trip,7.89,10.88,-12.22
+6.116,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,First feed duration complete; starting collection trip,7.90,10.88,-12.22
+7.466,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,8.02,10.59,89.65
+9.637,FLOWER:,UNKNOWN,false,First feed duration complete; starting collection trip,38.44,35.08,89.90
+9.712,FLOWER: Lower drainer,UNKNOWN,false,First feed duration complete; starting collection trip,38.44,35.05,89.99
+10.156,FLOWER: Approach flower,UNKNOWN,false,First feed duration complete; starting collection trip,38.45,35.06,89.85
+11.154,FLOWER: SHAKE,UNKNOWN,false,First feed duration complete; starting collection trip,38.37,43.00,89.47
+11.234,FLOWER: Left 1,UNKNOWN,false,First feed duration complete; starting collection trip,38.34,42.91,89.43
+11.953,FLOWER: Right 1,UNKNOWN,false,First feed duration complete; starting collection trip,37.24,42.79,90.41
+12.503,FLOWER: Left 2,UNKNOWN,false,First feed duration complete; starting collection trip,39.70,42.57,91.34
+13.597,FLOWER: Right 2,UNKNOWN,false,First feed duration complete; starting collection trip,36.83,42.90,88.30
+14.718,RETURN:,UNKNOWN,false,Right 2 did not settle | node=Right 2 target_in=39.74/43.00 target_deg=90.00 distance_in=0.16 heading_error_deg=-0.25 node_s=1.127 no_progress_s=0.811; returning to shooting position,39.87,42.91,89.75
+14.803,RETURN: CLEAR COLLECTION SITE,UNKNOWN,false,Right 2 did not settle | node=Right 2 target_in=39.74/43.00 target_deg=90.00 distance_in=0.16 heading_error_deg=-0.25 node_s=1.127 no_progress_s=0.811; returning to shooting position,39.73,42.79,89.41
+15.621,RETURN: TURN SHOOTER TO HIVE,UNKNOWN,false,Right 2 did not settle | node=Right 2 target_in=39.74/43.00 target_deg=90.00 distance_in=0.16 heading_error_deg=-0.25 node_s=1.127 no_progress_s=0.811; returning to shooting position,39.86,35.44,90.27
+16.931,RETURN: RETURN SHOOT POSITION,UNKNOWN,false,Right 2 did not settle | node=Right 2 target_in=39.74/43.00 target_deg=90.00 distance_in=0.16 heading_error_deg=-0.25 node_s=1.127 no_progress_s=0.811; returning to shooting position,39.63,35.16,0.58
+18.708,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -12.7 degrees,7.55,9.70,-0.73
+19.211,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,8.30,9.80,-12.24
+19.603,SECOND,UNKNOWN,false,Heading corrected; settling for return shot,8.29,9.80,-11.90
+19.844,SECOND,UP,false,Timing confirmed hive UP,8.29,9.80,-11.92
+20.866,SECOND,UP,true,Feeding: hive UP latched,8.27,9.80,-12.06
+23.871,PARK_WAIT,UP,false,Shot complete; waiting for park deadline,8.21,9.78,-12.43
+23.952,PARK_WAIT,UNKNOWN,false,Shot complete; waiting for park deadline,8.21,9.79,-12.44
+24.938,PARK: PARK CORNER,UNKNOWN,false,"Park deadline during PARK_WAIT, 5.09 s left, working by 29.0",8.20,9.78,-12.56
+26.330,PARK: PARK,UNKNOWN,false,"Park deadline during PARK_WAIT, 5.09 s left, working by 29.0",3.79,27.45,-1.01
+29.210,DONE,UNKNOWN,false,Finished departure,87.48,45.97,0.01

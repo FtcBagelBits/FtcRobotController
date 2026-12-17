@@ -1,0 +1,31 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v70 installed=2026-12-11T19:18:53 opmode=PollenBot launcher=1040.0 spinup=3.0 agitator=1.0 intake_agitator=0.25 drive=1.0 settings=DEFAULTS reverse=140 feedBoost=0.5 facing=front-to-
+0.1345,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+26.7739,LIGHT,0,LIGHT color=YELLOW why=camera_59_in:_outside_38-52
+31.4506,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+34.7988,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_39_in"
+62.9106,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+63.2013,LIGHT,0,LIGHT color=GREEN why=camera_39_in
+63.5272,LIGHT,0,LIGHT color=YELLOW why=camera_36_in:_outside_38-52
+91.5774,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+96.4664,LIGHT,0,LIGHT color=GREEN why=camera_46_in
+98.6987,AIM,0,AIM_START n=1 source=CAMERA target_deg=91.44 target_left_in=-2.0 camera_bearing_deg=-1.61 cell=42 tags=4 cam_dist_in=50.46 odo_target_deg=unknown odo_turn_deg=unknown x_in=-82.86 y_in=-21.00 heading_d
+98.7015,AIM,0,SHOT_START n=1 distance_in=50.5 source=camera target_tps=1124 base=1040 base_distance_in=40.0 ticks_per_in=8.0
+98.7182,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+99.1287,AIM,0,AIM_DONE n=1 source=CAMERA result=done turned_right_deg=-1.49 seconds=0.43 camera_updates=12 target_left_in=-2.0 first_camera_bearing_deg=-1.61 camera_residual_deg=-0.23 odo_target_deg=unknown odo_res
+99.1312,AIM,0,SHOT_SPEED n=1 distance_in=50.5 source=camera target_tps=1124 after_s=0.43
+99.7348,DRAINER,0,"servo current now 68 mA; last move to 0.364: 17 before, 3854 peak"
+99.8736,AIM,0,SHOT_FEED n=1 by=up_to_speed measured_tps=1080.0 target_tps=1124 distance_in=50.5 after_s=1.18
+99.8829,SHOT,0,SHOT n=1 how=circle distance_in=50.5 source=camera target_tps=1124 x_in=-82.9 y_in=-21.0 heading_deg=91.3 battery_v=11.86
+102.8961,AIM,0,SHOT_DONE n=1 distance_in=50.5 source=camera target_tps=1124 feed_by=up_to_speed total_s=4.20
+102.9038,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+102.9154,LAUNCHER,0,VOLLEY n=1 target_tps=1124 spinup_s=1.16 feed_s=3.03 dips=4 min_pct=94.3 worst_recover_s=0.03 unrecovered=false last_dip_s=1.24
+102.9175,SHOT,0,SHOT_END n=1 feed_s=3.03 dips=4 min_pct=94.3
+103.9325,DRAINER,0,"servo current now 17 mA; last move to 0.450: 20 before, 4652 peak"
+105.7739,LAUNCHER,0,BRAKE stopped from_tps=1020 to_tps=60 seconds=1.37
+127.7262,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_39_in"
+141.0070,LIGHT,0,LIGHT color=GREEN why=camera_39_in
+141.3343,LIGHT,0,LIGHT color=YELLOW why=camera_36_in:_outside_38-52
+155.9553,LIGHT,0,LIGHT color=GREEN why=camera_40_in
+158.3950,LIGHT,0,LIGHT color=YELLOW why=camera_38_in:_outside_38-52
+182.7426,STOP,0,

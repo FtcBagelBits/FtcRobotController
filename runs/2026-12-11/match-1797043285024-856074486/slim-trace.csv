@@ -1,0 +1,6 @@
+t_s,kind,phase,execution,x_in,y_in,heading_deg,requested_forward,requested_strafe,requested_turn,requested_launcher_tps,measured_launcher_tps,applied_intake,applied_agitator,feed_requested,hive_state,hive_reason,cell,battery_v,launcher_current_a,clear_out
+0.12,TRANSITION,TO_SHOT: ,LIVE,0.00,0.00,0.00,0.00,0.00,0.00,1060.00,440.00,0.00,0.00,false,UNKNOWN,No observation,42,11.92,0.14,false
+0.21,TRANSITION,TO_SHOT: TO SHOT SPOT,LIVE,0.00,0.00,-0.02,0.05,-0.06,0.00,1060.00,480.00,0.00,0.00,false,UNKNOWN,No observation,42,10.46,6.65,false
+0.32,SAMPLE,TO_SHOT: TO SHOT SPOT,LIVE,0.02,0.01,0.01,0.17,-0.23,0.00,1060.00,560.00,0.00,0.00,false,UNKNOWN,No observation,42,10.37,6.37,false
+0.43,SAMPLE,TO_SHOT: TO SHOT SPOT,LIVE,0.47,0.30,-0.29,0.31,-0.42,-0.01,1060.00,660.00,0.00,0.00,false,UNKNOWN,No observation,42,10.20,5.42,false
+0.58,STOP,DONE,LIVE,1.00,0.83,-0.23,0.00,0.00,0.00,0.00,720.00,0.00,0.00,false,UNKNOWN,No observation,42,11.90,0.51,false

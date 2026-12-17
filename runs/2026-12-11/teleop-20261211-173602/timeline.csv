@@ -1,0 +1,4 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v62 installed=2026-12-11T17:35:10 opmode=PollenBot launcher=1060.0 spinup=3.0 agitator=1.0 drive=1.0 settings=DEFAULTS reverse=140 feedBoost=0.5 facing=front-to-hive turret=held_0.50
+0.1430,LIGHT,0,LIGHT color=GREEN why=camera_48_in
+14.1695,STOP,0,

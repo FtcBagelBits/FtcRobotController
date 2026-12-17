@@ -1,0 +1,22 @@
+{
+ "battery_min_v": 11.37,
+ "battery_start_v": 12.751,
+ "build": "pollen-hive-v81",
+ "duration_s": 14.9994,
+ "first_seen_session": "hive-session-20261214-170549",
+ "hub_start": "2026-12-12T10:55:48-08:00",
+ "installed": "2026-12-12T10:12:01",
+ "kind": "teleop",
+ "opmode": "PollenBot",
+ "r1_presses": 0,
+ "rehearsals": 0,
+ "run_id": "teleop-20261212-105548",
+ "settings": "DEFAULTS",
+ "slowest_loop_ms": 65.8592,
+ "source_bytes": 40299,
+ "sources": [
+  "teleop/teleop-20261212-105548.csv 98d4cd9c1d3acc4b5fa0e9cb24641a54"
+ ],
+ "stopped_early": null,
+ "tool_version": 1
+}

@@ -1,0 +1,14 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v82 installed=2026-12-12T11:24:11 opmode=PollenBot launcher=1040.0 spinup=3.0 agitator=1.0 intake_agitator=0.25 drain_agitator=true drain_reverse=true drive=1.0 settings=DEFAULTS rev
+0.0854,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+4.7272,DRAINER,0,button=x command=0.020 moved_command=true
+5.7339,DRAINER,0,"servo current now 1043 mA; last move to 0.020: 47 before, 5960 peak"
+6.7361,DRAINER,0,button=x command=0.450 moved_command=true
+7.7453,DRAINER,0,"servo current now 17 mA; last move to 0.450: 275 before, 5270 peak"
+9.2824,DRAINER,0,button=x command=0.020 moved_command=true
+10.2996,DRAINER,0,"servo current now 20 mA; last move to 0.020: 17 before, 7484 peak"
+10.3590,DRAINER,0,button=x command=0.450 moved_command=true
+11.3697,DRAINER,0,"servo current now 179 mA; last move to 0.450: 20 before, 4481 peak"
+12.1657,DRAINER,0,button=x command=0.020 moved_command=true
+13.1783,DRAINER,0,"servo current now 20 mA; last move to 0.020: 17 before, 4886 peak"
+13.5073,STOP,0,

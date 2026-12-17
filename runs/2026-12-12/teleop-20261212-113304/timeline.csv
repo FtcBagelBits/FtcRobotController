@@ -1,0 +1,17 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v84 installed=2026-12-12T11:32:05 opmode=PollenBot launcher=1040.0 spinup=3.0 agitator=1.0 intake_agitator=0.25 drain_agitator=true drain_reverse=true drive=1.0 settings=DEFAULTS rev
+0.1591,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+1.8463,DRAINER,0,button=dpad_down command=0.440 moved_command=true
+2.8580,DRAINER,0,"servo current now 17 mA; last move to 0.440: 17 before, 119 peak"
+3.2958,DRAINER,0,button=dpad_up command=0.450 moved_command=true
+4.2980,DRAINER,0,"servo current now 14 mA; last move to 0.450: 17 before, 20 peak"
+4.8253,DRAINER,0,button=dpad_down command=0.440 moved_command=true
+5.8385,DRAINER,0,"servo current now 14 mA; last move to 0.440: 14 before, 20 peak"
+5.9738,DRAINER,0,button=dpad_up command=0.450 moved_command=true
+6.9834,DRAINER,0,"servo current now 14 mA; last move to 0.450: 14 before, 17 peak"
+7.8220,DRAINER,0,button=dpad_down command=0.440 moved_command=true
+8.4757,DRAINER,0,button=dpad_up command=0.450 moved_command=true
+9.4532,DRAINER,0,button=dpad_down command=0.440 moved_command=true
+10.2975,DRAINER,0,button=dpad_up command=0.450 moved_command=true
+11.3123,DRAINER,0,"servo current now 17 mA; last move to 0.450: 17 before, 20 peak"
+15.6579,STOP,0,

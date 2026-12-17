@@ -1,0 +1,20 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v84 installed=2026-12-12T11:32:05 opmode=PollenBot launcher=1040.0 spinup=3.0 agitator=1.0 intake_agitator=0.25 drain_agitator=true drain_reverse=true drive=1.0 settings=DEFAULTS rev
+0.1103,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+15.9679,LIGHT,0,LIGHT color=GREEN why=camera_42_in
+17.3837,AIM,0,AIM_START n=1 source=CAMERA target_deg=216.61 target_left_in=2.0 camera_bearing_deg=6.63 cell=30 tags=4 cam_dist_in=45.62 odo_target_deg=unknown odo_turn_deg=unknown x_in=111.50 y_in=26.31 heading_deg
+17.3865,AIM,0,SHOT_START n=1 distance_in=45.6 source=camera target_tps=1005 base=1040 base_distance_in=50.0 ticks_per_in=8.0
+17.4000,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+18.4135,DRAINER,0,"servo current now 92 mA; last move to 0.364: 17 before, 2774 peak"
+19.2719,AIM,0,AIM_DONE n=1 source=CAMERA result=done turned_right_deg=8.98 seconds=1.89 camera_updates=42 target_left_in=2.0 first_camera_bearing_deg=6.63 camera_residual_deg=0.06 odo_target_deg=unknown odo_residua
+19.2749,AIM,0,SHOT_SPEED n=1 distance_in=50.5 source=camera target_tps=1044 after_s=1.89
+19.2869,AIM,0,SHOT_FEED n=1 by=up_to_speed measured_tps=1020.0 target_tps=1044 distance_in=50.5 after_s=1.90
+19.2971,SHOT,0,SHOT n=1 how=circle distance_in=50.5 source=camera target_tps=1044 x_in=115.9 y_in=28.8 heading_deg=214.3 battery_v=12.46
+22.3067,AIM,0,SHOT_DONE n=1 distance_in=50.5 source=camera target_tps=1044 feed_by=up_to_speed total_s=4.92
+22.3120,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+22.3200,LAUNCHER,0,VOLLEY n=1 target_tps=1044 spinup_s=1.04 feed_s=3.02 dips=1 min_pct=93.9 worst_recover_s=0.07 unrecovered=false last_dip_s=0.99
+22.3220,SHOT,0,SHOT_END n=1 feed_s=3.02 dips=1 min_pct=93.9
+22.9170,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_46_in"
+23.3451,DRAINER,0,"servo current now 17 mA; last move to 0.450: 17 before, 3752 peak"
+25.1113,LAUNCHER,0,BRAKE stopped from_tps=940 to_tps=60 seconds=1.32
+35.4807,STOP,0,

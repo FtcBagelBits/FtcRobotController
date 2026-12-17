@@ -1,0 +1,35 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.143,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",-0.00,-0.00,-0.00
+0.216,TO_SHOT: CLEAR END WALL,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",-0.00,-0.00,-0.00
+1.060,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",8.12,-0.04,0.76
+2.253,ALIGN_SHOT,UNKNOWN,false,Correcting heading to 10.5 degrees,7.96,-10.01,0.14
+2.944,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.78,-10.20,10.77
+3.355,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,7.78,-10.19,10.47
+3.662,FIRST,UP,false,Timing confirmed hive UP,7.75,-10.20,10.55
+4.697,FIRST,UP,true,Feeding: hive UP latched,7.77,-10.20,10.37
+7.708,OUTBOUND:,UP,false,First feed duration complete; starting collection trip,7.75,-10.21,10.12
+7.779,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,7.75,-10.21,10.13
+8.459,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,First feed duration complete; starting collection trip,9.94,-10.76,0.71
+14.078,OUTBOUND:,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,9.73,-10.38,165.53
+14.149,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,9.72,-10.38,165.52
+14.655,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,9.95,-11.18,-179.02
+15.645,FLOWER:,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,16.49,-13.09,-179.62
+15.712,FLOWER: Lower drainer,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,16.49,-13.08,-179.60
+16.208,FLOWER: Approach flower,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,16.52,-13.07,-179.56
+17.763,FLOWER: Left 1,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,9.51,-12.98,-179.40
+18.200,FLOWER: Right 1,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,9.78,-14.25,179.07
+19.044,FLOWER: Left 2,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,9.96,-11.69,179.64
+19.623,FLOWER: Right 2,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,9.87,-14.44,179.00
+20.156,FLOWER: Center drainer,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,9.89,-11.89,-178.93
+20.536,FLOWER,UNKNOWN,false,No position from the Pinpoint; standing still until it returns,9.82,-12.94,179.64
+20.617,FLOWER: Center drainer,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,9.88,-12.91,179.62
+20.708,FLOWER: WITHDRAW,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,9.88,-12.91,179.61
+20.783,FLOWER: Withdraw drainer,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,9.88,-12.91,179.60
+21.638,FLOWER: CLEANUP,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,16.98,-12.77,-179.02
+21.715,FLOWER: Ingest forward 1,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,16.93,-12.78,-178.91
+22.275,FLOWER: Back out 1,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,14.43,-12.82,179.42
+22.831,PARK: CLEAR COLLECTION SITE,UNKNOWN,false,"Park deadline during FLOWER, 7.20 s left, working by 29.0",16.74,-12.81,-179.54
+22.939,PARK: TURN SHOOTER TO HIVE,UNKNOWN,false,"Park deadline during FLOWER, 7.20 s left, working by 29.0",16.72,-12.81,-179.48
+24.661,PARK: RETURN SHOOT POSITION,UNKNOWN,false,"Park deadline during FLOWER, 7.20 s left, working by 29.0",16.90,-12.93,1.85
+25.747,PARK: PARK,UNKNOWN,false,"Park deadline during FLOWER, 7.20 s left, working by 29.0",7.77,-10.75,-0.24
+27.597,DONE,UNKNOWN,false,Finished departure,14.80,-45.85,-0.02

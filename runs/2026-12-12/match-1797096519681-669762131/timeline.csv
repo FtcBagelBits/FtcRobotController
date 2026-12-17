@@ -1,0 +1,36 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.191,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -12.7 deg)",0.00,0.00,0.00
+0.272,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -12.7 deg)",0.00,0.00,0.00
+1.886,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -12.7 degrees,8.16,10.06,0.41
+2.742,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,8.30,10.14,-12.46
+3.136,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,8.32,10.15,-12.61
+3.223,FIRST,UNKNOWN,true,Feeding primary preload,8.32,10.15,-12.62
+6.737,OUTBOUND:,UNKNOWN,false,First feed duration complete; starting collection trip,8.35,10.17,-12.20
+6.830,OUTBOUND: TO TURN SPOT,UNKNOWN,false,First feed duration complete; starting collection trip,8.35,10.17,-12.18
+6.933,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,First feed duration complete; starting collection trip,8.36,10.17,-12.16
+8.238,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,8.05,10.51,90.07
+10.366,FLOWER:,UNKNOWN,false,First feed duration complete; starting collection trip,38.17,35.47,89.90
+10.451,FLOWER: Lower drainer,UNKNOWN,false,First feed duration complete; starting collection trip,38.17,35.52,90.07
+10.902,FLOWER: Approach flower,UNKNOWN,false,First feed duration complete; starting collection trip,38.16,35.58,90.01
+11.990,FLOWER: SHAKE,UNKNOWN,false,First feed duration complete; starting collection trip,38.17,43.67,89.88
+12.067,FLOWER: Left 1,UNKNOWN,false,First feed duration complete; starting collection trip,38.16,43.61,89.89
+12.571,FLOWER: Right 1,UNKNOWN,false,First feed duration complete; starting collection trip,36.65,43.52,89.13
+13.448,FLOWER: Left 2,UNKNOWN,false,First feed duration complete; starting collection trip,39.25,43.49,88.91
+13.995,FLOWER: Right 2,UNKNOWN,false,First feed duration complete; starting collection trip,36.43,43.50,88.73
+14.859,FLOWER: Center drainer,UNKNOWN,false,First feed duration complete; starting collection trip,39.35,43.39,89.37
+15.283,FLOWER: WITHDRAW,UNKNOWN,false,First feed duration complete; starting collection trip,37.96,43.45,89.26
+15.371,FLOWER: Withdraw drainer,UNKNOWN,false,First feed duration complete; starting collection trip,37.99,43.46,89.32
+16.245,FLOWER: CLEANUP,UNKNOWN,false,First feed duration complete; starting collection trip,37.98,36.16,88.78
+16.324,FLOWER: Ingest forward 1,UNKNOWN,false,First feed duration complete; starting collection trip,37.98,36.20,88.66
+16.974,FLOWER: Back out 1,UNKNOWN,false,First feed duration complete; starting collection trip,38.00,39.13,90.48
+17.640,FLOWER: Ingest forward 2,UNKNOWN,false,First feed duration complete; starting collection trip,37.99,36.54,89.58
+18.268,FLOWER: Back out 2,UNKNOWN,false,First feed duration complete; starting collection trip,37.97,39.09,89.64
+18.890,RETURN: CLEAR COLLECTION SITE,UNKNOWN,false,Collection complete; returning to shooting position,37.95,36.48,90.39
+19.399,RETURN: TURN SHOOTER TO HIVE,UNKNOWN,false,Collection complete; returning to shooting position,37.97,35.65,90.34
+20.680,RETURN: RETURN SHOOT POSITION,UNKNOWN,false,Collection complete; returning to shooting position,38.14,35.27,-0.86
+22.515,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -12.7 degrees,7.05,10.53,0.04
+23.148,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.88,10.65,-12.16
+23.533,SECOND,UNKNOWN,false,Heading corrected; settling for return shot,7.91,10.67,-12.43
+23.625,PARK: PARK CORNER,UNKNOWN,false,"Park deadline during SECOND, 6.41 s left, idle by 27.0",7.91,10.68,-12.41
+25.148,PARK: PARK,UNKNOWN,false,"Park deadline during SECOND, 6.41 s left, idle by 27.0",4.00,27.28,0.23
+28.102,DONE,UNKNOWN,false,Finished departure,87.47,43.39,0.04

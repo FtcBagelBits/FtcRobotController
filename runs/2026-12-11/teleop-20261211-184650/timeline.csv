@@ -1,0 +1,28 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v68 installed=2026-12-11T18:45:26 opmode=PollenBot launcher=1060.0 spinup=3.0 agitator=1.0 intake_agitator=0.25 drive=1.0 settings=DEFAULTS reverse=140 feedBoost=0.5 facing=front-to-
+0.1467,LIGHT,0,LIGHT color=GREEN why=camera_45_in
+1.9743,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_40_in"
+18.9135,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+19.4600,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_23_in"
+20.4231,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+25.6644,LIGHT,0,LIGHT color=YELLOW why=camera_36_in:_outside_38-52
+33.0580,LIGHT,0,LIGHT color=GREEN why=camera_49_in
+36.4928,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+37.9091,LIGHT,0,LIGHT color=YELLOW why=camera_35_in:_outside_38-52
+38.3758,LIGHT,0,LIGHT color=GREEN why=camera_43_in
+39.6607,LIGHT,0,LIGHT color=YELLOW why=camera_52_in:_outside_38-52
+41.4710,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+42.0241,LIGHT,0,LIGHT color=GREEN why=camera_52_in
+42.4742,DRAINER,0,"servo current now 17 mA; last move to 0.364: 14 before, 4094 peak"
+43.5415,SHOT,0,SHOT n=1 how=r1 distance_in=51.9 source=camera target_tps=1060 x_in=-0.5 y_in=-23.2 heading_deg=26.9 battery_v=11.73
+45.6113,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+45.6224,LAUNCHER,0,VOLLEY n=1 target_tps=1060 spinup_s=2.07 feed_s=2.08 dips=2 min_pct=86.8 worst_recover_s=0.00 unrecovered=true last_dip_s=1.16
+45.6247,SHOT,0,SHOT_END n=1 feed_s=2.08 dips=2 min_pct=86.8
+46.5293,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+47.2870,SHOT,0,SHOT n=2 how=r1 distance_in=52.1 source=camera target_tps=1060 x_in=-0.5 y_in=-23.2 heading_deg=26.8 battery_v=11.85
+47.5596,DRAINER,0,"servo current now 20 mA; last move to 0.364: 233 before, 4304 peak"
+48.5219,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+48.5320,LAUNCHER,0,VOLLEY n=2 target_tps=1060 spinup_s=0.75 feed_s=1.24 dips=1 min_pct=90.6 worst_recover_s=0.74 unrecovered=false last_dip_s=0.12
+48.5344,SHOT,0,SHOT_END n=2 feed_s=1.24 dips=1 min_pct=90.6
+49.5285,DRAINER,0,"servo current now 14 mA; last move to 0.450: 170 before, 5009 peak"
+49.9021,STOP,0,

@@ -1,0 +1,4 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v56 installed=2026-12-03T18:11:51 opmode=PollenBot launcher=1160.0 spinup=3.0 agitator=1.0 drive=0.3 settings=CHANGED reverse=140 feedBoost=0.5 facing=back-to-hive pinpoint=READY bat
+0.0828,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+45.7322,STOP,0,

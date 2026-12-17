@@ -1,0 +1,17 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.170,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",-0.00,-0.00,-0.00
+0.249,TO_SHOT: CLEAR END WALL,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",0.00,0.00,0.00
+1.391,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",8.28,-0.25,0.65
+6.887,ALIGN_SHOT,UNKNOWN,false,Correcting heading to 10.5 degrees,7.77,-10.05,7.29
+7.326,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.63,-9.96,10.05
+7.720,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,7.62,-9.96,9.72
+7.941,FIRST,UP,false,Timing confirmed hive UP,7.62,-9.96,9.70
+8.983,FIRST,UP,true,Feeding: hive UP latched,7.63,-9.95,9.74
+12.036,OUTBOUND:,UP,false,First feed duration complete; starting collection trip,7.65,-9.94,9.88
+12.115,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,7.65,-9.94,9.87
+12.769,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,First feed duration complete; starting collection trip,9.96,-10.72,-1.09
+14.924,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,9.45,-10.56,178.89
+22.983,PARK: CLEAR COLLECTION SITE,UNKNOWN,false,"Park deadline during OUTBOUND, 7.06 s left, working by 29.0",16.11,-12.92,-176.57
+23.185,PARK: TURN SHOOTER TO HIVE,UNKNOWN,false,"Park deadline during OUTBOUND, 7.06 s left, working by 29.0",15.97,-12.74,-178.65
+25.258,PARK: RETURN SHOOT POSITION,UNKNOWN,false,"Park deadline during OUTBOUND, 7.06 s left, working by 29.0",16.84,-13.40,11.07
+30.024,DONE,UNKNOWN,false,30 second cutoff during PARK: RETURN SHOOT POSITION,8.40,-11.02,14.02

@@ -1,0 +1,22 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v64 installed=2026-12-11T17:57:42 opmode=PollenBot launcher=1060.0 spinup=3.0 agitator=1.0 drive=1.0 settings=DEFAULTS reverse=140 feedBoost=0.5 facing=front-to-hive turret=held_0.50
+0.0960,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+14.4383,DRAINER,0,button=x command=0.020 moved_command=true
+15.4549,DRAINER,0,"servo current now 8 mA; last move to 0.020: 8 before, 8 peak"
+16.4722,DRAINER,0,button=x command=0.450 moved_command=true
+17.1294,DRAINER,0,button=x command=0.020 moved_command=true
+18.1160,DRAINER,0,button=x command=0.450 moved_command=true
+18.6408,DRAINER,0,button=x command=0.020 moved_command=true
+19.1954,DRAINER,0,button=x command=0.450 moved_command=true
+19.5611,DRAINER,0,button=x command=0.020 moved_command=true
+19.8333,DRAINER,0,button=x command=0.450 moved_command=true
+20.6864,DRAINER,0,button=x command=0.020 moved_command=true
+20.9190,DRAINER,0,button=x command=0.450 moved_command=true
+21.1138,DRAINER,0,button=x command=0.020 moved_command=true
+21.3522,DRAINER,0,button=x command=0.450 moved_command=true
+21.5595,DRAINER,0,button=x command=0.020 moved_command=true
+21.7915,DRAINER,0,button=x command=0.450 moved_command=true
+21.9970,DRAINER,0,button=x command=0.020 moved_command=true
+22.3302,DRAINER,0,button=x command=0.450 moved_command=true
+23.3474,DRAINER,0,"servo current now 11 mA; last move to 0.450: 8 before, 14 peak"
+23.6163,STOP,0,

@@ -1,0 +1,30 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.182,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",-0.00,-0.00,-0.00
+0.255,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.00,0.00,0.00
+1.443,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -18.5 degrees,8.32,10.27,-0.28
+2.183,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,8.34,10.52,-18.20
+2.570,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,8.31,10.53,-17.96
+2.670,FIRST,UNKNOWN,true,Feeding primary preload,8.31,10.53,-17.96
+5.658,OUTBOUND:,UNKNOWN,false,First feed duration complete; starting collection trip,8.30,10.54,-17.95
+5.743,OUTBOUND: TO TURN SPOT,UNKNOWN,false,First feed duration complete; starting collection trip,8.30,10.54,-17.94
+5.856,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,First feed duration complete; starting collection trip,8.30,10.54,-17.94
+7.655,OUTBOUND: ALIGN WITH GARDEN,UNKNOWN,false,First feed duration complete; starting collection trip,8.16,10.48,-179.87
+9.443,GARDEN:,UNKNOWN,false,First feed duration complete; starting collection trip,13.45,44.95,179.02
+9.530,GARDEN: Find right wall,UNKNOWN,false,First feed duration complete; starting collection trip,13.48,44.95,178.95
+10.827,GARDEN: GARDEN_IN,UNKNOWN,false,First feed duration complete; starting collection trip,13.69,47.55,176.07
+10.905,GARDEN: Inward pass 1,UNKNOWN,false,First feed duration complete; starting collection trip,13.68,47.48,176.14
+12.663,RETURN:,UNKNOWN,false,Collection complete; returning to shooting position,5.24,47.09,174.51
+12.730,RETURN: CLEAR COLLECTION SITE,UNKNOWN,false,Collection complete; returning to shooting position,5.29,47.07,174.39
+13.522,RETURN: RETURN SHOOT POSITION,UNKNOWN,false,Collection complete; returning to shooting position,13.06,47.16,179.77
+13.984,RETURN: TURN SHOOTER TO HIVE,UNKNOWN,false,Collection complete; returning to shooting position,13.31,46.50,-179.82
+15.760,RETURN: RETURN SHOOT POSITION,UNKNOWN,false,Collection complete; returning to shooting position,13.28,46.04,1.16
+17.301,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -18.5 degrees,7.19,10.49,-1.44
+18.013,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.78,10.55,-18.05
+18.391,SECOND,UNKNOWN,false,Heading corrected; settling for return shot,7.77,10.55,-17.78
+18.623,SECOND,UP,false,Timing confirmed hive UP,7.77,10.55,-17.78
+19.637,SECOND,UP,true,Feeding: hive UP latched,7.77,10.55,-17.78
+22.644,PARK_WAIT,UP,false,Shot complete; waiting for park deadline,7.77,10.55,-17.77
+22.711,PARK_WAIT,UNKNOWN,false,Shot complete; waiting for park deadline,7.77,10.55,-17.77
+24.927,PARK: PARK CORNER,UNKNOWN,false,"Park deadline during PARK_WAIT, 5.09 s left, working by 29.0",7.77,10.55,-17.77
+26.587,PARK: PARK,UNKNOWN,false,"Park deadline during PARK_WAIT, 5.09 s left, working by 29.0",4.42,27.79,-0.84
+29.608,DONE,UNKNOWN,false,Finished departure,87.47,45.54,0.99

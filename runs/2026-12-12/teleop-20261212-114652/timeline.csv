@@ -1,0 +1,42 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v79 installed=2026-12-12T11:39:47 opmode=PollenBot launcher=1040.0 spinup=3.0 agitator=1.0 intake_agitator=0.25 drain_agitator=true drain_reverse=true drive=1.0 settings=DEFAULTS rev
+0.0961,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+2.0036,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_45_in"
+2.5943,DRAINER,0,button=x command=0.020 moved_command=true
+2.9505,DRAINER,0,button=x command=0.450 moved_command=true
+3.9531,DRAINER,0,"servo current now 11 mA; last move to 0.450: 11 before, 5756 peak"
+4.5992,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+4.7609,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+5.2882,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+5.4021,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+5.9058,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+6.0304,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+7.0351,DRAINER,0,"servo current now 14 mA; last move to 0.450: 14 before, 3005 peak"
+8.0777,LAUNCHER,0,BRAKE stopped from_tps=340 to_tps=60 seconds=0.55
+8.9511,LIGHT,0,LIGHT color=GREEN why=camera_48_in
+10.7129,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_50_in"
+13.7010,LIGHT,0,LIGHT color=GREEN why=camera_40_in
+15.0671,AIM,0,AIM_START n=1 source=ANCHOR target_deg=175.16 turn_right_deg=-11.86 heading_deg=163.30 target_left_in=2.0 camera=none anchor_cell=38 anchor_distance_in=50.21 anchor_sightings=101 anchor_age_s=0.2 x_in
+15.0717,AIM,0,SHOT_START n=1 distance_in=50.2 source=odometry target_tps=1042 base=1040 base_distance_in=50.0 ticks_per_in=8.0
+15.0877,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+15.2597,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_50_in"
+16.0916,DRAINER,0,"servo current now 14 mA; last move to 0.364: 14 before, 4517 peak"
+18.0775,AIM,0,AIM_DONE n=1 source=ANCHOR result=turn_timeout turned_right_deg=-11.76 seconds=3.01 camera_updates=24 target_left_in=2.0 first_camera_bearing_deg=NaN camera_residual_deg=none odo_target_deg=unknown od
+18.0810,AIM,0,SHOT_SPEED n=1 distance_in=48.6 source=odometry target_tps=1029 after_s=3.01
+18.0945,AIM,0,SHOT_FEED n=1 by=up_to_speed measured_tps=1060.0 target_tps=1029 distance_in=48.6 after_s=3.03
+18.1062,SHOT,0,SHOT n=1 how=circle distance_in=48.6 source=odometry target_tps=1029 x_in=123.0 y_in=-3.5 heading_deg=175.1 battery_v=13.17
+21.0996,AIM,0,SHOT_DONE n=1 distance_in=48.6 source=odometry target_tps=1029 feed_by=up_to_speed total_s=6.03
+21.1059,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+21.1148,LAUNCHER,0,VOLLEY n=1 target_tps=1029 spinup_s=1.06 feed_s=3.01 dips=1 min_pct=93.3 worst_recover_s=0.00 unrecovered=false last_dip_s=0.74
+21.1173,SHOT,0,SHOT_END n=1 feed_s=3.01 dips=1 min_pct=93.3
+22.0731,LIGHT,0,LIGHT color=GREEN why=camera_41_in
+22.1323,DRAINER,0,"servo current now 14 mA; last move to 0.450: 32 before, 2225 peak"
+23.6427,DRAINER,0,button=x command=0.020 moved_command=true
+23.7817,LAUNCHER,0,BRAKE stopped from_tps=900 to_tps=60 seconds=1.19
+24.6505,DRAINER,0,"servo current now 488 mA; last move to 0.020: 14 before, 4676 peak"
+24.8099,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_53_in"
+25.3289,LIGHT,0,LIGHT color=GREEN why=camera_42_in
+25.6868,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_26_in"
+34.9182,DRAINER,0,button=x command=0.450 moved_command=true
+35.9207,DRAINER,0,"servo current now 14 mA; last move to 0.450: 17 before, 5336 peak"
+65.6144,STOP,0,

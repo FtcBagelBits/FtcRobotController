@@ -1,0 +1,39 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.142,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",0.00,0.00,0.00
+0.211,TO_SHOT: CLEAR END WALL,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",-0.00,0.00,0.00
+1.060,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",7.74,0.03,-0.22
+2.323,ALIGN_SHOT,UNKNOWN,false,Correcting heading to 10.5 degrees,8.01,-10.04,-0.26
+2.931,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,8.07,-10.04,9.74
+3.319,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,8.07,-10.04,10.16
+3.769,FIRST,UP,false,Timing confirmed hive UP,8.08,-10.04,10.13
+4.803,FIRST,UP,true,Feeding: hive UP latched,8.07,-10.04,10.16
+7.801,OUTBOUND:,UP,false,First feed duration complete; starting collection trip,8.06,-10.05,10.07
+7.874,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,8.06,-10.05,10.08
+8.536,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,First feed duration complete; starting collection trip,9.92,-10.76,0.95
+10.314,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,9.79,-11.14,-179.34
+11.368,FLOWER:,UNKNOWN,false,First feed duration complete; starting collection trip,16.46,-13.05,-179.34
+11.432,FLOWER: Lower drainer,UNKNOWN,false,First feed duration complete; starting collection trip,16.49,-13.06,-179.25
+11.869,FLOWER: Approach flower,UNKNOWN,false,First feed duration complete; starting collection trip,16.48,-13.05,-179.25
+13.267,FLOWER: Left 1,UNKNOWN,false,First feed duration complete; starting collection trip,8.83,-12.99,179.86
+13.701,FLOWER: Right 1,UNKNOWN,false,First feed duration complete; starting collection trip,9.07,-14.30,-179.65
+14.141,FLOWER: Left 2,UNKNOWN,false,First feed duration complete; starting collection trip,8.99,-12.07,-179.33
+14.646,FLOWER: Right 2,UNKNOWN,false,First feed duration complete; starting collection trip,9.05,-14.18,179.13
+15.182,FLOWER: Center drainer,UNKNOWN,false,First feed duration complete; starting collection trip,9.05,-11.62,-178.76
+15.600,FLOWER: WITHDRAW,UNKNOWN,false,First feed duration complete; starting collection trip,9.08,-13.33,179.10
+15.686,FLOWER: Withdraw drainer,UNKNOWN,false,First feed duration complete; starting collection trip,9.07,-13.31,179.17
+16.537,FLOWER: CLEANUP,UNKNOWN,false,First feed duration complete; starting collection trip,16.36,-13.34,-178.79
+16.629,FLOWER: Ingest forward 1,UNKNOWN,false,First feed duration complete; starting collection trip,16.33,-13.34,-178.82
+17.182,FLOWER: Back out 1,UNKNOWN,false,First feed duration complete; starting collection trip,13.62,-13.37,179.18
+17.779,FLOWER: Ingest forward 2,UNKNOWN,false,First feed duration complete; starting collection trip,16.02,-13.36,-179.58
+18.318,FLOWER: Back out 2,UNKNOWN,false,First feed duration complete; starting collection trip,13.73,-13.40,179.40
+18.859,FLOWER: Finish ingesting,UNKNOWN,false,First feed duration complete; starting collection trip,15.94,-13.37,-179.60
+19.949,RETURN: CLEAR COLLECTION SITE,UNKNOWN,false,Collection complete; returning to shooting position,15.85,-13.36,-179.68
+20.136,RETURN: TURN SHOOTER TO HIVE,UNKNOWN,false,Collection complete; returning to shooting position,15.95,-13.36,-179.82
+21.961,RETURN: RETURN SHOOT POSITION,UNKNOWN,false,Collection complete; returning to shooting position,16.30,-13.33,0.37
+22.806,ALIGN_SHOT,UNKNOWN,false,Correcting heading to 10.5 degrees,7.17,-11.05,1.69
+23.393,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.46,-11.02,9.93
+23.780,SECOND,UNKNOWN,false,Heading corrected; settling for return shot,7.44,-11.02,10.24
+23.844,SECOND,UNKNOWN,true,"Feeding return volley: cell already UP, no camera wait",7.44,-11.02,10.24
+26.865,PARK_WAIT,UNKNOWN,false,Shot complete; waiting for park deadline,7.44,-11.02,10.20
+27.036,PARK: PARK,UNKNOWN,false,"Park deadline during PARK_WAIT, 2.99 s left, working by 29.0",7.44,-11.03,10.17
+28.947,DONE,UNKNOWN,false,Finished departure,14.72,-45.61,-0.23

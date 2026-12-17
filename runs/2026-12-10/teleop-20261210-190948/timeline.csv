@@ -1,0 +1,15 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v57 installed=2026-12-10T19:08:37 opmode=PollenBot launcher=1160.0 spinup=3.0 agitator=1.0 drive=1.0 settings=DEFAULTS reverse=140 feedBoost=0.5 facing=back-to-hive pinpoint=READY ba
+0.1103,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+5.8109,LIGHT,0,LIGHT color=GREEN why=camera_41_in
+10.2417,LIGHT,0,LIGHT color=YELLOW why=camera_33_in:_outside_38-52
+103.4619,SHOT,0,SHOT n=1 how=r1 distance_in=35.1 source=camera target_tps=1160 x_in=-22.6 y_in=9.6 heading_deg=270.0 battery_v=12.21
+107.6286,LIGHT,0,LIGHT color=GREEN why=camera_38_in
+108.1909,LIGHT,0,LIGHT color=YELLOW why=camera_35_in:_outside_38-52
+111.0109,LAUNCHER,0,VOLLEY n=1 target_tps=1160 spinup_s=1.78 feed_s=7.55 dips=1 min_pct=93.1 worst_recover_s=0.22 unrecovered=false last_dip_s=4.55
+111.0129,SHOT,0,SHOT_END n=1 feed_s=7.55 dips=1 min_pct=93.1
+123.1333,SHOT,0,SHOT n=2 how=r1 distance_in=35.3 source=camera target_tps=1160 x_in=-23.4 y_in=10.2 heading_deg=282.2 battery_v=12.80
+129.6755,LIGHT,0,LIGHT color=GREEN why=camera_45_in
+149.3936,LAUNCHER,0,VOLLEY n=2 target_tps=1160 spinup_s=1.53 feed_s=26.26 dips=3 min_pct=91.4 worst_recover_s=0.33 unrecovered=false last_dip_s=20.26
+149.3965,SHOT,0,SHOT_END n=2 feed_s=26.26 dips=3 min_pct=91.4
+150.0019,STOP,0,

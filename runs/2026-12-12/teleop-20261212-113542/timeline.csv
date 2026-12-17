@@ -1,0 +1,35 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v84 installed=2026-12-12T11:32:05 opmode=PollenBot launcher=1040.0 spinup=3.0 agitator=1.0 intake_agitator=0.25 drain_agitator=true drain_reverse=true drive=1.0 settings=DEFAULTS rev
+0.1119,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+2.4489,DRAINER,0,button=x command=0.020 moved_command=true
+3.4670,DRAINER,0,"servo current now 20 mA; last move to 0.020: 17 before, 3338 peak"
+4.3443,DRAINER,0,button=x command=0.450 moved_command=true
+5.3560,DRAINER,0,"servo current now 17 mA; last move to 0.450: 473 before, 5045 peak"
+6.1849,DRAINER,0,button=x command=0.020 moved_command=true
+7.1918,DRAINER,0,"servo current now 17 mA; last move to 0.020: 17 before, 3443 peak"
+7.5802,DRAINER,0,button=x command=0.450 moved_command=true
+8.5869,DRAINER,0,"servo current now 14 mA; last move to 0.450: 17 before, 5177 peak"
+8.9751,DRAINER,0,button=x command=0.020 moved_command=true
+9.9944,DRAINER,0,"servo current now 23 mA; last move to 0.020: 14 before, 3536 peak"
+10.1723,DRAINER,0,button=x command=0.450 moved_command=true
+11.1799,DRAINER,0,"servo current now 17 mA; last move to 0.450: 23 before, 5135 peak"
+12.2069,DRAINER,0,button=x command=0.020 moved_command=true
+13.2240,DRAINER,0,"servo current now 326 mA; last move to 0.020: 14 before, 3800 peak"
+13.4988,DRAINER,0,button=x command=0.450 moved_command=true
+14.5000,DRAINER,0,"servo current now 17 mA; last move to 0.450: 326 before, 5453 peak"
+14.7340,DRAINER,0,button=x command=0.020 moved_command=true
+15.7391,DRAINER,0,"servo current now 68 mA; last move to 0.020: 17 before, 4316 peak"
+24.6634,DRAINER,0,button=x command=0.450 moved_command=true
+25.6661,DRAINER,0,"servo current now 2816 mA; last move to 0.450: 146 before, 5774 peak"
+30.1806,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_69_in"
+31.3211,LIGHT,0,LIGHT color=GREEN why=camera_48_in
+34.3215,LIGHT,0,LIGHT color=YELLOW why=camera_54_in:_outside_38-52
+38.0895,LIGHT,0,LIGHT color=GREEN why=camera_42_in
+41.2444,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_40_in"
+42.7992,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+43.1564,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_40_in"
+48.2197,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+48.4987,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_33_in"
+57.0412,LIGHT,0,LIGHT color=GREEN why=camera_46_in
+61.0789,LIGHT,0,LIGHT color=YELLOW why=camera_53_in:_outside_38-52
+66.8743,STOP,0,

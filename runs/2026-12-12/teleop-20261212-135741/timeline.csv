@@ -1,0 +1,5 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v84 installed=2026-12-12T11:32:05 opmode=PollenBot launcher=1040.0 spinup=3.0 agitator=1.0 intake_agitator=0.25 drain_agitator=true drain_reverse=true drive=1.0 settings=DEFAULTS rev
+0.1146,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+2.4432,DRAINER,0,button=x command=0.020 moved_command=true
+3.2156,STOP,0,

@@ -1,0 +1,24 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.163,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",-0.00,-0.00,-0.00
+0.245,TO_SHOT: CLEAR END WALL,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",-0.00,0.00,0.00
+1.376,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",8.05,0.03,0.56
+2.594,SETTLE,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",8.02,-10.08,9.85
+3.011,FIRST,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",8.02,-10.07,9.85
+10.358,FIRST,UP,false,Timing confirmed hive UP,8.02,-10.08,9.80
+11.384,FIRST,UP,true,Feeding: hive UP latched,8.02,-10.08,9.80
+14.381,OUTBOUND:,UP,false,First feed duration complete; starting collection trip,8.02,-10.07,9.80
+14.456,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,8.02,-10.08,9.79
+15.345,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,First feed duration complete; starting collection trip,9.79,-10.80,-0.17
+17.291,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,10.01,-11.21,179.51
+18.235,FLOWER:,UNKNOWN,false,First feed duration complete; starting collection trip,16.52,-13.09,-179.01
+18.313,FLOWER: Lower drainer,UNKNOWN,false,First feed duration complete; starting collection trip,16.53,-13.08,-178.92
+18.750,FLOWER: Approach flower,UNKNOWN,false,First feed duration complete; starting collection trip,16.51,-13.08,-178.93
+19.853,FLOWER: Left 1,UNKNOWN,false,First feed duration complete; starting collection trip,9.52,-13.03,-179.71
+20.888,FLOWER: Right 1,UNKNOWN,false,First feed duration complete; starting collection trip,9.74,-14.76,179.28
+21.663,FLOWER: Left 2,UNKNOWN,false,First feed duration complete; starting collection trip,9.85,-11.90,179.74
+22.527,FLOWER: Right 2,UNKNOWN,false,First feed duration complete; starting collection trip,9.76,-14.16,-178.77
+22.828,PARK: CLEAR COLLECTION SITE,UNKNOWN,false,"Park deadline during FLOWER, 7.20 s left, working by 29.0",9.64,-12.47,-178.16
+23.707,PARK: TURN SHOOTER TO HIVE,UNKNOWN,false,"Park deadline during FLOWER, 7.20 s left, working by 29.0",16.40,-12.13,-178.70
+25.578,PARK: RETURN SHOOT POSITION,UNKNOWN,false,"Park deadline during FLOWER, 7.20 s left, working by 29.0",16.12,-12.48,10.51
+26.649,PARK: PARK,UNKNOWN,false,"Park deadline during FLOWER, 7.20 s left, working by 29.0",7.86,-10.60,10.60
+29.164,DONE,UNKNOWN,false,Finished departure,14.64,-45.55,-0.73

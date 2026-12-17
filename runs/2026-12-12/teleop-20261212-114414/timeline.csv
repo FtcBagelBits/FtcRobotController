@@ -1,0 +1,20 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v79 installed=2026-12-12T11:39:47 opmode=PollenBot launcher=1040.0 spinup=3.0 agitator=1.0 intake_agitator=0.25 drain_agitator=true drain_reverse=true drive=1.0 settings=DEFAULTS rev
+0.0991,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+9.9982,AIM,0,AIM_START n=1 source=CAMERA target_deg=322.65 target_left_in=2.0 camera_bearing_deg=-19.08 cell=42 tags=1 cam_dist_in=41.21 odo_target_deg=unknown odo_turn_deg=unknown x_in=19.48 y_in=26.38 heading_de
+10.0011,AIM,0,SHOT_START n=1 distance_in=41.2 source=camera target_tps=970 base=1040 base_distance_in=50.0 ticks_per_in=8.0
+10.0208,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+10.2180,LIGHT,0,LIGHT color=GREEN why=camera_41_in
+11.0553,DRAINER,0,"servo current now 17 mA; last move to 0.364: 29 before, 2858 peak"
+13.0177,AIM,0,AIM_DONE n=1 source=CAMERA result=turn_timeout turned_right_deg=-16.59 seconds=3.02 camera_updates=60 target_left_in=2.0 first_camera_bearing_deg=-19.08 camera_residual_deg=-4.21 odo_target_deg=unknow
+13.0210,AIM,0,SHOT_SPEED n=1 distance_in=40.3 source=camera target_tps=962 after_s=3.02
+13.0361,AIM,0,SHOT_FEED n=1 by=up_to_speed measured_tps=960.0 target_tps=962 distance_in=40.3 after_s=3.04
+13.0461,SHOT,0,SHOT n=1 how=circle distance_in=40.3 source=camera target_tps=962 x_in=19.4 y_in=26.4 heading_deg=320.2 battery_v=11.77
+16.0594,AIM,0,SHOT_DONE n=1 distance_in=40.3 source=camera target_tps=962 feed_by=up_to_speed total_s=6.06
+16.0657,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+16.0752,LAUNCHER,0,VOLLEY n=1 target_tps=962 spinup_s=1.17 feed_s=3.03 dips=2 min_pct=93.5 worst_recover_s=0.08 unrecovered=false last_dip_s=1.71
+16.0777,SHOT,0,SHOT_END n=1 feed_s=3.03 dips=2 min_pct=93.5
+17.0757,DRAINER,0,"servo current now 11 mA; last move to 0.450: 74 before, 1826 peak"
+18.7475,LAUNCHER,0,BRAKE stopped from_tps=820 to_tps=60 seconds=1.20
+28.8825,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_44_in"
+31.3448,LIGHT,0,LIGHT color=GREEN why=camera_40_in

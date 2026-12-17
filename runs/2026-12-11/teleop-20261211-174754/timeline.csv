@@ -1,0 +1,10 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v62 installed=2026-12-11T17:35:10 opmode=PollenBot launcher=1060.0 spinup=3.0 agitator=1.0 drive=1.0 settings=DEFAULTS reverse=140 feedBoost=0.5 facing=front-to-hive turret=held_0.50
+0.1264,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+34.8239,SHOT,0,SHOT n=1 how=r1 distance_in=NaN source=none target_tps=1060 x_in=-18.5 y_in=-19.9 heading_deg=8.8 battery_v=13.23
+36.5615,LAUNCHER,0,VOLLEY n=1 target_tps=1060 spinup_s=1.54 feed_s=1.74 dips=1 min_pct=84.9 worst_recover_s=0.89 unrecovered=false last_dip_s=0.10
+36.5656,SHOT,0,SHOT_END n=1 feed_s=1.74 dips=1 min_pct=84.9
+71.8026,SHOT,0,SHOT n=2 how=r1 distance_in=NaN source=none target_tps=1060 x_in=-15.9 y_in=-19.4 heading_deg=20.4 battery_v=12.52
+73.3209,LAUNCHER,0,VOLLEY n=2 target_tps=1060 spinup_s=1.57 feed_s=1.52 dips=2 min_pct=86.8 worst_recover_s=0.46 unrecovered=false last_dip_s=0.62
+73.3236,SHOT,0,SHOT_END n=2 feed_s=1.52 dips=2 min_pct=86.8
+81.0848,STOP,0,

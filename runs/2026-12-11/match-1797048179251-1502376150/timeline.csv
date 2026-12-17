@@ -1,0 +1,19 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.189,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",0.02,0.01,0.15
+0.270,TO_SHOT: CLEAR END WALL,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",0.06,0.03,0.55
+1.193,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",8.39,0.18,0.29
+2.392,ALIGN_SHOT,UNKNOWN,false,Correcting heading to 10.5 degrees,8.02,-10.03,0.84
+2.899,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,8.12,-9.98,10.40
+3.291,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,8.22,-9.88,11.69
+3.536,FIRST,UP,false,Timing confirmed hive UP,8.29,-9.81,12.61
+4.603,FIRST,UP,true,Feeding: hive UP latched,8.66,-9.49,16.55
+7.187,ALIGN_SHOT,UNKNOWN,false,Bumped during the volley; aiming again,9.46,-8.57,26.57
+7.810,FIRST,UNKNOWN,false,Aim turn incomplete (1.3 deg off); shooting anyway,9.80,-8.08,11.73
+8.461,FIRST,UP,false,Timing confirmed hive UP,10.09,-7.85,14.29
+9.471,FIRST,UP,true,Feeding: hive UP latched,10.44,-7.51,18.38
+12.466,OUTBOUND:,UP,false,First feed duration complete; starting collection trip,11.32,-6.40,30.19
+12.550,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,11.35,-6.36,30.56
+14.324,OUTBOUND:,UNKNOWN,false,ALIGN WITH FLOWER no odometry progress; trying this leg again,14.81,-6.03,8.92
+14.390,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,ALIGN WITH FLOWER no odometry progress; trying this leg again,14.85,-6.00,9.23
+15.168,PARK:,UNKNOWN,false,ALIGN WITH FLOWER no odometry progress twice; parking,15.27,-5.86,11.26
+15.240,PARK: CLEAR COLLECTION SITE,UNKNOWN,false,ALIGN WITH FLOWER no odometry progress twice; parking,15.33,-5.81,11.61

@@ -1,0 +1,19 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.162,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 4.6 deg)",0.00,0.00,0.00
+0.244,TO_SHOT: CLEAR END WALL,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 4.6 deg)",-0.00,0.00,0.00
+1.272,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 4.6 deg)",7.57,-0.13,-0.79
+2.644,ALIGN_SHOT,UNKNOWN,false,Correcting heading to 4.6 degrees,7.96,-10.03,0.33
+3.197,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.87,-10.06,4.32
+3.580,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,7.86,-10.06,4.19
+3.985,FIRST,UP,false,Waiting for measured launcher speed,7.86,-10.06,4.18
+5.006,FIRST,UP,true,Feeding: hive UP latched,7.86,-10.06,4.16
+8.065,OUTBOUND:,UP,false,First feed duration complete; starting collection trip,7.86,-10.06,4.14
+8.148,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,7.86,-10.06,4.15
+9.045,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,First feed duration complete; starting collection trip,10.43,-11.13,0.25
+14.683,OUTBOUND:,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,10.97,-10.69,151.87
+14.758,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,TURN INTAKE TO WALL turn timeout; trying this leg again,10.98,-10.68,151.79
+20.395,PARK:,UNKNOWN,false,TURN INTAKE TO WALL turn timeout twice; parking,10.95,-10.74,151.67
+20.464,PARK: TO TURN SPOT,UNKNOWN,false,TURN INTAKE TO WALL turn timeout twice; parking,10.96,-10.73,151.61
+20.572,PARK: TURN TO PARK,UNKNOWN,false,TURN INTAKE TO WALL turn timeout twice; parking,10.96,-10.72,151.59
+22.340,PARK: PARK,UNKNOWN,false,TURN INTAKE TO WALL turn timeout twice; parking,11.02,-10.77,0.65
+24.479,DONE,UNKNOWN,false,Finished departure,14.60,-45.53,0.01

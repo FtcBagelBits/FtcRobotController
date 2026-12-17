@@ -1,0 +1,11 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.156,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.00,0.00,0.00
+0.232,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, 10.5 in left, aim -18.5 deg)",0.00,0.00,0.00
+1.678,ALIGN_SHOT,UNKNOWN,false,Correcting heading to -18.5 degrees,8.25,10.85,359.66
+2.310,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,8.60,10.75,341.97
+2.691,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,8.70,10.72,342.24
+3.094,FIRST,UNKNOWN,true,Feeding primary preload,8.70,10.72,342.23
+6.093,OUTBOUND:,UNKNOWN,false,First feed duration complete; starting collection trip,8.62,10.71,341.59
+6.159,OUTBOUND: TO TURN SPOT,UNKNOWN,false,First feed duration complete; starting collection trip,8.62,10.71,341.58
+6.498,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,First feed duration complete; starting collection trip,8.33,10.64,341.68
+7.135,DONE,UNKNOWN,false,Turn drifted out of position,9.02,10.62,298.98

@@ -1,0 +1,38 @@
+t_s,phase,hive_state,feed,reason,x_in,y_in,heading_deg
+0.155,TO_SHOT:,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",-0.00,-0.00,-0.00
+0.234,TO_SHOT: CLEAR END WALL,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",0.00,0.00,0.00
+1.120,TO_SHOT: TO SHOT SPOT,UNKNOWN,false,"Driving to the angled shot spot (8.0 in away, -10.5 in left, aim 10.5 deg)",7.56,-0.07,-0.53
+2.369,ALIGN_SHOT,UNKNOWN,false,Correcting heading to 10.5 degrees,7.98,-10.02,-0.07
+3.069,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.86,-10.11,10.57
+3.485,FIRST,UNKNOWN,false,Heading corrected; settling for return shot,7.87,-10.12,10.29
+3.730,FIRST,UP,false,Timing confirmed hive UP,7.86,-10.12,10.27
+4.757,FIRST,UP,true,Feeding: hive UP latched,7.87,-10.12,10.24
+7.763,OUTBOUND:,UP,false,First feed duration complete; starting collection trip,7.85,-10.13,10.05
+7.844,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,7.85,-10.14,10.04
+8.509,OUTBOUND: TURN INTAKE TO WALL,UNKNOWN,false,First feed duration complete; starting collection trip,9.97,-10.71,1.17
+10.556,OUTBOUND: ALIGN WITH FLOWER,UNKNOWN,false,First feed duration complete; starting collection trip,9.75,-10.97,-179.19
+11.651,FLOWER:,UNKNOWN,false,First feed duration complete; starting collection trip,16.45,-13.04,-179.59
+11.715,FLOWER: Lower drainer,UNKNOWN,false,First feed duration complete; starting collection trip,16.47,-13.04,-179.52
+12.148,FLOWER: Approach flower,UNKNOWN,false,First feed duration complete; starting collection trip,16.45,-13.04,-179.58
+13.563,FLOWER: Left 1,UNKNOWN,false,First feed duration complete; starting collection trip,9.12,-13.00,-179.84
+13.999,FLOWER: Right 1,UNKNOWN,false,First feed duration complete; starting collection trip,9.45,-14.42,-179.56
+14.545,FLOWER: Left 2,UNKNOWN,false,First feed duration complete; starting collection trip,9.45,-11.31,-178.27
+15.322,FLOWER: Right 2,UNKNOWN,false,First feed duration complete; starting collection trip,9.40,-14.57,179.29
+15.967,FLOWER: Center drainer,UNKNOWN,false,First feed duration complete; starting collection trip,9.31,-11.45,-178.41
+16.471,FLOWER: WITHDRAW,UNKNOWN,false,First feed duration complete; starting collection trip,9.48,-13.23,178.86
+16.560,FLOWER: Withdraw drainer,UNKNOWN,false,First feed duration complete; starting collection trip,9.41,-13.23,178.80
+17.398,FLOWER: CLEANUP,UNKNOWN,false,First feed duration complete; starting collection trip,16.52,-13.04,-179.35
+17.468,FLOWER: Ingest forward 1,UNKNOWN,false,First feed duration complete; starting collection trip,16.52,-13.04,-179.28
+18.040,FLOWER: Back out 1,UNKNOWN,false,First feed duration complete; starting collection trip,14.02,-13.09,179.03
+18.588,FLOWER: Ingest forward 2,UNKNOWN,false,First feed duration complete; starting collection trip,16.29,-13.04,-179.80
+19.226,FLOWER: Back out 2,UNKNOWN,false,First feed duration complete; starting collection trip,14.25,-13.05,179.39
+19.761,FLOWER: Finish ingesting,UNKNOWN,false,First feed duration complete; starting collection trip,16.35,-13.02,-179.79
+20.844,RETURN: CLEAR COLLECTION SITE,UNKNOWN,false,Collection complete; returning to shooting position,16.28,-13.02,-179.93
+20.934,RETURN: TURN SHOOTER TO HIVE,UNKNOWN,false,Collection complete; returning to shooting position,16.28,-13.02,-179.91
+22.840,RETURN: RETURN SHOOT POSITION,UNKNOWN,false,Collection complete; returning to shooting position,16.44,-13.11,1.08
+23.671,ALIGN_SHOT,UNKNOWN,false,Correcting heading to 10.5 degrees,7.24,-11.00,1.22
+24.178,SETTLE,UNKNOWN,false,Heading corrected; settling for return shot,7.30,-10.86,9.96
+24.548,SECOND,UNKNOWN,false,Heading corrected; settling for return shot,7.29,-10.88,9.51
+24.646,SECOND,UNKNOWN,true,"Feeding return volley: cell already UP, no camera wait",7.29,-10.88,9.51
+27.041,PARK: PARK,UNKNOWN,false,"Park deadline during SECOND, 2.99 s left, working by 29.0",7.27,-10.90,9.27
+29.412,DONE,UNKNOWN,false,Finished departure,14.61,-45.59,0.19

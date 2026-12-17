@@ -1,0 +1,10 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v81 installed=2026-12-12T10:12:01 opmode=PollenBot launcher=1040.0 spinup=3.0 agitator=1.0 intake_agitator=0.25 drain_agitator=true drain_reverse=true drive=1.0 settings=DEFAULTS rev
+0.1361,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+9.3104,LIGHT,0,LIGHT color=GREEN why=camera_42_in
+9.7593,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_29_in"
+10.3157,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+11.7225,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_33_in"
+12.2965,LIGHT,0,LIGHT color=GREEN why=camera_46_in
+12.8119,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_59_in"
+16.9417,STOP,0,

@@ -1,0 +1,145 @@
+t_s,kind,rehearsal,note
+0.0000,START,0,build=pollen-hive-v66 installed=2026-12-11T18:23:13 opmode=PollenBot launcher=1120.0 spinup=3.0 agitator=1.0 drive=1.0 settings=CHANGED reverse=140 feedBoost=0.5 facing=front-to-hive pinpoint=READY ba
+0.1166,LIGHT,0,LIGHT color=RED why=hive_not_seen_this_run
+14.6597,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+14.7734,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+15.7907,DRAINER,0,"servo current now 314 mA; last move to 0.450: 14 before, 4775 peak"
+20.9419,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+21.9677,DRAINER,0,"servo current now 20 mA; last move to 0.364: 20 before, 2750 peak"
+23.7593,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+24.3195,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+24.9527,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+25.9666,DRAINER,0,"servo current now 17 mA; last move to 0.450: 14 before, 2906 peak"
+35.5537,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+36.5833,DRAINER,0,"servo current now 17 mA; last move to 0.364: 14 before, 932 peak"
+37.8118,SHOT,0,SHOT n=1 how=r1 distance_in=NaN source=none target_tps=1120 x_in=140.9 y_in=41.6 heading_deg=228.8 battery_v=11.82
+38.5883,LIGHT,0,LIGHT color=YELLOW why=camera_58_in:_outside_38-52
+40.0914,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+40.1008,LAUNCHER,0,VOLLEY n=1 target_tps=1120 spinup_s=2.25 feed_s=2.29 dips=1 min_pct=83.9 worst_recover_s=1.66 unrecovered=false last_dip_s=0.16
+40.1033,SHOT,0,SHOT_END n=1 feed_s=2.29 dips=1 min_pct=83.9
+40.6356,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+40.8144,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+41.4202,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+41.9035,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+42.9259,DRAINER,0,"servo current now 14 mA; last move to 0.450: 17 before, 4616 peak"
+44.1571,LIGHT,0,LIGHT color=GREEN why=camera_42_in
+44.7859,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+46.0107,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_-1_in"
+62.0639,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+62.4343,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+62.7779,LIGHT,0,LIGHT color=GREEN why=camera_45_in
+62.8264,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+62.9138,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+63.0586,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+63.0973,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+64.1226,DRAINER,0,"servo current now 17 mA; last move to 0.450: 17 before, 1487 peak"
+65.4402,LIGHT,0,LIGHT color=YELLOW why=camera_31_in:_outside_38-52
+67.4614,LIGHT,0,LIGHT color=RED why=our_cell_is_DOWN
+71.4501,LIGHT,0,"LIGHT color=YELLOW why=odometry_only,_4_in"
+77.8679,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+78.8945,DRAINER,0,"servo current now 14 mA; last move to 0.364: 14 before, 4205 peak"
+79.5375,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+80.5610,DRAINER,0,"servo current now 23 mA; last move to 0.450: 14 before, 5153 peak"
+82.2405,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+83.2650,DRAINER,0,"servo current now 20 mA; last move to 0.364: 17 before, 3065 peak"
+83.6269,SHOT,0,SHOT n=2 how=r1 distance_in=49.2 source=odometry target_tps=1120 x_in=150.8 y_in=45.4 heading_deg=221.6 battery_v=11.76
+86.8738,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+86.8803,LAUNCHER,0,VOLLEY n=2 target_tps=1120 spinup_s=1.38 feed_s=3.25 dips=2 min_pct=85.7 worst_recover_s=1.69 unrecovered=true last_dip_s=2.48
+86.8821,SHOT,0,SHOT_END n=2 feed_s=3.25 dips=2 min_pct=85.7
+87.8785,DRAINER,0,"servo current now 20 mA; last move to 0.450: 20 before, 3743 peak"
+114.1876,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+115.2191,DRAINER,0,"servo current now 83 mA; last move to 0.364: 17 before, 4271 peak"
+116.4168,SHOT,0,SHOT n=3 how=r1 distance_in=64.6 source=camera target_tps=1120 x_in=150.8 y_in=45.6 heading_deg=228.2 battery_v=11.69
+121.2395,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+121.2498,LAUNCHER,0,VOLLEY n=3 target_tps=1120 spinup_s=2.22 feed_s=4.83 dips=0 min_pct=94.6 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+121.2517,SHOT,0,SHOT_END n=3 feed_s=4.83 dips=0 min_pct=94.6
+122.2726,DRAINER,0,"servo current now 17 mA; last move to 0.450: 20 before, 2750 peak"
+175.2125,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+175.8075,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+175.8651,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+176.8884,DRAINER,0,"servo current now 17 mA; last move to 0.364: 17 before, 2015 peak"
+177.4306,SHOT,0,SHOT n=4 how=r1 distance_in=52.2 source=odometry target_tps=1120 x_in=156.3 y_in=27.4 heading_deg=208.7 battery_v=11.81
+180.0646,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+180.0779,LAUNCHER,0,VOLLEY n=4 target_tps=1120 spinup_s=1.56 feed_s=2.65 dips=1 min_pct=87.5 worst_recover_s=0.00 unrecovered=true last_dip_s=0.98
+180.0805,SHOT,0,SHOT_END n=4 feed_s=2.65 dips=1 min_pct=87.5
+181.0652,DRAINER,0,"servo current now 17 mA; last move to 0.450: 20 before, 5810 peak"
+246.3737,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+246.4647,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+247.4834,DRAINER,0,"servo current now 17 mA; last move to 0.450: 20 before, 5810 peak"
+247.5138,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+248.5422,DRAINER,0,"servo current now 17 mA; last move to 0.364: 17 before, 1607 peak"
+249.4967,SHOT,0,SHOT n=5 how=r1 distance_in=50.9 source=odometry target_tps=1120 x_in=155.3 y_in=26.5 heading_deg=208.9 battery_v=11.86
+251.9224,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+251.9311,LAUNCHER,0,VOLLEY n=5 target_tps=1120 spinup_s=1.98 feed_s=2.43 dips=4 min_pct=85.7 worst_recover_s=0.93 unrecovered=false last_dip_s=1.37
+251.9337,SHOT,0,SHOT_END n=5 feed_s=2.43 dips=4 min_pct=85.7
+252.7907,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+253.6122,SHOT,0,SHOT n=6 how=r1 distance_in=50.9 source=odometry target_tps=1120 x_in=155.3 y_in=26.4 heading_deg=209.0 battery_v=11.89
+253.8003,DRAINER,0,"servo current now 20 mA; last move to 0.364: 17 before, 1379 peak"
+256.3875,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+256.3966,LAUNCHER,0,VOLLEY n=6 target_tps=1120 spinup_s=0.82 feed_s=2.78 dips=0 min_pct=92.9 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+256.3998,SHOT,0,SHOT_END n=6 feed_s=2.78 dips=0 min_pct=92.9
+257.2002,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+257.4481,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+258.4863,DRAINER,0,"servo current now 29 mA; last move to 0.450: 785 before, 4505 peak"
+284.1491,AIM,0,AIM_START n=1 source=ANCHOR target_deg=-26.19 turn_right_deg=-0.01 heading_deg=333.80 target_left_in=-2.0 camera=none anchor_cell=30 anchor_distance_in=41.84 anchor_sightings=103 anchor_age_s=8.5 x_in
+284.1527,AIM,0,SHOT_START n=1 distance_in=41.8 source=odometry target_tps=1075 base=1060 base_distance_in=40.0 ticks_per_in=8.0
+284.1696,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+284.3264,AIM,0,AIM_DONE n=1 source=ANCHOR result=done turned_right_deg=-0.03 seconds=0.18 camera_updates=0 target_left_in=-2.0 first_camera_bearing_deg=NaN camera_residual_deg=none odo_target_deg=unknown odo_residua
+284.3313,AIM,0,SHOT_SPEED n=1 distance_in=41.9 source=odometry target_tps=1075 after_s=0.18
+285.1707,DRAINER,0,"servo current now 20 mA; last move to 0.364: 35 before, 2375 peak"
+285.5130,AIM,0,SHOT_CANCEL n=1 reason=driver_turned phase=SPINNING after_s=1.36
+285.5308,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+285.9492,AIM,0,AIM_START n=2 source=ANCHOR target_deg=-25.98 turn_right_deg=16.52 heading_deg=350.53 target_left_in=-2.0 camera=none anchor_cell=30 anchor_distance_in=41.96 anchor_sightings=103 anchor_age_s=10.3 x_i
+285.9519,AIM,0,SHOT_START n=2 distance_in=42.0 source=odometry target_tps=1076 base=1060 base_distance_in=40.0 ticks_per_in=8.0
+285.9725,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+286.5774,AIM,0,AIM_DONE n=2 source=ANCHOR result=done turned_right_deg=16.27 seconds=0.63 camera_updates=0 target_left_in=-2.0 first_camera_bearing_deg=NaN camera_residual_deg=none odo_target_deg=unknown odo_residua
+286.5798,AIM,0,SHOT_SPEED n=2 distance_in=41.8 source=odometry target_tps=1074 after_s=0.63
+286.9812,AIM,0,SHOT_CANCEL n=2 reason=driver_turned phase=SPINNING after_s=1.03
+287.0019,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+287.4231,AIM,0,AIM_START n=3 source=ANCHOR target_deg=-25.79 turn_right_deg=59.45 heading_deg=33.66 target_left_in=-2.0 camera=none anchor_cell=30 anchor_distance_in=41.87 anchor_sightings=103 anchor_age_s=11.8 x_in
+287.4272,AIM,0,SHOT_START n=3 distance_in=41.9 source=odometry target_tps=1075 base=1060 base_distance_in=40.0 ticks_per_in=8.0
+287.4424,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+288.4440,DRAINER,0,"servo current now 17 mA; last move to 0.364: 20 before, 4751 peak"
+288.5378,AIM,0,AIM_DONE n=3 source=ANCHOR result=done turned_right_deg=59.09 seconds=1.11 camera_updates=0 target_left_in=-2.0 first_camera_bearing_deg=NaN camera_residual_deg=none odo_target_deg=unknown odo_residua
+288.5417,AIM,0,SHOT_SPEED n=3 distance_in=41.9 source=odometry target_tps=1075 after_s=1.11
+288.5556,AIM,0,SHOT_FEED n=3 by=up_to_speed measured_tps=1040.0 target_tps=1075 distance_in=41.9 after_s=1.13
+288.5665,SHOT,0,SHOT n=7 how=circle distance_in=41.9 source=odometry target_tps=1075 x_in=52.4 y_in=-5.1 heading_deg=334.6 battery_v=11.70
+289.1834,AIM,0,AIM_START n=4 source=ANCHOR target_deg=-26.51 turn_right_deg=1.20 heading_deg=334.69 target_left_in=-2.0 camera=none anchor_cell=30 anchor_distance_in=41.90 anchor_sightings=103 anchor_age_s=13.5 x_in
+289.1863,AIM,0,SHOT_START n=4 distance_in=41.9 source=odometry target_tps=1075 base=1060 base_distance_in=40.0 ticks_per_in=8.0
+289.2061,LAUNCHER,0,VOLLEY n=7 target_tps=1075 spinup_s=0.80 feed_s=0.64 dips=1 min_pct=85.6 worst_recover_s=0.00 unrecovered=true last_dip_s=0.10
+289.2084,SHOT,0,SHOT_END n=7 feed_s=0.64 dips=1 min_pct=85.6
+290.0735,AIM,0,AIM_DONE n=4 source=ANCHOR result=done turned_right_deg=0.87 seconds=0.89 camera_updates=0 target_left_in=-2.0 first_camera_bearing_deg=NaN camera_residual_deg=none odo_target_deg=unknown odo_residual
+290.0771,AIM,0,SHOT_SPEED n=4 distance_in=41.9 source=odometry target_tps=1075 after_s=0.89
+290.1192,AIM,0,SHOT_FEED n=4 by=up_to_speed measured_tps=1040.0 target_tps=1075 distance_in=41.9 after_s=0.94
+290.1284,SHOT,0,SHOT n=8 how=circle distance_in=41.9 source=odometry target_tps=1075 x_in=52.4 y_in=-5.2 heading_deg=333.8 battery_v=11.76
+290.4701,AIM,0,SHOT_CANCEL n=4 reason=driver_turned phase=FEEDING after_s=1.29
+290.4850,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+290.5062,LAUNCHER,0,VOLLEY n=8 target_tps=1075 spinup_s=0.80 feed_s=0.38 dips=0 min_pct=94.9 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+290.5088,SHOT,0,SHOT_END n=8 feed_s=0.38 dips=0 min_pct=94.9
+291.4928,DRAINER,0,"servo current now 17 mA; last move to 0.450: 35 before, 3014 peak"
+293.1891,AIM,0,AIM_START n=5 source=ANCHOR target_deg=-32.20 turn_right_deg=121.57 heading_deg=89.37 target_left_in=-2.0 camera=none anchor_cell=30 anchor_distance_in=48.41 anchor_sightings=103 anchor_age_s=17.5 x_i
+293.1925,AIM,0,SHOT_START n=5 distance_in=48.4 source=odometry target_tps=1127 base=1060 base_distance_in=40.0 ticks_per_in=8.0
+293.2084,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+294.2209,DRAINER,0,"servo current now 17 mA; last move to 0.364: 20 before, 3494 peak"
+294.8818,AIM,0,AIM_DONE n=5 source=ANCHOR result=done turned_right_deg=121.22 seconds=1.69 camera_updates=0 target_left_in=-2.0 first_camera_bearing_deg=NaN camera_residual_deg=none odo_target_deg=unknown odo_residu
+294.8854,AIM,0,SHOT_SPEED n=5 distance_in=49.2 source=odometry target_tps=1134 after_s=1.69
+295.0066,AIM,0,SHOT_FEED n=5 by=up_to_speed measured_tps=1100.0 target_tps=1134 distance_in=49.2 after_s=1.81
+295.0163,SHOT,0,SHOT n=9 how=circle distance_in=49.2 source=odometry target_tps=1134 x_in=48.9 y_in=4.0 heading_deg=328.2 battery_v=11.78
+296.5823,AIM,0,SHOT_CANCEL n=5 reason=driver_turned phase=FEEDING after_s=3.39
+296.5972,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+296.6057,LAUNCHER,0,VOLLEY n=9 target_tps=1134 spinup_s=1.35 feed_s=1.59 dips=0 min_pct=93.5 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+296.6080,SHOT,0,SHOT_END n=9 feed_s=1.59 dips=0 min_pct=93.5
+297.6069,DRAINER,0,"servo current now 17 mA; last move to 0.450: 479 before, 4031 peak"
+298.8929,AIM,0,AIM_START n=6 source=ANCHOR target_deg=-32.74 turn_right_deg=144.74 heading_deg=112.00 target_left_in=-2.0 camera=none anchor_cell=30 anchor_distance_in=48.80 anchor_sightings=103 anchor_age_s=23.2 x_
+298.8957,AIM,0,SHOT_START n=6 distance_in=48.8 source=odometry target_tps=1130 base=1060 base_distance_in=40.0 ticks_per_in=8.0
+298.9112,DRAINER,0,button=none(launcher) command=0.364 moved_command=true
+299.9173,DRAINER,0,"servo current now 614 mA; last move to 0.364: 14 before, 2969 peak"
+301.1834,AIM,0,AIM_DONE n=6 source=ANCHOR result=done turned_right_deg=144.42 seconds=2.29 camera_updates=0 target_left_in=-2.0 first_camera_bearing_deg=NaN camera_residual_deg=none odo_target_deg=unknown odo_residu
+301.1863,AIM,0,SHOT_SPEED n=6 distance_in=49.9 source=odometry target_tps=1139 after_s=2.29
+301.1989,AIM,0,SHOT_FEED n=6 by=up_to_speed measured_tps=1100.0 target_tps=1139 distance_in=49.9 after_s=2.31
+301.2099,SHOT,0,SHOT n=10 how=circle distance_in=49.9 source=odometry target_tps=1139 x_in=48.4 y_in=4.6 heading_deg=327.6 battery_v=11.81
+304.2076,AIM,0,SHOT_DONE n=6 distance_in=49.9 source=odometry target_tps=1139 feed_by=up_to_speed total_s=5.31
+304.2137,DRAINER,0,button=none(launcher) command=0.450 moved_command=true
+304.2224,LAUNCHER,0,VOLLEY n=10 target_tps=1139 spinup_s=1.61 feed_s=3.01 dips=0 min_pct=94.8 worst_recover_s=0.00 unrecovered=false last_dip_s=NaN
+304.2246,SHOT,0,SHOT_END n=10 feed_s=3.01 dips=0 min_pct=94.8
+304.4684,STOP,0,
