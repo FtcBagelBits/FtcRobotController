@@ -1,0 +1,311 @@
+'use strict';
+const $=id=>document.getElementById(id), all=sel=>Array.from(document.querySelectorAll(sel));
+const token=location.hash.slice(1), standard=['C',1,31452,360,270,80,5,140,100,82,65,1,0,12];
+let cfg=standard.slice(),frames=[],log=[],at=0,id='',build='',pilot=false,playing=false,review=false,imported='',ticking=false;
+let trace=null;
+let held=new Set(),pulse=0,gamepad=null,lastTime=0,debt=0,logKey='',generation=0,opening=false,waitingForRelease=false;
+let intakeOn=true,three=false;
+const shots=[];
+const settings=[
+ ['Seed',0,2147483000],['Turret travel (°)',60,360],['Slew (°/s)',45,720],['Camera delay (ms)',0,500],
+ ['Lost frames (%)',0,100],['Feed delay (ms)',20,600],['Shot scatter (% of baseline)',0,400],['Pickup success (%)',0,100],
+ ['Minimum readiness (0–100)',0,100],['Odometry drift scale',0,10],['Partner tip interval (s, 0 off)',0,90],
+ ['Release height (in, estimated)',4,24,0.1]
+];
+function warn(t=''){$('warning').textContent=t;$('warning').hidden=!t}
+async function api(name,data=''){
+ const res=await fetch('/'+name,{method:'POST',headers:{'X-Bob':token},body:data});
+ const text=await res.text();if(!res.ok)throw Error(text.slice(0,200));return text
+}
+function save(name,text){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+function name(ext){return 'bob-'+cfg[0]+'-'+cfg[2]+'-'+(frames.length-1)+ext}
+function keymap(){
+ $('keys').innerHTML=bindings.summary(gamepad).map(row=>'<div class="row"><span>'+row[0]+'</span><kbd>'+row[1]+'</kbd></div>').join('');
+ $('device').textContent=gamepad?'Controller '+(gamepad.index+1)+' · standard':'Keyboard · connect a gamepad'
+}
+function panel(title,html){
+ pause();$('heading').textContent=title;$('content').innerHTML=html;$('dialog').showModal()
+}
+$('close').onclick=()=>$('dialog').close();
+$('practice').onclick=()=>$('dialog').close();
+function detail(k,v){return '<div class="detail"><span>'+k+'</span><b>'+v+'</b></div>'}
+$('editKeys').onclick=$('guide').onclick=bindings.editor;
+function showIntake(){
+ const pinned=review||!!imported||at>=6000;
+ const on=pinned?!!frames[at]?.intakeRequest:intakeOn;
+ $('intake').disabled=pinned||opening;
+ $('intake').setAttribute('aria-pressed',String(on));
+ const label=(pinned?'Recorded intake':'Intake')+(on?'  •  On':'  •  Off');
+ if($('intake').textContent!==label)$('intake').textContent=label
+}
+function flipIntake(){if(!$('intake').disabled){intakeOn=!intakeOn;showIntake()}}
+$('intake').onclick=flipIntake;
+window.addEventListener('resize',()=>{if(three)paint()});
+const liveCamera=scene.camera($('pitch'),()=>{if(three)paint()},()=>three);
+$('home3').onclick=()=>liveCamera.reset();
+$('three').onclick=()=>{
+ three=!three;$('three').setAttribute('aria-pressed',String(three));
+ $('three').textContent=three?'2D':'3D';$('orbitHint').hidden=!three;
+ $('pitch').classList.toggle('orbit',three);
+ $('pitch').setAttribute('aria-label',(three?'3D':'Overhead')+' practice field with the hive and Bob');
+ if(!three)$('pitch').width=1200;
+ $('view').disabled=three;paint()
+};
+$('reviewShots').onclick=()=>shotRoom.open(shots,frames,cfg[1],at);
+$('view').onclick=()=>{
+ panel('Field overlays',Object.entries({footprint:'V4 footprint & wall gap',trail:'Recent path',aim:'Estimated cell and direction',truth:'Pinpoint outline',id:'Robot label',camera:'Tag ID inset'}).map(([k,label])=>'<label>'+label+'<input type="checkbox" data-view="'+k+'" '+(fieldView.view[k]?'checked':'')+'></label>').join(''));
+ all('[data-view]').forEach(el=>el.onchange=()=>{fieldView.view[el.dataset.view]=el.checked;paint()})
+};
+function pause(){
+ playing=false;held.clear();pulse=0;debt=0;waitingForRelease=true;controls()
+}
+function controls(){
+ if(window.closedBob)return;
+ showIntake();
+ const end=frames.length-1;
+ $('reviewShots').disabled=!shots.length||opening;
+ $('start').disabled=opening||!frames.length;
+ $('start').textContent=playing?'Ⅱ  Pause':review?(at<end?'▶  Replay':imported||end>=6000?'↺  Replay':'▶  Resume'):end>=6000?'↺  Replay':end?'▶  Resume':'▶  Start drill';
+ $('badge').textContent=review?'REVIEW':end>=6000?'FINISHED':playing?(pilot?'PILOT':'LIVE'):end>0?'PAUSED':'READY';
+ $('timeline').max=Math.max(end,0);$('timeline').value=at;
+ $('export').disabled=end<1||opening;$('csv').disabled=end<1;
+ $('step').disabled=playing||opening||at>=6000||!!imported&&at===end;
+ $('tip').disabled=!playing||review||pilot;
+ all('[data-p]').forEach(b=>{b.classList.toggle('selected',b.dataset.p===cfg[0]);b.disabled=playing||opening});
+ for(let k of ['red','blue','manual','pilot','example','tune','import','teleop','reset'])$(k).disabled=playing||opening;
+ $('red').classList.toggle('sel',cfg[1]===1);$('blue').classList.toggle('sel',cfg[1]===-1);
+ $('manual').classList.toggle('sel',!pilot);$('pilot').classList.toggle('sel',pilot);
+}
+function add(s){
+ frames.push(s);
+ if(s.release)shots.push(s.release);
+ for(const result of s.arrivals||[])Object.assign(shots[result.id-1],result);
+ if(s.tick===0)log.push([0,s.event]);
+ if(s.notes)for(let msg of s.notes.split(' | '))log.push([s.tick,msg]);
+}
+function startLog(){
+ shots.length=0;trace=null;$('traceNote').hidden=true;
+ frames=[];log=[];logKey='';at=0;review=false;imported='';held.clear();pulse=0
+}
+async function fresh(force=false){
+ if(!force&&frames.length>1&&!confirm('Replace this run? Save it first if you want to keep it.'))return false;
+ pause();generation++;opening=true;controls();warn();
+ try{
+   if(id)await api('drop',id).catch(()=>{});
+   const [sid,tag,initial]=(await api('new',cfg.join(','))).split('\n');
+   startLog();id=sid;build=tag;add(JSON.parse(initial));
+   $('status').textContent='Local session';paint();return true
+ }catch(e){warn(e.message);return false}finally{opening=false;controls()}
+}
+async function change(next,demo=pilot){
+ if(frames.length>1&&!confirm('Start a new drill with these settings? Unsaved progress will be lost.'))return false;
+ cfg=next;pilot=demo;return await fresh(true)
+}
+all('[data-p]').forEach(b=>b.onclick=()=>{let c=cfg.slice();c[0]=b.dataset.p;change(c)});
+$('red').onclick=()=>change([cfg[0],1,...cfg.slice(2)]);
+$('blue').onclick=()=>change([cfg[0],-1,...cfg.slice(2)]);
+$('pilot').onclick=()=>change(cfg,true);$('manual').onclick=()=>change(cfg,false);
+$('example').onclick=async()=>{if(await change(cfg,true))toggle()};
+$('reset').onclick=()=>fresh();
+$('tip').onclick=()=>pulse|=16;
+$('tune').onclick=()=>{
+ panel('Tune this drill','<p>Measure the ball center above the floor as it leaves Bob. The 12 in starting height is an estimate. Profiles A–C use a fixed hood. A ignores turret limits. C and D compensate for motion.</p><form id="tuning">'+settings.map(([s,min,max,step=1],i)=>'<label>'+s+'<input type="number" required step="'+step+'" min="'+min+'" max="'+max+'" value="'+cfg[i+2]+'"></label>').join('')+
+ '<p>Feed and camera delays resolve to 20 ms ticks. Image ages above 200 ms block auto feed.</p><div class="row"><button type="button" id="defaults">Restore defaults</button><button class="go">Apply and reset</button></div></form>');
+ $('defaults').onclick=()=>all('#tuning input').forEach((e,i)=>e.value=standard[i+2]);
+ $('tuning').onsubmit=async e=>{e.preventDefault();const next=[...cfg.slice(0,2),...all('#tuning input').map(el=>Number(el.value))];$('dialog').close();await change(next)}
+};
+function time(t){return Math.floor(t/3000)+':'+String(Math.floor(t/50)%60).padStart(2,'0')}
+function paint(){
+ const s=frames[at];if(!s)return;
+ if(three)scene.draw($('pitch'),liveCamera,s,cfg[1],frames);
+ else fieldView.render(s,cfg[1],frames,trace);
+ showIntake();
+ $('reviewShots').disabled=!shots.length||opening;
+ const title='Review shots'+(shots.length?'  ·  '+shots.length:'');
+ if($('reviewShots').textContent!==title)$('reviewShots').textContent=title;
+ $('clock').textContent=time(6000-s.tick+49);
+ $('pips').innerHTML=[0,1,2,3].map(i=>'<i class="'+(i<s.balls[0]?'full':'')+'"></i>').join('');
+ $('made').textContent=s.balls[3];$('shots').textContent=s.balls[2];$('tips').textContent=s.hive[4];$('picked').textContent=s.balls[1];
+ $('inside').textContent=s.hive[1]?'Tipping':s.hive[2]+' / '+s.hive[3];$('why').textContent=s.why;
+ const ok=s.why==='Ready'||s.why==='Feeding'||s.why==='Auto release';
+ $('why').classList.toggle('ok',ok);$('lights').style.background=ok?'#14a679':'#e3b133';
+ $('score').textContent=s.aim[5]+' / 100';$('level').style.width=s.aim[5]+'%';$('mark').style.left=cfg[10]+'%';
+ const measures=[['Camera',s.cam[4]+' · '+(s.cam[3]<0?'—':s.cam[3]+' ms')],['Velocity',Math.hypot(...s.motion.slice(0,2)).toFixed(1)+' in/s'],['Range',s.aim[4].toFixed(1)+' in'],['Turret / hood',s.aim[0].toFixed(1)+'° / '+s.aim[1].toFixed(1)+'°']];
+ $('telemetry').innerHTML=measures.map(([k,v])=>'<div class="row"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+ $('timeline').max=frames.length-1;$('timeline').value=at;
+ if(logKey!==s.seq){
+   logKey=s.seq;$('history').replaceChildren();
+   for(const [tick,event] of log.filter(e=>e[0]<=s.tick).reverse().slice(0,60)){
+     let b=document.createElement('button');b.innerHTML='<time>'+time(tick)+'</time>'+event;b.onclick=()=>seek(tick);$('history').append(b)
+   }
+   $('history').scrollTop=0
+ }
+ $('version').textContent='V4 · 1.3 · '+build+' · Seed '+cfg[2]+' · '+(s.tick*.02).toFixed(2)+' s'
+}
+$('inspect').onclick=()=>{
+ const s=frames[at];if(!s)return;
+ const raw=trace?.points[at];
+ panel('Frame '+at+' · '+(at*.02).toFixed(2)+' s','<p>Before the next controller tick. Distances are in inches and angles are in degrees. Pose and vision values are from the latest sensor sample.</p>'+
+ (trace?detail('Recorded position',raw?raw.map(v=>v.toFixed(1)).join(' / '):'Gap'):'')+detail('Release decision',s.why)+detail('True x, y, heading',s.pose.join(' / '))+detail('Pinpoint',s.odo[3]?s.odo.slice(0,3).join(' / '):'Lost')+
+ detail('Tags received',[0,1,2,3].filter(i=>s.cam[0]&(1<<i)).map(i=>i+s.cam[1]).join(', ')||'None')+detail('Center correction',s.cam[8]+' in')+
+ detail('Turret actual / requested',s.aim[0]+'° / '+s.goal[0]+'°')+detail('Hood actual / requested',s.aim[1]+'° / '+s.goal[1]+'°')+
+ detail('Model exit speed / request',s.aim[2]+' / '+s.goal[2]+' in/s')+detail('Feed remaining',s.motor[1]*20+' ms')+
+ detail('Balls in flight',s.air.length)+detail('Misses',s.balls[4])+detail('Full intake blocks',s.balls[5])+detail('Partner tips',s.hive[5])+
+ detail('Wheel commands',s.wheels.map(v=>v.toFixed(2)).join(' / '))+'<p>The field view shows truth. Bob uses the delayed camera frame and Pinpoint estimate. Use the timeline below the field to inspect another frame.</p>')
+};
+function readPad(){
+ const pads=navigator.getGamepads?.()||[];
+ const pad=Array.from(pads).find(p=>p?.connected&&p.mapping==='standard')||null;
+ if(gamepad?.index!==pad?.index){
+    if(gamepad&&!pilot&&!review)pause();
+    gamepad=pad;keymap()
+ }
+ gamepad=pad;
+ bindings.poll(pad);
+ if(pad&&waitingForRelease&&!pad.buttons.some(b=>b.pressed)&&pad.axes.every(x=>Math.abs(x)<.16))waitingForRelease=false;
+}
+function action(i){
+ if(i===10){toggle();return}
+ if(i===6){flipIntake();return}
+ if(!playing||review||pilot)return;
+ if(i===11)pulse|=16;if(i===12)pulse|=256
+}
+window.addEventListener('keydown',e=>{
+ if($('dialog').open){bindings.captureKey(e);return}
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ const i=bindings.find(e.code);
+ if(i<0)return;
+ if(!playing&&e.target.matches?.('select,input,button')&&
+    (e.code.startsWith('Arrow')||e.code==='Space'))return;
+ e.preventDefault();if(e.repeat)return;
+ action(i);
+ if(playing&&!review&&!pilot)held.add(e.code)
+});
+window.addEventListener('keyup',e=>held.delete(e.code));
+window.addEventListener('blur',pause);
+window.addEventListener('gamepaddisconnected',()=>{if(!pilot&&!review)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+function seek(i){pause();review=true;at=i;controls();paint()}
+$('timeline').oninput=e=>seek(+e.target.value);
+function toggle(){
+ if(opening||!id)return;
+ if(playing){pause();return}
+ if(!trace)warn();
+ if(at===frames.length-1){
+   if(at===6000||imported){at=0;review=true}
+   else review=false
+ }
+ playing=true;lastTime=performance.now();debt=0;controls()
+}
+$('start').onclick=toggle;
+$('step').onclick=()=>{if(at<frames.length-1)seek(at+1);else if(!imported){review=false;advance(1)}};
+async function advance(n){
+ if(ticking||opening||!id)return;
+ ticking=true;const g=generation;
+ try{
+   let data=await api('step',[id,frames.length-1,n,pilot?(intakeOn?'demo-in':'demo-out'):bindings.input()].join('\n'));
+   if(g!==generation||!data)return;
+   data.trim().split('\n').forEach(l=>add(JSON.parse(l)));
+   if(!review)at=frames.length-1;
+   if(at>=6000)pause();paint();$('export').disabled=false;$('csv').disabled=false
+ }catch(e){if(g===generation){pause();warn(e.message)}}finally{ticking=false}
+}
+function loop(now){
+ if(window.closedBob)return;
+ readPad();
+ if(playing&&!document.hidden){
+   if(now-lastTime>250){pause();warn('Paused because the browser stopped updating. Resume when ready.')}
+   else{
+    debt+=Math.max(0,now-lastTime)*Number($('rate').value);lastTime=now;
+    let count=Math.min(8,Math.floor(debt/20));
+    if(count>0&&!ticking){
+      debt=Math.min(150,debt-count*20);
+      if(review){at=Math.min(frames.length-1,at+count);if(at===frames.length-1)pause();paint()}
+      else advance(count)
+    }
+   }
+ }
+ requestAnimationFrame(loop)
+}
+$('export').onclick=async()=>{pause();try{save(name('.bob'),imported||await api('tape',id))}catch(e){warn(e.message)}};
+$('csv').onclick=()=>{
+ pause();save(name('.csv'),['tick,time_s,x_in,y_in,heading_cw_deg,vx,vy,turn_rate,yaw,hood,exit_in_s,desired_heading,range_in,readiness,load,picked,released,scored,misses,blocked,tag_mask,cluster,age_ms,vision,decision,tips,event',
+ ...frames.map(s=>[s.tick,(s.tick*.02).toFixed(2),...s.pose,...s.motion.slice(0,3),...s.aim,...s.balls,s.cam[0],s.cam[1],s.cam[3],s.cam[4],s.why,s.hive[4],s.notes].join(','))].join('\n'))
+};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;e.target.value='';
+ if(file.size>450000){warn('Replay file too large.');return}
+ if(frames.length>1&&!confirm('Replace the current run with this replay?'))return;
+ pause();opening=true;generation++;controls();
+ try{
+   const data=await file.text(),result=await api('replay',data),parsed=result.trim().split('\n').map(JSON.parse);
+   startLog();cfg=data.split('\n')[1].trim().split(',').map((x,i)=>i?+x:x);
+   parsed.forEach(add);imported=data;review=true;paint();warn()
+ }catch(e){warn(e.message)}finally{opening=false;controls()}
+};
+$('compare').onclick=()=>{
+ panel('Compare profiles','<p>Run the scripted pilot for two minutes per profile. Identical starting layouts and random seeds, with separate intake, shot and camera noise. The driver adjusts its route to each profile.</p><label>Paired seeds<select id="pairs"><option>5</option><option selected>30</option></select></label><div id="results"></div><p>Uses your current tuning, including intake and partner timing. These are uncalibrated drill outcomes. They cannot predict a competition score.</p><button class="go" id="runBatch">Run comparison</button>');
+ if(frames.length>1){
+  const same=document.createElement('button');same.textContent='Compare current inputs';same.style.marginLeft='8px';
+  $('runBatch').after(same);
+  same.onclick=async()=>{
+   same.disabled=true;const out=$('results');
+   try{
+    const src=imported||await api('tape',id);
+    const data=await api('compare',src);
+    const rows=data.trim().split('\n').slice(1).map(l=>l.split(','));
+    out.innerHTML='<table><tr><th>Profile</th><th>Sent</th><th>Scored</th><th>Ready (s)</th></tr>'+rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[3]+'</td><td>'+r[4]+'</td><td>'+r[10]+'</td></tr>').join('')+'</table><p>Same recorded stick and button inputs, including manual overrides. Paths may diverge as controllers respond. This tests the full input file, even while reviewing one frame.</p><button>Export results ↓</button>';
+    out.querySelector('button').onclick=()=>save('same-inputs.csv',data)
+   }catch(e){out.textContent=e.message}finally{same.disabled=false}
+  }
+ }
+ $('runBatch').onclick=async e=>{
+  const n=+$('pairs').value,box=$('results'),button=e.currentTarget;
+  button.disabled=true;button.textContent='Running '+n*4+' drills…';
+  try{
+    const result=await api('batch',cfg.join(',')+'\n'+n);
+    const rows=result.trim().split('\n').slice(1).map(l=>l.split(',').slice(0,13).map((v,i)=>i?Number(v):v));
+    let table='<table><thead><tr><th>Profile</th><th>Picked</th><th>Scored</th><th>Δ vs A</th></tr></thead><tbody>';
+    for(const p of 'ABCD'){
+      const group=rows.filter(r=>r[0]===p);
+      const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+      const diff=group.map((r,i)=>r[4]-rows[i*4][4]),m=mean(diff);
+      const ci=(n===5?2.776:2.045)*Math.sqrt(mean(diff.map(d=>(d-m)**2))/(n-1));
+      table+='<tr><td>'+p+'</td><td>'+mean(group.map(r=>r[2])).toFixed(1)+'</td><td>'+mean(group.map(r=>r[4])).toFixed(1)+'</td><td>'+(p==='A'?'—':m.toFixed(1)+' ± '+ci.toFixed(1))+'</td></tr>'
+    }
+    box.innerHTML=table+'</tbody></table><p>Mean pollen per run. Differences use paired 95% t intervals for simulation noise only.</p><button id="batchCsv">Export results ↓</button>';
+    box.querySelector('button').onclick=()=>save('paired-runs.csv',result)
+  }catch(e){box.textContent=e.message}finally{button.disabled=false;button.textContent='Run comparison'}
+ }
+};
+$('quit').onclick=async()=>{pause();if(confirm('End this local server and all of its practice tabs?')){
+ await api('quit');document.body.innerHTML='<main><h1>Session closed</h1><p>You can close this tab.</p></main>';window.onblur=null;location.hash='';window.closedBob=true
+}};
+$('cad').onclick=()=>cad.inspect(frames[at]);
+async function boot(){
+ try{bindings.load(await api('bindings'))}catch(_){/* In-memory defaults still work. */}
+ keymap();await fresh(true);requestAnimationFrame(loop);
+ cad.load(token,()=>{if(!window.closedBob&&(three||fieldView.view.footprint))paint()})
+}
+boot();
+$('teleop').onclick=()=>{panel('Open a team recording',
+ '<p>Choose a local v88-style TeleOp CSV. The first 120 seconds of sticks, triggers, R1 and L1 are replayed against the selected profile. The dashed lilac outline follows recorded READY poses, anchored to the virtual start.</p>'+
+ '<p>Camera observations, field and ball outcomes are simulated. Circle and real hive events cannot be recovered from these columns. The original CSV stays in the browser. Saving a run exports only the derived controls.</p><button class="go" id="chooseTrace">Choose CSV</button>');$('chooseTrace').onclick=()=>$('traceFile').click()};
+$('traceFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ $('dialog').close();if(f.size>12*1024*1024){warn('Choose one TeleOp recording under 12 MiB.');return}
+ if(frames.length>1&&!confirm('Replace the current run?'))return;
+ opening=true;generation++;controls();
+ try{
+   const local=convertTeleOp(await f.text(),cfg,build);
+   const res=await api('replay',local.tape);
+   const parsed=res.trim().split('\n').map(JSON.parse);
+   startLog();trace=local;imported=local.tape;review=true;
+   parsed.forEach(add);paint();warn();
+   $('traceNote').hidden=false;
+   $('traceNote').textContent='Input replay · Lilac = recorded pose relative to first READY frame. '+local.missing+' of '+(local.ticks+1)+' poses unavailable. '+local.gaps+' input ticks neutralized during gaps. Field and scores are simulated.'
+ }catch(err){warn(err.message)}finally{opening=false;controls()}
+};

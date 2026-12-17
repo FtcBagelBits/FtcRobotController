@@ -1,0 +1,102 @@
+package bob;
+
+import java.util.*;
+import org.firstinspires.ftc.teamcode.pollen.*;
+import static org.firstinspires.ftc.teamcode.pollen.IsHiveReadyForShot.*;
+import static java.lang.Math.*;
+import static bob.Setup.*;
+
+/** Simulated instrument. Truth enters here. Only a delayed frame and the saved odometry
+ * at its capture time may travel to Tracker. x right, y toward audience, CW from up. */
+final class Vision {
+    static final Mount MOUNT=new Mount(15,37,0,54,31,3,100);
+    record Pose(double x,double y,double h,double vx,double vy,double omega,boolean valid){}
+    record Exposure(int tick, Pose pose, double lens, Frame tags, int mask){}
+    final ArrayDeque<Exposure> pending=new ArrayDeque<>();
+    final Setup cfg;
+    final Random camera;
+    Vision(Setup cfg){
+        this.cfg=cfg;
+        camera=new Random(cfg.seed()+223L);
+    }
+    Exposure sample(int tick,Pose truth,Pose odo,double yaw,int raised,Input input) {
+        if(tick%3==0) {
+            int side=truth.y>=0?1:-1;
+            double h=truth.h+yaw;
+            double dy=side*12-truth.y;
+            double height=raised==0?42:raised==side?54:31;
+            int base=side==1?cfg.first():cfg.second();
+            double probability=camera.nextDouble();
+            boolean visible=abs(truth.y)>16 && !input.held(Input.BLIND) && probability>=cfg.loss()/100.0;
+            ArrayList<Tag> tags=new ArrayList<>();
+            int mask=0;
+            for(int i=0;i<4;i++){
+                double dx=cfg.hiveX()+side*(i-1.5)*4-truth.x;
+                double right=dx*cs(h)+dy*sn(h);
+                double fwd=dx*sn(h)-dy*cs(h);
+                double up=height-MOUNT.lensHeightIn;
+                double z=fwd*cs(37)+up*sn(37);
+                double down=fwd*sn(37)-up*cs(37);
+                double noise=camera.nextGaussian()*.32;
+                if(!visible || input.held(Input.HALF)&&i<2 || fwd<3 ||
+                   abs(right)>.72*z || abs(down)>.58*z) continue;
+                tags.add(new Tag(base+i,(right+noise)*.0254,down*.0254,z*.0254));
+                mask|=1<<i;
+            }
+            pending.add(new Exposure(tick,odo,odo.h+yaw,new Frame(tick+1,tags.toArray(new Tag[0])),mask));
+        }
+        return !pending.isEmpty() && (tick-pending.peek().tick)*20>=cfg.latency()?pending.remove():null;
+    }
+
+    /** Uses both v88 height detectors independently. A missing target is never a confirmed tip.
+     * Estimate the pivot from tag bearing at capture time. Compare mean-tag bias to ID correction. */
+    static final class Tracker {
+        final Setup cfg;
+        final IsHiveReadyForShot near,far;
+        int sign=1,observed,last=-999,mask,cluster,received=-999;
+        double px,py,rawBearing,correction;
+        boolean locked;
+        String state="SEARCH";
+        Tracker(Setup c){
+            cfg=c;
+            px=c.hiveX();
+            near=new IsHiveReadyForShot(MOUNT,c.first());
+            far=new IsHiveReadyForShot(MOUNT,c.second());
+        }
+        void update(int n,Exposure e) {
+            if(e!=null){
+                double t=n*DT;
+                received=n;
+                mask=e.mask;
+                if(!e.pose.valid || (n-e.tick)>10){
+                    locked=false; state="STALE"; return;
+                }
+                near.update(e.tags,t);
+                far.update(e.tags,t);
+                var b=PollenHiveAim.bearing(e.tags,MOUNT,0,new int[]{cfg.first(),cfg.second()});
+                if(b!=null) {
+                    int face=b.cluster==cfg.first()?1:-1;
+                    cluster=b.cluster;
+                    rawBearing=b.degrees;
+                    last=e.tick;
+                    State seen=(face==1?near:far).state(t);
+                    observed=seen==State.UP?face:seen==State.DOWN?-face:0;
+                    locked=observed!=0;
+                    state=locked?(seen==State.UP?"UP":"DOWN"):"CHECK";
+                    if(locked) {
+                        sign=observed;
+                        double off=0;
+                        for(int i=0;i<4;i++) if((mask&(1<<i))!=0) off+=face*(i-1.5)*4;
+                        correction=cfg.fixed()?0:off/b.tags;
+                        double x=e.pose.x+b.distanceIn*sn(e.lens+b.degrees)-correction;
+                        double y=e.pose.y-b.distanceIn*cs(e.lens+b.degrees)-face*12;
+                        if(hypot(x-px,y-py)<12){
+                            px+=.4*(x-px);py+=.4*(y-py);
+                        }else { locked=false; state="OUTLIER"; }
+                    }
+                }
+            }
+            if(n-last>10){locked=false;state=received>=0&&cfg.latency()>200?"STALE":"SEARCH";mask=0;}
+        }
+    }
+}

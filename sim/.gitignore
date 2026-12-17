@@ -1,0 +1,17 @@
+build/
+*.bob
+*.csv
+!examples/synthetic-teleop.csv
+*.ndjson
+__pycache__/
+private/
+
+# Geometry, transfer bundles and review images stay on each laptop.
+*.mesh
+*.step
+*.stp
+*.zip
+*.jar
+*.png
+*.glb
+*.stl
