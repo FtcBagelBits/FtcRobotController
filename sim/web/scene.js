@@ -6,7 +6,7 @@ const scene=(()=>{
  const {cos,sin,min,max,PI}=Math,rad=PI/180;
  const clamp=(v,l,r)=>min(r,max(l,v));
  const point=(b,u,alt=false)=>{
-   const t=(b.end-b.start)*b.dt*u;
+   const t=b.flightSeconds*u;
    const [x,y]=alt&&b.alt?b.alt:[b.x,b.y];
    return [x+b.vx*t,y+b.vy*t,b.height+b.vz*t-b.gravity*.5*t*t]
  };
@@ -39,7 +39,7 @@ const scene=(()=>{
    const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
    ctx.resetTransform();
    const a=cam.yaw*rad,e=cam.tilt*rad,ca=cos(a),sa=sin(a),ce=cos(e),se=sin(e);
-   const hx=-12.742*side,ty=shot?shot.face*15.7:0;
+   const hx=model.hiveX*side,ty=shot?shot.face*model.cellY:0;
    const curve=shot?Array.from({length:41},(_,i)=>point(shot,i/40)):[];
    const other=shot?.alt?curve.map((_,i)=>point(shot,i/40,true)):[];
    const extent=shot?[...curve,...other,[hx-10,ty-7,55],[hx+10,ty+7,55]]:
@@ -140,15 +140,18 @@ const scene=(()=>{
      robot(0,0,13,6,6,2.7,'#ffcc47','#e9a51e',theta);
      box(bx+4*sin(theta),by-4*cos(theta),14,3,6,1.4,'#ffe184','#e2aa2a',theta);
    }
+   for(const [l,r,t,b,height] of model.obstacles){
+     box((l+r)/2,(b+t)/2,0,r-l,b-t,height,height<3?'#8599a7':'#f2b747','#697d90')
+   }
    // Schematic supports and baskets. Highlight the actual scoring rectangle.
    for(const k of (shot?[1]:[1,-1])){
      const x=hx*k,col=k===1?color:(side===1?'#5099fa':'#f56860');
      circle(x,0,0,8,'#13283580');
-     box(x,0,0,9,8,2,'#91a8b4','#556e79');
+     box(Math.sign(x)*23.74,0,2.15,1.8,2,41.8,'#91a8b4','#556e79');
      for(const j of [-1,1]){
-       for(let i=0;i<4;i++)box(x+3*j,0,2+i*8,1.6,2.3,8,'#aec4cd','#69818e');
+
        const up=j===s.hive[0],f=s.hive[1]?1-s.hive[1]/Math.max(1,s.hive[6]):0;
-       const z=43+12*(up?1-f:f),y=j*15.7;
+       const z=43+12*(up?1-f:f),y=j*model.cellY;
        box(x,y*.49,32,2.5,16,2,col,'#708a97');
        box(x,y,34,3,3,z-42,'#95acb6','#718892');
        box(x,0,34,9,2,2,'#bcd0d6','#93aaba');
@@ -163,7 +166,7 @@ const scene=(()=>{
    }
    for(const [,run] of faces.sort((a,b)=>b[0]-a[0]))run();
    const raised=!s.hive[1];
-   const rim=ring(hx,15.7*s.hive[0],55,16.8,11);
+   const rim=ring(hx,model.cellY*s.hive[0],55,16.8,11);
    if(raised)path(rim,'#43f0b629','#73f8d3',.55);
    if(!shot){
      for(const p of s.air){
@@ -177,12 +180,12 @@ const scene=(()=>{
      if(!raised||s.hive[0]!==shot.face)path(ring(hx,ty,55,16.8,11),'#ff866220','#ff9874',.3,[1,1]);
      if(ghost&&other.length){
        const [x,y]=shot.alt;
-       path(ring(x,y,.3,18,18,shot.h*rad),'#59eac52b','#6afed5',.4,[1,1]);
+       path(ring(x+shot.cx-shot.x,y+shot.cy-shot.y,.3,18,18,shot.h*rad),'#59eac52b','#6afed5',.4,[1,1]);
        line([shot.x,shot.y,.4],[x,y,.4],'#76fad4',.55);
        line([x,y,0],[x,y,shot.height],'#70f8cf',.25,[1,1]);
        path(other,null,'#74f8ce',.46,[1.4,1]);mark(other.at(-1),'#6ffad6')
      }
-     path(ring(shot.x,shot.y,.25,18,18,shot.h*rad),null,'#ffda55aa',.3,[1,1]);
+     path(ring(shot.cx,shot.cy,.25,18,18,shot.h*rad),null,'#ffda55aa',.3,[1,1]);
      if(shot.reason)path(curve,null,'#ffdd6f91',.28,[.75,.85]);
      const p=point(shot,u);
      path([...curve.slice(0,Math.floor(u*40)+1),p],null,'#ffda55',.5);
@@ -193,5 +196,15 @@ const scene=(()=>{
    }
    ctx.restore()
  }
- return {draw,point,camera}
+ // Smooth the chassis between recorded frames without changing the tape.
+ function between(frames,tick){
+   const i=Math.floor(tick),a=frames[i],b=frames[i+1],u=tick-i;
+   if(!b||!u)return a;
+   const mix=(x,y)=>x+u*(y-x);
+   const angle=(x,y)=>x+u*((y-x+540)%360-180);
+   const pose=[mix(a.pose[0],b.pose[0]),mix(a.pose[1],b.pose[1]),angle(a.pose[2],b.pose[2])];
+   const aim=a.aim.slice();aim[0]=angle(aim[0],b.aim[0]);
+   return {...a,pose,aim}
+ }
+ return {draw,point,camera,between}
 })();

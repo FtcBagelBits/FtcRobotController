@@ -8,21 +8,25 @@ import static java.lang.Math.*;
  * It never feeds a correction to Brain or changes the tape. Distances in inches.
  */
 final class Shot {
-    static final double HALF_X=8.4, HALF_Y=5.5, MIN_Z=52.5, LINE=18;
+    static final double HALF_X=8.4, HALF_Y=5.5, LINE=18;
+    static double flightSeconds(double vz,double height){
+        double discriminant=vz*vz-2*GRAVITY*(TARGET_Z-height);
+        return max(0,(vz+sqrt(max(0,discriminant)))/GRAVITY);
+    }
     record Point(double x,double y) {}
     record Result(String reason, Point alternative) {
         boolean hit(){return reason.equals("Scored");}
     }
     static double bound(double heading) {
-        return 70.585-9*(abs(cs(heading))+abs(sn(heading)));
+        return org.firstinspires.ftc.teamcode.pollen.PollenFieldGeometry.END_WALL_INCHES-Drive.extent(heading);
     }
     static Result judge(World.Ball b, double hiveX, int face, boolean tipping) {
         if(tipping)return new Result("Hive tipping",null);
         if(b.face()!=face)return new Result("Cell changed",null);
-        double t=(b.end()-b.start())*DT;
-        if(b.z(t)<=MIN_Z)return new Result("Below opening",null);
+        double t=b.flightSeconds();
+        if(b.vz()<=0 || b.vz()*b.vz()<=2*GRAVITY*(TARGET_Z-b.releaseHeight()))return new Result("Below opening",null);
         double dx=b.vx()*t,dy=b.vy()*t;
-        double ex=b.x()+dx,ey=b.y()+dy,ty=15.7*face;
+        double ex=b.x()+dx,ey=b.y()+dy,ty=CELL_Y*face;
         boolean side=b.y()*face>LINE;
         boolean wide=abs(ex-hiveX)>HALF_X,deep=abs(ey-ty)>HALF_Y;
         if(side&&!wide&&!deep)return new Result("Scored",null);
@@ -32,13 +36,21 @@ final class Shot {
         // the open release-side half-plane. Stay clear of floating point edges.
         double limit=bound(b.heading());
         double cx=hiveX-dx,cy=ty-dy;
-        double left=max(-limit,cx-HALF_X),right=min(limit,cx+HALF_X);
-        double top=max(face==1?LINE+1e-6:-limit,cy-HALF_Y);
-        double bottom=min(face==-1?-LINE-1e-6:limit,cy+HALF_Y);
+        double offsetX=b.x()-b.chassisX(),offsetY=b.y()-b.chassisY();
+        double left=max(offsetX-limit,cx-HALF_X),right=min(offsetX+limit,cx+HALF_X);
+        double top=max(offsetY-limit,cy-HALF_Y),bottom=min(offsetY+limit,cy+HALF_Y);
+        if(face==1)top=max(top,LINE+1e-6);
+        else bottom=min(bottom,-LINE-1e-6);
         if(left>right||top>bottom)return new Result(why,null);
         double x=inset(cx,left,right),y=inset(cy,top,bottom);
-        Point p=abs(x+dx-hiveX)<=HALF_X && abs(y+dy-ty)<=HALF_Y ? new Point(x,y):null;
-        return new Result(why,p);
+        // If the centered shot would overlap an obstacle, try each open side of
+        // the footprint. A valid pose says nothing about the path to it.
+        for(Point p:new Point[]{new Point(x,y),new Point(x,inset(face==1?bottom:top,top,bottom)),
+                new Point(inset(left,left,right),y),new Point(inset(right,left,right),y)}){
+            if(Field.clear(p.x-offsetX,p.y-offsetY,b.heading()) &&
+               abs(p.x+dx-hiveX)<=HALF_X && abs(p.y+dy-ty)<=HALF_Y)return new Result(why,p);
+        }
+        return new Result(why,null);
     }
     private static double inset(double v,double a,double b) {
         double pad=min(.05,(b-a)*.5);
@@ -46,10 +58,10 @@ final class Shot {
     }
     static String departure(World.Ball b) {
         return "{\"id\":"+b.id()+",\"start\":"+b.start()+",\"end\":"+b.end()+",\"face\":"+b.face()+
-            ",\"x\":"+b.x()+",\"y\":"+b.y()+",\"h\":"+b.heading()+",\"vx\":"+b.vx()+
+            ",\"x\":"+b.x()+",\"y\":"+b.y()+",\"h\":"+b.heading()+",\"cx\":"+b.chassisX()+",\"cy\":"+b.chassisY()+",\"vx\":"+b.vx()+
             ",\"vy\":"+b.vy()+",\"vz\":"+b.vz()+",\"auto\":"+b.auto()+
-            ",\"height\":"+b.releaseHeight()+",\"gravity\":"+GRAVITY+",\"dt\":"+DT+
-            ",\"feedMs\":"+round2((b.start()+1-b.feedStart())*DT*1000)+"}";
+            ",\"height\":"+b.releaseHeight()+",\"flightSeconds\":"+b.flightSeconds()+",\"gravity\":"+GRAVITY+",\"dt\":"+DT+
+            ",\"feedMs\":"+round2((b.start()-b.feedStart())*DT*1000)+"}";
     }
     static String arrival(World.Ball b,Result r){
         var p=r.alternative();

@@ -30,7 +30,7 @@ public final class Main {
             new Main().start(!Arrays.asList(args).contains("--no-browser"));
             return;
         }
-        Setup cfg=Setup.standard('C',31452);
+        Setup cfg=Setup.standard('R',31452);
         switch(args[0]){
             case "test" -> Checks.run();
             case "compare" -> System.out.print(Report.compareTape(Files.readString(Path.of(args[1]))));
@@ -84,8 +84,8 @@ public final class Main {
             }
             if(!"POST".equals(x.getRequestMethod()) || !address.equals(h.getFirst("Origin"))
                     ||!token.equals(h.getFirst("X-Bob"))){send(x,403,"Reopen the link printed by the launcher.");return;}
-            byte[] data=x.getRequestBody().readNBytes(450001);
-            if(data.length>450000){send(x,413,"File too large");return;}
+            byte[] data=x.getRequestBody().readNBytes(600001);
+            if(data.length>600000){send(x,413,"File too large");return;}
             // Keep the team's geometry behind the existing local session checks.
             if(route.equals("/model")){
                 byte[] model=LocalModel.read();
@@ -104,21 +104,35 @@ public final class Main {
             try{result=process(route,body);}
             catch(IllegalArgumentException|IndexOutOfBoundsException ex){send(x,400,"Check input. "+ex.getMessage());return;}
             catch(IllegalStateException ex){send(x,409,ex.getMessage());return;}
+            catch(RuntimeException ex){
+                System.err.println("Simulator request failed: "+ex.getClass().getSimpleName());
+                send(x,500,"Simulator request failed. Pause and retry.");return;
+            }
             send(x,200,result);
         }
     }
     private String process(String route,String body){
+        if(route.equals("/defaults"))return Report.defaults();
         if(route.equals("/bindings")){
             // Java chooses a fresh loopback port on each launch, so browser
             // localStorage would discard key assignments between sessions.
             try {
+                if(body.length()>1024||!body.matches("[a-zA-Z0-9,._-]*"))
+                    throw new IllegalArgumentException("Invalid bindings");
+                // Native macOS preferences ignore java.util.prefs.userRoot.
+                // Browser tests use a temporary directory across server restarts.
+                String dir=System.getProperty("bob.bindingsDir");
+                if(dir!=null){
+                    Path file=Path.of(dir,"controls1.txt");
+                    if(body.isEmpty())return Files.exists(file)?Files.readString(file):"";
+                    Files.writeString(file,body);
+                    return "Saved";
+                }
                 var prefs=java.util.prefs.Preferences.userRoot().node("org/biobuzz/boblab");
                 if(body.isEmpty())return prefs.get("controls1","");
-                if(body.length()>1024||!body.matches("[a-zA-Z0-9,._-]+"))
-                    throw new IllegalArgumentException("Invalid bindings");
                 prefs.put("controls1",body);prefs.flush();
                 return "Saved";
-            } catch(java.util.prefs.BackingStoreException|SecurityException e){
+            } catch(java.util.prefs.BackingStoreException|IOException|SecurityException e){
                 throw new IllegalStateException("Cannot access local control preferences.");
             }
         }
@@ -157,18 +171,19 @@ public final class Main {
                     int ticks=Integer.parseInt(p[2]);
                     if(ticks<1||ticks>8)throw new IllegalArgumentException("Tick count");
                     boolean demo=Set.of("demo","demo-in","demo-out").contains(p[3]);
-                    Input i=demo?Input.IDLE:Input.parse(p[3]);
+                    if(p.length!=(demo?4:3+ticks))throw new IllegalArgumentException("Expected one input per tick");
+                    // Validate the entire request before changing the world or tape.
+                    Input[] samples=new Input[ticks];
+                    if(!demo)for(int j=0;j<ticks;j++)samples[j]=Input.parse(p[3+j]);
                     StringBuilder frames=new StringBuilder();
                     for(int j=0;j<ticks && w.tick<LIMIT;j++){
-                        Input use=demo?session.pilot.drive(w):i;
-                        if(demo&&!"demo".equals(p[3])){
+                        Input use=demo?session.pilot.drive(w):samples[j];
+                        if(!w.cfg.robot()&&demo&&!"demo".equals(p[3])){
                             int bits=p[3].equals("demo-in")?use.keys()|Input.IN:use.keys()&~Input.IN;
                             use=new Input(use.forward(),use.right(),use.turn(),bits);
                         }
                         w.step(use);
                         frames.append(Report.snapshot(w)).append('\n');
-                        if((i.keys()&(Input.TIP|Input.JAM))!=0)
-                            i=new Input(i.forward(),i.right(),i.turn(),i.keys()&~(Input.TIP|Input.JAM));
                     }
                     yield frames.toString();
                 }

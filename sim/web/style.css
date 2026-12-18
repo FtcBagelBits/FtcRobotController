@@ -174,3 +174,14 @@ dialog.assembly{width:min(1070px,96vw);max-height:96vh;padding:20px}
 @media(max-width:840px){.cadGrid{grid-template-columns:1fr}.cadInfo{margin:0 8px}.cadStage{min-height:280px}}
 .cadInfo .depth{display:block;margin:-8px 0 12px;border-left:3px solid #f0bd43;padding-left:8px;color:#634b16}
 #releaseFacts{font-size:12px;color:#405d70;margin:-3px 0 9px}
+
+/* Practice and experimental controls stay visibly separate. */
+#profiles{grid-template-columns:1fr 1fr}
+#profiles [data-p=R],.labLabel{grid-column:1/-1}
+#profiles button:not([data-p=R]){font-size:11px;padding:7px 5px;gap:5px}
+#profiles button:not([data-p=R]) small{display:none}
+#profiles button:not([data-p=R]) b{width:20px;height:22px;flex:none}
+.labLabel{color:var(--light);font-weight:600;margin-top:3px}
+#armState{color:#006b58;background:#e1f5ec;font:600 12px monospace;border-radius:6px;padding:8px}
+#pace{padding:9px 14px;background:#fff0d4;color:#733d12;margin-bottom:10px}
+#content .row{padding:4px 0}

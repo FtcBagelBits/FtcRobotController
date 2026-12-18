@@ -9,8 +9,6 @@ from playwright.sync_api import sync_playwright, expect
 
 root=Path(__file__).resolve().parents[1]
 jar=root/'build'/'bob.jar'
-evidence=root/'build'/'evidence'
-evidence.mkdir(exist_ok=True)
 data=(Path.home()/'.bob-lab'/'assets'/'bob-v4.mesh').read_bytes()
 assert data[:4]==b'BV4M'
 off=8+struct.unpack_from('<I',data,4)[0]
@@ -27,9 +25,10 @@ for g in meta['groups']:
 assert off==len(data)
 print('Mesh verified',hashlib.sha256(data).hexdigest())
 with TemporaryDirectory() as tmp, sync_playwright() as pw:
+    evidence = Path(tmp)
     sample=Path(tmp)/'demo.bob'
-    sample.write_bytes(check_output(['java','-jar',str(jar),'demo']))
-    proc=Popen(['java','-Duser.home='+str(Path.home()),'-Djava.util.prefs.userRoot='+tmp,'-jar',str(jar),'--no-browser'],stdout=PIPE,text=True)
+    sample.write_bytes(check_output(['java','-jar',str(jar),'demo','C,1,31452,360,270,80,5,140,100,82,65,1,0,12']))
+    proc=Popen(['java','-Duser.home='+str(Path.home()),'-Dbob.bindingsDir='+tmp,'-jar',str(jar),'--no-browser'],stdout=PIPE,text=True)
     try:
         proc.stdout.readline()
         url=proc.stdout.readline().strip()
@@ -70,7 +69,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         click('[data-view="footprint"]')
         click('#close')
         gap=page.evaluate('cad.envelope(frames[0]).gap')
-        assert abs(gap-(70.585-59-228.9/25.4))<.002
+        assert abs(gap-(70.585-61.585-228.9/25.4))<.002, gap
         assert page.evaluate('cad.envelope({pose:[0,-61.585,0],aim:[0]}).gap')<0
         cap('V4-footprint')
         click('#three')

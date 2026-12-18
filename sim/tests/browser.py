@@ -1,5 +1,6 @@
 """Optional browser regression. Needs Python Playwright and Chromium. Run after the Java build."""
 from pathlib import Path
+import json
 import os
 import shutil
 import subprocess
@@ -11,10 +12,8 @@ import re
 
 root = Path(__file__).resolve().parents[1]
 jar = root / 'build' / 'bob.jar'
-out = root / 'build' / 'evidence'
-out.mkdir(exist_ok=True)
 prefs = tempfile.TemporaryDirectory()
-server = subprocess.Popen(['java', '-Djava.util.prefs.userRoot='+prefs.name, '-Xmx384m', '-jar', str(jar), '--no-browser'],
+server = subprocess.Popen(['java', '-Dbob.bindingsDir='+prefs.name, '-Xmx384m', '-jar', str(jar), '--no-browser'],
                           stdout=subprocess.PIPE, text=True)
 try:
     print(server.stdout.readline().strip())
@@ -24,7 +23,30 @@ try:
         raise AssertionError('Unauthorized POST accepted')
     except HTTPError as exc:
         assert exc.code == 403
+    # An invalid second sample must leave the first tick unconsumed.
+    addr, token = url.split('/#')
+    def post(route, data):
+        request = Request(addr+'/'+route, data=data.encode(), headers={'Origin': addr, 'X-Bob': token})
+        with urlopen(request, timeout=5) as result:
+            return result.read().decode()
+    model = json.loads(post('defaults', ''))
+    profile = model['profile']
+    assert len(model['obstacles']) == 6
+    assert model['autoPath'][0] == [model['startX'], model['startY']]
+    assert model['autoPath'][-1] == [-56, -26]
+    session = post('new', profile).splitlines()[0]
+    batch = session + '\n0\n2\n0,0,0,1024,0\n'
+    try:
+        post('step', batch + '0,0,0,0,5')
+        raise AssertionError('Bad second sample accepted')
+    except HTTPError as exc:
+        assert exc.code == 400
+    samples = post('step', batch + '0,0,0,0,0').splitlines()
+    assert [json.loads(row)['tick'] for row in samples] == [1, 2]
+    assert [int(row.split(',')[3]) for row in post('tape', session).splitlines()[2:]] == [1024, 0]
+    post('drop', session)
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp)
         executable = os.getenv('CHROMIUM') or shutil.which('chromium')
         browser = pw.chromium.launch(executable_path=executable)
         page = browser.new_page(viewport={'width': 1440, 'height': 960})
@@ -35,6 +57,9 @@ try:
         page.goto(url)
         page.wait_for_selector('#start:enabled')
         page.screenshot(path=str(out/'practice.png'), full_page=True)
+        page.click('#view')
+        page.check('[data-view="auto"]')
+        page.click('#close')
         expect(page.locator('#back')).to_be_disabled()
         page.click('#step')
         expect(page.locator('#badge')).to_have_text('PAUSED')
@@ -47,6 +72,21 @@ try:
         expect(page.locator('#timeline')).to_have_value('2')
         expect(page.locator('#badge')).to_have_text('PAUSED')
         page.click('#reset')
+        # Fixed controls run the actual v88 Circle sequence after one tap.
+        page.click('#start')
+        expect(page.locator('#telemetry')).to_contain_text('UP')
+        page.keyboard.press('f')
+        expect(page.locator('#shots')).not_to_have_text('0')
+        expect(page.locator('#telemetry')).to_contain_text('FEEDING')
+        page.keyboard.down('l')
+        expect(page.locator('#why')).to_have_text('Launcher reverse')
+        page.keyboard.up('l')
+        page.keyboard.press('x')
+        expect(page.locator('#armState')).to_contain_text('down')
+        page.keyboard.press('z')
+        expect(page.locator('#armState')).to_contain_text('up')
+        page.keyboard.press('p')
+        page.click('[data-p="C"]')
         page.click('#tune')
         height = page.get_by_label('Release height')
         expect(height).to_have_value('12')
@@ -61,7 +101,7 @@ try:
         sample = Path(tmp)/'demo.bob'
         dl.value.save_as(sample)
         assert sample.read_text().startswith('bob-lab-')
-        assert float(sample.read_text().splitlines()[1].split(',')[-1]) == 11.5
+        assert float(sample.read_text().splitlines()[1].split(',')[13]) == 11.5
         page.click('#manual')
         page.click('#start')
         page.keyboard.down('f')

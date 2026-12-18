@@ -163,7 +163,7 @@ const cad=(()=>{
    const loops=footprints.map((loop,j)=>loop.map(([u,v])=>{
      if(j)[u,v]=[ca*u-sa*(v+18.042),sa*u+ca*(v+18.042)-18.042];
      const X=x+(c*u-d*(v+20.9))/25.4,Y=y+(d*u+c*(v+20.9))/25.4;
-     gap=Math.min(gap,70.585-Math.max(Math.abs(X),Math.abs(Y)));
+     gap=Math.min(gap,model.wall-Math.max(Math.abs(X),Math.abs(Y)));
      return [X,Y]
    }));
    return {loops,gap}
@@ -213,7 +213,7 @@ const cad=(()=>{
    all('[data-solo]').forEach(el=>el.onclick=()=>{boxes.forEach((b,i)=>b.checked=i===+el.dataset.solo);draw()});
    for(const el of [...boxes,$('explode'),$('colored'),$('cadYaw')])el.oninput=draw;
    $('useModel').onchange=()=>{enabled=$('useModel').checked;refresh()};
-   dialog.addEventListener('close',()=>{dialog.classList.remove('assembly');$('content').replaceChildren()},{once:true});
+   dialog.addEventListener('close',()=>{dialog.classList.remove('assembly');if(!dialog.open)$('content').replaceChildren()},{once:true});
    $('cadYaw').value=Math.round(s.aim[0]);
    cam.reset(145,26)
  }

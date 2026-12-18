@@ -9,16 +9,15 @@ from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[1]
 jar = root / 'build' / 'bob.jar'
-out = root / 'build' / 'evidence'
-out.mkdir(exist_ok=True)
 
 with TemporaryDirectory() as tmp, sync_playwright() as pw:
+    out = Path(tmp)
     demo = Path(tmp) / 'practice.bob'
-    demo.write_bytes(check_output(['java', '-jar', str(jar), 'demo']))
+    demo.write_bytes(check_output(['java', '-jar', str(jar), 'demo','C,1,31452,360,270,80,5,140,100,82,65,1,0,12']))
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or shutil.which('chromium'))
     errors = []
     for launch in [1, 2]:
-        proc = Popen(['java', '-Djava.util.prefs.userRoot='+tmp, '-jar', str(jar), '--no-browser'],
+        proc = Popen(['java', '-Dbob.bindingsDir='+tmp, '-jar', str(jar), '--no-browser'],
                      stdout=PIPE, text=True)
         try:
             proc.stdout.readline()
@@ -38,6 +37,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
                 assert download.value.suggested_filename.endswith(suffix)
                 with download.value.path().open(newline='') as data:
                     return list(csv.DictReader(data))
+            expect(loc('[data-p="R"]')).to_have_class('selected')
+            click('[data-p="C"]')
+            page.wait_for_selector('#start:enabled')
             expect(loc('#intake')).to_have_attribute('aria-pressed', 'true')
             if launch == 2:
                 expect(loc('#keys')).to_contain_text('K')
@@ -94,13 +96,15 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             chosen=evaluate('String(shots.find(s=>s.alt).id)')
             page.select_option('#pickShot',chosen)
             expect(loc('#releaseFacts')).to_contain_text('Feed')
-            expect(loc('#move')).to_contain_text('Shift release')
+            expect(loc('#move')).to_contain_text('Example release shift')
             misses=shot_export('-misses.csv')
             assert len(misses)==loc('#pickShot option').count()
             assert all(row['result'] not in ('Scored','In flight') for row in misses)
             row=next(row for row in misses if row['shot']==chosen)
             assert row['alternative_x_in'] and row['check_z_in']
-            assert int(row['flight_ms'])==(int(row['check_frame'])-int(row['release_frame'])+1)*20
+            scheduled=(int(row['check_frame'])-int(row['release_frame']))*20
+            assert scheduled-20 < float(row['flight_ms']) <= scheduled
+            assert abs(float(row['check_z_in'])-55) < 1e-6
             assert evaluate('shots.every(b=>scene.point(b,0)[2]===b.height && b.feedMs>0)')
             evaluate("""() => {const el=document.querySelector('#scrub');
                      el.value=el.max*.6;el.dispatchEvent(new Event('input'))}""")
@@ -135,7 +139,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             expect(loc('#step')).to_be_disabled()
             assert evaluate('frames.length')==len(demo.read_text().splitlines())-1
             # Cut immediately after a departure. No invented arrival or correction.
-            stop_at=evaluate('shots[0].start+1')
+            stop_at=evaluate('shots[0].start')
             short=Path(tmp)/'unfinished.bob'
             short.write_text('\n'.join(demo.read_text().splitlines()[:stop_at+2])+'\n')
             page.set_input_files('#file',str(short))

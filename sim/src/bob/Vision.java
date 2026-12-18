@@ -9,7 +9,7 @@ import static bob.Setup.*;
 /** Simulated instrument. Truth enters here. Only a delayed frame and the saved odometry
  * at its capture time may travel to Tracker. x right, y toward audience, CW from up. */
 final class Vision {
-    static final Mount MOUNT=new Mount(15,37,0,54,31,3,100);
+    static final Mount MOUNT=Mount.from(new PollenHiveSettings.Values(PollenHiveSettings.CAMERA,false));
     record Pose(double x,double y,double h,double vx,double vy,double omega,boolean valid){}
     record Exposure(int tick, Pose pose, double lens, Frame tags, int mask){}
     final ArrayDeque<Exposure> pending=new ArrayDeque<>();
@@ -24,7 +24,7 @@ final class Vision {
             int side=truth.y>=0?1:-1;
             double h=truth.h+yaw;
             double dy=side*12-truth.y;
-            double height=raised==0?42:raised==side?54:31;
+            double height=raised==0?(MOUNT.upIn+MOUNT.downIn)/2:raised==side?MOUNT.upIn:MOUNT.downIn;
             int base=side==1?cfg.first():cfg.second();
             double probability=camera.nextDouble();
             boolean visible=abs(truth.y)>16 && !input.held(Input.BLIND) && probability>=cfg.loss()/100.0;
@@ -34,9 +34,13 @@ final class Vision {
                 double dx=cfg.hiveX()+side*(i-1.5)*4-truth.x;
                 double right=dx*cs(h)+dy*sn(h);
                 double fwd=dx*sn(h)-dy*cs(h);
+                if(cfg.robot()){
+                    fwd-=PollenConfig.LAUNCHER_FORWARD_OF_CENTER_IN;
+                    right+=PollenFieldGeometry.LAUNCHER_LEFT_OF_CENTER_INCHES;
+                }
                 double up=height-MOUNT.lensHeightIn;
-                double z=fwd*cs(37)+up*sn(37);
-                double down=fwd*sn(37)-up*cs(37);
+                double z=fwd*cs(MOUNT.tiltUpDeg)+up*sn(MOUNT.tiltUpDeg);
+                double down=fwd*sn(MOUNT.tiltUpDeg)-up*cs(MOUNT.tiltUpDeg);
                 double noise=camera.nextGaussian()*.32;
                 if(!visible || input.held(Input.HALF)&&i<2 || fwd<3 ||
                    abs(right)>.72*z || abs(down)>.58*z) continue;
@@ -60,12 +64,17 @@ final class Vision {
         Tracker(Setup c){
             cfg=c;
             px=c.hiveX();
-            near=new IsHiveReadyForShot(MOUNT,c.first());
-            far=new IsHiveReadyForShot(MOUNT,c.second());
+            sign=c.side();
+            // The v88 sideways gate assumes a forward camera. A moving lab turret
+            // aims ahead of the opening, so use the known tag IDs over its full view.
+            Mount detector=c.moving()?new Mount(MOUNT.lensHeightIn,MOUNT.tiltUpDeg,
+                    MOUNT.sidewaysCorrectionIn,MOUNT.upIn,MOUNT.downIn,MOUNT.bandIn,100):MOUNT;
+            near=new IsHiveReadyForShot(detector,c.first());
+            far=new IsHiveReadyForShot(detector,c.second());
         }
         void update(int n,Exposure e) {
             if(e!=null){
-                double t=n*DT;
+                double t=e.tick*DT;
                 received=n;
                 mask=e.mask;
                 if(!e.pose.valid || (n-e.tick)>10){
@@ -83,8 +92,8 @@ final class Vision {
                     observed=seen==State.UP?face:seen==State.DOWN?-face:0;
                     locked=observed!=0;
                     state=locked?(seen==State.UP?"UP":"DOWN"):"CHECK";
-                    if(locked) {
-                        sign=observed;
+                    if(locked)sign=observed;
+                    if(locked && !cfg.robot()) {
                         double off=0;
                         for(int i=0;i<4;i++) if((mask&(1<<i))!=0) off+=face*(i-1.5)*4;
                         correction=cfg.fixed()?0:off/b.tags;

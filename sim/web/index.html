@@ -12,15 +12,17 @@
   <div class="grow"></div><button id="cad" disabled>CAD…</button><button id="teleop">TeleOp CSV</button><input type="file" id="traceFile" hidden accept=".csv"><button id="import">Open replay</button><input type="file" id="file" hidden accept=".bob,.txt">
   <button id="export" disabled>Save run ↓</button>
 </div>
-<div id="warning" hidden role="alert"></div>
+<div id="pace" hidden role="status"></div><div id="warning" hidden role="alert"></div>
 <div id="traceNote" hidden></div><div class="layout">
  <aside class="left">
  <section>
   <div class="row"><h2>Robot profile</h2><button class="link" id="tune">Tune</button></div>
   <div id="profiles">
+  <button data-p="R" class="selected"><b>R</b><span>PollenBot v88<small>Team controls · Fixed launcher</small></span></button>
+  <small class="labLabel">Experimental profiles</small>
   <button data-p="A"><b>A</b><span>Fixed launcher<small>Turn the chassis</small></span></button>
   <button data-p="B"><b>B</b><span>Track &amp; stop<small>Rotate, then settle</small></span></button>
-  <button data-p="C" class="selected"><b>C</b><span>Track &amp; move<small>Lead during travel</small></span></button>
+  <button data-p="C"><b>C</b><span>Track &amp; move<small>Lead during travel</small></span></button>
   <button data-p="D"><b>D</b><span>Variable hood<small>Adjust vertical angle</small></span></button>
   </div>
   <div class="row rule"><strong>Alliance</strong><div class="seg"><button id="red" class="sel">Red</button><button id="blue">Blue</button></div></div>
@@ -29,7 +31,7 @@
  <section class="inputs">
   <div class="row"><h2>Drive controls</h2><button class="link" id="editKeys">Edit</button></div>
   <p id="device">Keyboard · connect a gamepad</p>
-  <button id="intake" aria-pressed="true">Intake on</button><div id="keys"></div>
+  <div id="armState" hidden></div><button id="intake" aria-pressed="true">Intake on</button><div id="keys"></div>
   <button id="example">Watch a demo ↗</button>
  </section>
  </aside>
@@ -61,7 +63,7 @@
   <section>
     <div class="row"><h2>Live targeting</h2><span id="lights"></span></div>
     <div id="why">Confirm hive</div>
-    <div class="row"><span>Readiness index</span><strong id="score">—</strong></div>
+    <div class="row"><span id="scoreLabel">Wheel speed</span><strong id="score">—</strong></div>
     <div class="meter"><div id="level"></div><i id="mark"></i></div>
     <div id="telemetry"></div>
     <button id="inspect" class="link">Inspect this frame ↗</button>
@@ -69,7 +71,7 @@
   <section id="events"><div class="row"><h2>Run log</h2><button id="csv" class="link">CSV ↓</button></div><div id="history"></div></section>
  </aside>
 </div>
-<footer><span id="version">Bob 2.0</span><span>Practice model · Uncalibrated · Local only</span></footer>
+<footer><span id="version">Bob Lab</span><span>Practice model · Uncalibrated · Local only</span></footer>
 </main>
 <dialog id="dialog"><div class="row"><h2 id="heading"></h2><button class="link" id="close">Close ×</button></div><div id="content"></div></dialog>
 <script src="field.js"></script><script src="recording.js"></script><script src="controls.js"></script><script src="cad.js"></script><script src="scene.js"></script><script src="review.js"></script><script src="app.js"></script>

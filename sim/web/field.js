@@ -2,7 +2,7 @@
 // Canvas units are field inches. The camera inset illustrates received IDs, never camera pixels.
 const fieldView=(()=>{
  const ctx=document.getElementById('pitch').getContext('2d'),tau=Math.PI*2;
- const view={footprint:false,trail:true,aim:true,truth:false,id:true,camera:false};
+ const view={auto:false,footprint:false,trail:true,aim:true,truth:false,id:true,camera:false};
  function box(x,y,w,h,color,r=0,stroke=''){
    ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();
    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.24;ctx.stroke()}
@@ -111,13 +111,24 @@ const fieldView=(()=>{
         const f=frames[i];if(f)dot(f.pose[0],f.pose[1],.46,'#74dac77a')
       }
    }
-   hive(12.742*side,-side,s,false);hive(-12.742*side,side,s,true);
+   hive((-model.hiveX)*side,-side,s,false);hive(-(-model.hiveX)*side,side,s,true);
+   for(const [l,r,t,b,height] of model.obstacles)
+     box(l,t,r-l,b-t,height<3?'#8599a7':'#f2b747',.45,'#192c38');
+   if(view.auto){
+     let previous;
+     for(const [x,y] of model.autoPath){
+       const point=[side*x,side*y];
+       if(previous)line(...previous,...point,'#fff4bb',.6,[1,1]);
+       dot(...point,1.25,'#fff4bb','#4f4240');
+       previous=point
+     }
+   }
    s.floor.forEach(([x,y])=>ball(x,y));
    const [x,y,h]=s.pose;
    let a=(h+s.aim[0])*Math.PI/180;
    if(view.aim){
      const locked=s.cam[4]==='UP' || s.cam[4]==='DOWN';
-     const tx=s.cam[5],ty=s.cam[6]+15.7*s.cam[2];
+     const tx=s.cam[5],ty=s.cam[6]+model.cellY*s.cam[2];
      const col=locked?'#64ecc1':'#d4dee6';
      line(x,y,tx,ty,col,.43,[1.8,1.3]);
      dot(tx,ty,2.15,'#0000',col);dot(tx,ty,.47,col);
@@ -143,7 +154,7 @@ const fieldView=(()=>{
    }
    bot(s,side);
    if(view.id){
-     box(x-7,y-13.7,14,3.7,'#0e2129ed',.8);label('BOB 2.0',x,y-11.8,'#fff',2.12)
+     box(x-7,y-13.7,14,3.7,'#0e2129ed',.8);label('BOB LAB',x,y-11.8,'#fff',2.12)
    }
    for(let b of s.air){dot(b[0],b[1],1.6,'#07172699');ball(b[0],b[1]-b[2]/9,b[2])}
    if(view.footprint){

@@ -7,7 +7,7 @@ import static bob.Vision.*;
 
 /** Experimental drill policy, not an FTC OpMode. Inputs deliberately exclude ground truth. */
 final class Brain {
-    record Feedback(double yaw,double hood,double speed,int count,boolean busy){}
+    record Feedback(double yaw,double hood,double speed,int count,boolean busy,int remainingTicks){}
     record Command(double turn,double yaw,double hood,double speed,boolean feed,int score,String why,
                    double desired,double range,double time){}
     final Setup cfg;
@@ -17,14 +17,15 @@ final class Brain {
 
     Command step(int n,Input u,Pose p,Exposure exposure,Feedback f){
         track.update(n,exposure);
-        double tx=track.px,ty=track.py+15.7*track.sign;
-        double lag=cfg.feed()/1000.;
+        double tx=track.px,ty=track.py+CELL_Y*track.sign;
+        // The current tick still moves the robot before a pending release.
+        double lag=(f.remainingTicks()>0 ? f.remainingTicks() : cfg.feedTicks())*DT;
         double vx=cfg.moving()?p.vx():0,vy=cfg.moving()?p.vy():0;
         double ax=tx-p.x(),ay=ty-p.y();
         double range=hypot(ax,ay);
         double flight=.56, bearing=0,speed=0,hood=69;
         // Predict release and flight together. All distances are synthetic field inches.
-        for(int i=0;i<6;i++) {
+        for(int i=0;i<12;i++) {
             double dx=ax-vx*(flight+lag),dy=ay-vy*(flight+lag);
             double d=hypot(dx,dy);
             bearing=angle(dx,dy);
@@ -54,6 +55,8 @@ final class Brain {
         else if((p.y()-track.py)*track.sign<18) why="Cross to raised side";
         else if(abs(target-yaw)>1 && !cfg.fixed()) why="Turret limit";
         else if(!track.locked || track.state.equals("DOWN")) why="Confirm hive";
+        // A high arc must be falling when it crosses the opening.
+        else if(speed*sn(hood)>=GRAVITY*flight) why="Too close for this hood";
         else if(flight<.29 || speed>265 || range>88) why="Move into range";
         else if(!cfg.moving() && motion>2.5) why="Stop to release";
         else if(abs(p.omega())>30 || accel>180) why="Steady the drive";

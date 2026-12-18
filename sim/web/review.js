@@ -5,12 +5,12 @@ const shotRoom=(()=>{
  const missed=b=>b.reason&&b.reason!=='Scored';
  const type=b=>!b.reason?'In flight':missed(b)?'Miss':'Scored';
  function exportShots(list){
-   const header='shot,release_frame,release_frame_s,mode,release_x_in,release_y_in,height_in,feed_ms,result,check_frame,flight_ms,check_x_in,check_y_in,check_z_in,alternative_x_in,alternative_y_in';
+   const header='shot,release_frame,release_frame_s,mode,release_x_in,release_y_in,height_in,feed_ms,result,check_frame,flight_ms,check_x_in,check_y_in,check_z_in,alternative_x_in,alternative_y_in,profile,build,model_status';
    const rows=list.map(b=>{
      // A tape may end in midair. Export only completed checks and available alternatives.
-     const check=b.reason?[b.end,Math.round((b.end-b.start)*b.dt*1000),...scene.point(b,1)]:Array(5).fill('');
+     const check=b.reason?[b.end,(b.flightSeconds*1000).toFixed(3),...scene.point(b,1)]:Array(5).fill('');
      return [b.id,b.releaseTick,(b.releaseTick*b.dt).toFixed(2),b.auto?'Auto':'Manual',
-       b.x,b.y,b.height,b.feedMs,b.reason||'In flight',...check,...(b.alt||['',''])].join(',')
+       b.x,b.y,b.height,b.feedMs,b.reason||'In flight',...check,...(b.alt||['','']),cfg[0],build,'estimated'].join(',')
    });
    save(name($('missOnly').checked?'-misses.csv':'-shots.csv'),[header,...rows].join('\n'))
  }
@@ -52,11 +52,12 @@ const shotRoom=(()=>{
     </div>`);
    const film=$('flight'),select=$('pickShot'),slider=$('scrub');
    const cam=scene.camera(film,draw,()=>true,true);
+   film.addEventListener('pointerdown',stop);
    const end=()=>scene.point(shot,1);
    function draw(){
-     const tick=shot.start+cursor;
-     const state=history[Math.min(last,Math.max(shot.releaseTick,Math.floor(tick+1e-7)))];
-     scene.draw(film,cam,state,side,history,shot,cursor/(shot.end-shot.start),$('showAlt').checked);
+     const tick=cursor>=finish&&shot.reason?shot.end:shot.start+cursor;
+     const state=scene.between(history,Math.min(last,Math.max(shot.releaseTick,tick)));
+     scene.draw(film,cam,state,side,history,shot,shot.flightSeconds>0?cursor*shot.dt/shot.flightSeconds:0,$('showAlt').checked);
      slider.value=cursor;
      $('elapsed').textContent=Math.round(cursor*shot.dt*1000)+' / '+Math.round(finish*shot.dt*1000)+' ms';
      $('legendAlt').hidden=!shot.alt||!$('showAlt').checked
@@ -67,28 +68,30 @@ const shotRoom=(()=>{
      c.fillStyle='#1d3341';c.fillRect(-76,-76,152,152);
      c.strokeStyle='#4e6671';c.lineWidth=.8;
      for(let j=-3;j<3;j++)for(let k=-3;k<3;k++)c.strokeRect(j*23.5,k*23.5,23.5,23.5);
-     const x=-12.742*side,y=15.7*shot.face;
-     c.fillStyle=side===1?'#ec7974':'#519ef4';c.fillRect(x-9,-21,18,42);
-     c.fillStyle='#e1edf4';c.fillRect(x-8.4,y-5.5,16.8,11);
+     const x=model.hiveX*side,y=model.cellY*shot.face;
+     c.fillStyle=side===1?'#ec7974':'#519ef4';c.fillRect(x-11,-20,22,40);
+     c.fillStyle='#e1edf4';c.fillRect(x-model.halfX,y-model.halfY,2*model.halfX,2*model.halfY);
+     c.fillStyle='#8799a8';
+     for(const [l,r,t,b] of model.obstacles)c.fillRect(l,t,r-l,b-t);
      function box(x,y,color,dashed){
        c.save();c.translate(x,y);c.rotate(shot.h*Math.PI/180);c.strokeStyle=color;
        c.lineWidth=2.3;if(dashed)c.setLineDash([4,2]);c.strokeRect(-9,-9,18,18);
        c.fillStyle=color;c.fillRect(-1.7,-10,3.4,10);c.restore()
      }
-     box(shot.x,shot.y,'#ffd54e',false);
+     box(shot.cx,shot.cy,'#ffd54e',false);
      if(shot.alt&&$('showAlt').checked){
        const [a,b]=shot.alt;
        c.strokeStyle='#78f8d1';c.lineWidth=1.2;c.beginPath();c.moveTo(shot.x,shot.y);c.lineTo(a,b);c.stroke();
-       box(a,b,'#78f8d1',true)
+       box(a+shot.cx-shot.x,b+shot.cy-shot.y,'#78f8d1',true)
      }
    }
    function describe(){
-     $('releaseFacts').textContent='Release '+num(shot.height)+' in · Feed '+shot.feedMs+' ms';
-     const [x,y,z]=end(),dx=x+12.742*side,dy=y-15.7*shot.face;
+     $('releaseFacts').textContent='Release '+num(shot.height)+' in · Feed interval '+shot.feedMs+' ms';
+     const [x,y,z]=end(),dx=x-model.hiveX*side,dy=y-model.cellY*shot.face;
      const v=$('verdict');
      v.className=missed(shot)?'bad':'';
      v.textContent=type(shot)+'   /   '+(shot.auto?'Auto':'Manual')+'   ·   '+frameTime(shot.releaseTick);
-     const gap=Math.hypot(Math.max(0,Math.abs(dx)-8.4),Math.max(0,Math.abs(dy)-5.5));
+     const gap=Math.hypot(Math.max(0,Math.abs(dx)-model.halfX),Math.max(0,Math.abs(dy)-model.halfY));
      const geometric=['Wide','Short','Long','Off both axes'].includes(shot.reason);
      $('reason').textContent=geometric?shot.reason+' by '+(gap<.05?'<0.1':num(gap))+' in':shot.reason||'Flight incomplete';
      $('offsets').innerHTML=shot.reason?
@@ -101,7 +104,7 @@ const shotRoom=(()=>{
      let note='',move='';
      if(b){
        const delta=(v,a,b)=>Math.abs(v)<.05?'':'<b>'+num(Math.abs(v))+' in '+(v<0?a:b)+'</b>';
-       move='Shift release center<br>'+delta(b[0]-shot.x,'left','right')+delta(b[1]-shot.y,'up','down')+
+       move='Example release shift<br>'+delta(b[0]-shot.x,'left','right')+delta(b[1]-shot.y,'up','down')+
          '<small>Overhead field<br>x '+num(b[0])+' · y '+num(b[1])+'</small>';
        note='Mint shows one scoring position with the same velocity, angle, scatter and timing. The controller could re-aim if you drove there.'
      }else{
@@ -110,10 +113,10 @@ const shotRoom=(()=>{
          'Cell changed':'The original cell was no longer up at arrival. Wait for the next stable cell.',
          'Below opening':'The ball was too low at the check. Shifting the release point cannot change its height.',
          'Scored':'The ball entered the open cell. No correction needed.'})[shot.reason]||
-         (shot.reason?'No valid shift fits the field and release side with this flight. Change the shot or approach.':'Resume live practice for the result, if the drill is still open.')
+         (shot.reason?'No clear release position found for this flight. Change the shot or approach.':'Resume live practice for the result, if the drill is still open.')
      }
      $('move').innerHTML=move;
-     $('assume').textContent=note+' Distances in inches. Model only.';
+     $('assume').textContent=note+' Estimated flight only. Obstacle clearance uses a square chassis.';
      locator()
    }
    function stop(){
@@ -135,11 +138,12 @@ const shotRoom=(()=>{
      playing=true;prior=performance.now();$('playShot').textContent='Ⅱ Pause';raf=requestAnimationFrame(frame)
    }
    function choose(){
-     shot=shots[+select.value-1];finish=Math.min(shot.end,last)-shot.start;
+     shot=shots[+select.value-1];finish=Math.min(shot.flightSeconds/shot.dt,last-shot.start);
      slider.max=finish;cursor=0;stop();
+     $('playShot').disabled=slider.disabled=finish<=0;
      $('prev').disabled=select.selectedIndex<=0;$('next').disabled=select.selectedIndex>=select.length-1;
      $('count').textContent=(select.selectedIndex+1)+' of '+select.length;
-     describe();draw();play()
+     describe();draw();if(finish>0)play()
    }
    function populate(){
      const list=shots.filter(b=>!$('missOnly').checked||missed(b));
@@ -158,7 +162,7 @@ const shotRoom=(()=>{
    $('angle').onclick=()=>cam.reset();$('sideView').onclick=()=>cam.reset(90,6);
    $('topView').onclick=()=>cam.reset(0,89.99);$('endView').onclick=()=>cam.reset(shot.face===1?0:180,12);
    $('dialog').addEventListener('close',()=>{
-     stop();$('dialog').classList.remove('cinema');$('content').replaceChildren()
+     stop();$('dialog').classList.remove('cinema');if(!$('dialog').open)$('content').replaceChildren()
    },{once:true});
    populate()
  }

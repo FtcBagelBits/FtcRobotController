@@ -35,9 +35,15 @@ def main():
     if any((p/'.git').exists() for p in [folder,*folder.parents]):
         raise SystemExit('Keep the CAD directory outside source control.')
     folder.mkdir(parents=True,mode=0o700,exist_ok=True)
+    if os.name == 'posix':
+        folder.chmod(0o700)
     if target.exists():
         if target.read_bytes()!=blob:
             raise SystemExit('Different model already present. Preserve that copy before updating.')
+        if os.name == 'posix':
+            if target.stat().st_nlink != 1:
+                raise SystemExit('Expected a private mesh with no other hard links.')
+            target.chmod(0o600)
         print('Verified',target)
         return
     with tempfile.NamedTemporaryFile(dir=folder,delete=False) as f:
