@@ -103,7 +103,11 @@ const scene=(()=>{
    for(const k of [-1,1]){
      const c=k===1?'#599ff6':'#f46e6d';
      path([[0,-70,0],[70*k,-70,0],[70*k,70,0],[0,70,0]],null,c,.9);
-     for(let j of [-1,1])path([[59*k,70*j,0],[59*k,47*j,0],[70*k,47*j,0]],null,c,.55)
+     for(const zone of [model.loadingZone,model.garden]){
+       const [l,r,t,b]=zone.map(v=>-k*v);
+       path([[l,t,0],[r,t,0],[r,b,0],[l,b,0]],c+'30');
+       path([[l,t,0],[r,t,0],[r,b,0],[l,b,0],[l,t,0]],null,c,.4)
+     }
    }
    line([0,-70,0],[0,70,0],'#cedfe595',.35,[2,2]);
    if(!shot){

@@ -25,6 +25,22 @@ final class Field {
         return points;
     }
 
+    /** Red's tape zones: left, right, top, bottom. Blue's are the same after a half turn. */
+    static final double[] LOADING_ZONE = {-70.101, -59.101, -46.599, -23.907};
+    static final double[] GARDEN = {-70.101, -47.409, 68.101, 70.101};
+
+    /** PARK needs part of the robot in our loading zone. Count it once a corner of the chassis is in. */
+    static boolean parked(double x, double y, double heading, int side) {
+        for (int i : new int[]{-1, 1}) for (int j : new int[]{-1, 1}) {
+            double right = i*ROBOT_HALF_INCHES, ahead = j*ROBOT_HALF_INCHES;
+            double cornerX = side*(x + right*Setup.cs(heading) + ahead*Setup.sn(heading));
+            double cornerY = side*(y + right*Setup.sn(heading) - ahead*Setup.cs(heading));
+            if (cornerX > LOADING_ZONE[0] && cornerX < LOADING_ZONE[1]
+                    && cornerY > LOADING_ZONE[2] && cornerY < LOADING_ZONE[3]) return true;
+        }
+        return false;
+    }
+
     record Obstacle(double left, double right, double top, double bottom, double height) {
         boolean overlaps(double x, double y, double half) {
             return x > left-half && x < right+half && y > top-half && y < bottom+half;

@@ -63,9 +63,10 @@ final class World {
     // The hive. face is the raised cell: +1 audience side, -1 scoring side.
     int face, tipping, tipDuration, inside, need = FIRST_TIP_BALLS, tips, partnerTips;
 
-    // Pollen and score.
+    // Pollen and score. blocked counts balls met with four aboard.
     final List<Floor> floor = new ArrayList<>();
     final List<Ball> air = new ArrayList<>();
+    private Floor fifth;
     int load = MAX_LOAD, picked, released, made, missed, blocked;
 
     // Where the robot really is, and what its odometry believes.
@@ -225,7 +226,8 @@ final class World {
     private void drive(Input u) {
         wheels = PollenFacing.mix(u.forward(), u.right(), command.turn());
         if (robot != null) for (int i = 0; i < 4; i++) wheels[i] *= robot.tuning.driveScale();
-        if (!odo.valid()) Arrays.fill(wheels, 0);
+        // Lab controllers stop without a position. PollenBot's driver keeps the sticks.
+        if (robot == null && !odo.valid()) Arrays.fill(wheels, 0);
         double oldX = x, oldY = y;
         for (int i = 0; i < 4; i++) moveParts(DT / 4);
         driftOdometry(x - oldX, y - oldY);
@@ -262,9 +264,13 @@ final class World {
         for (int i = 0; i < floor.size(); i++) {
             if (!atIntake(floor.get(i))) continue;
             if (load >= MAX_LOAD) {
-                blocked++;
+                // Bob has no ball counter. On the field this ball could come in and break G407.
+                if (fifth != floor.get(i)) {
+                    fifth = floor.get(i);
+                    blocked++;
+                    announce("Fifth ball at the intake");
+                }
                 intakeTimer = FULL_RETRY_TICKS;
-                announce("Intake full");
                 return;
             }
             if (intakeRandom.nextDouble() * 100 < cfg.pickup() * power) {

@@ -151,6 +151,7 @@ function paint(){
  $('pips').innerHTML=[0,1,2,3].map(i=>'<i class="'+(i<s.balls.load?'full':'')+'"></i>').join('');
  $('made').textContent=s.balls.scored;$('shots').textContent=s.balls.released;$('tips').textContent=s.hive.tips;$('picked').textContent=s.balls.collected;
  $('inside').textContent=s.hive.tippingTicks?'Tipping':s.hive.inside+' / '+s.hive.needed;$('why').textContent=s.why;
+ $('fifth').textContent=s.balls.blocked;$('parked').textContent=s.parked?'Yes':'No';
  const ok=s.why==='Ready'||s.why==='Feeding'||s.why==='Auto release';
  $('why').classList.toggle('ok',ok);$('lights').style.background=ok?'#14a679':'#e3b133';
  $('scoreLabel').textContent=s.robot?'Flywheel':'Readiness index';
@@ -180,7 +181,7 @@ $('inspect').onclick=()=>{
  detail('Turret actual / requested',s.aim.yaw+'° / '+s.goal.yaw+'°')+detail('Hood actual / requested',s.aim.hood+'° / '+s.goal.hood+'°')+
  detail('Model exit speed / request',s.aim.speed+' / '+s.goal.speed+' in/s')+detail('Feed remaining',s.feeder.pendingTicks*1000/model.hz+' ms')+
  (s.robot?detail('Flywheel / target',s.robot.tps+' / '+s.robot.target+' ticks/s')+detail('Drainer command',s.robot.arm)+detail('Continuous feed',s.robot.feeding?'On':'Off'):'')+
- detail('Balls in flight',s.air.length)+detail('Misses',s.balls.missed)+detail('Full intake blocks',s.balls.blocked)+detail('Partner tips',s.hive.partnerTips)+
+ detail('Balls in flight',s.air.length)+detail('Misses',s.balls.missed)+detail('Fifth-ball risks',s.balls.blocked)+detail('Partner tips',s.hive.partnerTips)+
  detail('Wheel commands',s.wheels.map(v=>v.toFixed(2)).join(' / '))+'<p>The field view shows truth. Bob uses the delayed camera frame and Pinpoint estimate. Use the timeline below the field to inspect another frame.</p>')
 };
 function readPad(){

@@ -53,7 +53,7 @@ final class Checks {
         var intake=new World(cfg);
         intake.floor.add(new World.Floor(intake.x,intake.y-9));
         drive(intake,30,IN);
-        check(intake.load==4&&intake.blocked>0&&intake.picked==0,"Four-ball cap");
+        check(intake.load==4&&intake.blocked==1&&intake.picked==0,"Fifth ball stays out and counts once");
         var blue=new World(Setup.parse(cfg.line().replace("C,1,","C,-1,")));
         check(blue.h==-180 && blue.face==-1 && blue.x==10 && abs(blue.y+61.585)<1e-8,
               "Blue rotates the red AUTO primary start");
@@ -110,6 +110,8 @@ final class Checks {
         catch(IllegalArgumentException expected){check(true,"Wrong version rejected");}
         ShotChecks.run();
         practiceControls();
+        practiceRecovery();
+        parking();
         drivePhysics();
         var testHeight=Setup.parse(cfg.line().replace(",12.0,12.0,",",11.5,12.0,"));
         check(testHeight.variant('D',42).releaseHeight()==11.5,"Height carried across profiles");
@@ -179,9 +181,9 @@ final class Checks {
         check(!w.robot.circle.active() && w.robot.manual.launching,"R1 cancels Circle");
         drive(w,HZ,BLIND);
         drive(w,1,BLIND|AUTO);
-        check(w.robot.circle.active() && w.robot.anchor.known(),"Camera dropout uses stored anchor");
+        check(w.robot.circle.active() && w.robot.pose.hive.known(),"Camera dropout uses stored anchor");
         drive(w,1,ODO|BLIND);
-        check(!w.robot.circle.active() && !w.robot.anchor.known(),"Position loss invalidates anchor");
+        check(!w.robot.circle.active() && !w.robot.pose.hive.known(),"Position loss invalidates anchor");
         drive(w,2,BLIND|AUTO);
         check(!w.robot.circle.active(),"Blind aim refused without anchor");
         for(int side:new int[]{1,-1}){
@@ -191,6 +193,42 @@ final class Checks {
             drive(w,1,AUTO);
             drive(w,180,0);
             check(w.released>0 && abs(wrap(w.h-w.cfg.startHeading()))<6 && w.yaw==0,"Chassis aim on side "+side);
+        }
+    }
+
+    /** What the driver keeps when something goes wrong. Same rules as PollenDriverAim and PollenBot. */
+    static void practiceRecovery(){
+        World w=new World(standard('R',31452));
+        drive(w,30,0);
+        check(w.robot.pose.hive.known(),"Camera teaches the cell position");
+        double y=w.y;
+        for(int i=0;i<HZ;i++)w.step(new Input(1,0,0,ODO));
+        check(y-w.y>20,"Sticks work without the Pinpoint");
+        drive(w,3*HZ,ODO|FIRE);
+        check(w.released>0,"R1 shoots without the Pinpoint");
+        drive(w,1,ODO|AUTO);
+        check(!w.robot.aim.active() && !w.robot.circle.active(),"Circle needs the Pinpoint");
+        drive(w,HZ,BLIND);
+        check(Double.isFinite(w.robot.pose.heading) && !w.robot.pose.hive.known(),"Recovery waits for a new sighting");
+
+        for(int button:new int[]{FIRE,L1}){
+            w=new World(standard('R',31452));
+            w.h=25;
+            drive(w,30,0);
+            drive(w,5,AUTO);
+            drive(w,1,button);
+            check(!w.robot.circle.active() && w.robot.aim.active(),"R1 and L1 take the launcher, not the turn");
+            w.step(new Input(0,0,.3,0));
+            check(!w.robot.aim.active(),"The turn stick ends the turn");
+        }
+    }
+
+    static void parking(){
+        // Default park nodes for both AUTO plans, then the start and the wrong corner.
+        for(int side:new int[]{-1,1}){
+            check(Field.parked(-56*side,-26*side,0,side) && Field.parked(-56*side,-47*side,0,side),"AUTO park spots count");
+            check(!Field.parked(-10*side,Field.START_Y*side,0,side) && !Field.parked(-60*side,-60*side,0,side)
+                    && !Field.parked(56*side,26*side,0,side),"Start, corner and the other alliance do not");
         }
     }
 

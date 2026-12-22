@@ -74,8 +74,8 @@ const bindings=(()=>{
  }
  function editor(){
    if(isRobot()){
-     panel('PollenBot controls','<p>Drive relative to Bob. Tap Circle once to aim and feed for three seconds. Turning past 25%, R1 or L1 cancels the shot. Hold R1 for manual spin-up and feeding. Raise the drainer before clearing a jam with L1.</p>'+
-       $('keys').innerHTML+'<p>D-pad up/down or = and − trim the drainer. D-pad marks record your count independently of simulated scores. Use T for a partner tip, J for a jam, V to hide tags and O for lost odometry.</p><p>Use comma and period to step through a paused run. Select A–D to customize lab bindings or use field-relative drive.</p>');
+     panel('PollenBot controls','<p>Drive relative to Bob. Tap Circle once to aim and feed for three seconds. Turning past 25% cancels the aim and the shot. R1 or L1 takes over the launcher, but Bob still finishes the turn. Hold R1 for manual spin-up and feeding. Raise the drainer before clearing a jam with L1.</p>'+
+       $('keys').innerHTML+'<p>D-pad up/down or = and − trim the drainer. D-pad marks record your count independently of simulated scores. Use T for a partner tip, J for a jam, V to hide tags and O for a lost Pinpoint. You can still drive and use R1 without it. Circle needs it.</p><p>Use comma and period to step through a paused run. Select A–D to customize lab bindings or use field-relative drive.</p>');
      return
    }
    draft=map.map(r=>r.slice());capture=null;

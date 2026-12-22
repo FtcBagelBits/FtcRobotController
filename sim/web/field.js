@@ -40,10 +40,14 @@ const fieldView=(()=>{
       for(let end of [-1,1]){
         line(.8*side,end*70.25,70*side,70.25*end,color,.85);
         line(.8*side,end*64,.8*side,end*70,color,.7);
-        line(59*side,46.8*end,70.3*side,46.8*end,color,.8);
-        line(59*side,46.8*end,59*side,70*end,color,.8);
-        box(side<0?-70.3:59,end<0?-70:46.8,11.3,23.2,color+'19');
       }
+      for(const zone of [model.loadingZone,model.garden]){
+        // The model lists red's zones. Blue's are turned halfway around the field.
+        const [l,r,t,b]=zone.map(v=>-side*v);
+        box(Math.min(l,r),Math.min(t,b),Math.abs(r-l),Math.abs(b-t),color+'30',0,color)
+      }
+      const [l,r,t,b]=model.loadingZone;
+      label('PARK',-side*(l+r)/2,-side*(t+b)/2,color,2.6);
       line(side*70.3,-70,side*70.3,70,color,.75)
    }
    label('S C O R I N G   S I D E',0,-74.8,'#acbdc5',2.2);

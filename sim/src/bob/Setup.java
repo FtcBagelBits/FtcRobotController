@@ -11,7 +11,7 @@ record Setup(char profile, int side, int seed, int range, int slew, int latency,
              double volts, int spacingMs) {
     static final int HZ=50, LIMIT=120*HZ;
     static final double DT=1.0/HZ;
-    static final String BUILD="bob-lab-1.4";
+    static final String BUILD="bob-lab-1.5";
     // V4 estimate pending measurement of the ball center at separation.
     static final double DEFAULT_HEIGHT=12.0, TARGET_Z=55.0, GRAVITY=386.1;
     /** PollenBot's hood does not move. Profile D varies its own. */

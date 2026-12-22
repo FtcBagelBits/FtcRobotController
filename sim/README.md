@@ -2,7 +2,7 @@
 
 A local Java 17 simulator for a two-minute BIOBUZZ pollen drill. It runs on the laptop with no Control Hub. It has no deployment path and makes no changes to robot settings. The team-owned code used by this build is on the v88 student cleanup branch.
 
-**Bob Lab 1.4 starts in R, PollenBot v88.** Practice the driver sequence with the fixed launcher. A–D are experiments. Make fresh recordings for 1.4. Earlier tapes are rejected because the motion and shot timing changed.
+**Bob Lab 1.5 starts in R, PollenBot.** The footer shows which robot build it was compiled from. Practice the driver sequence with the fixed launcher. A–D are experiments. Make fresh recordings for 1.5. Earlier tapes are rejected because a lost Pinpoint and R1 during Circle now act as they do on the robot.
 
 ## Start here
 
@@ -33,15 +33,16 @@ On Windows, use `py -3 sim/install-cad.py "$HOME\Downloads\Bob-Lab-1.3.zip"` in 
 - Open **V4 CAD** to orbit the robot. Scroll to zoom. Use **Solo** to isolate a layer, **Show all** to restore the assembly and **Separate layers** for an exploded view. The turret preview slider has no effect on the drill.
 - Select **3D** or open **Review shots** to see the V4 model. In the inspector, clear **Use V4 in 3D & replay** to return to the schematic. If the browser lacks WebGL 2 the schematic remains available.
 - In 2D, select **Overlays → V4 footprint & wall gap**. Mint outlines the lower assembly, gold the rotating upper. A negative gap turns the lower outline red. This compares CAD extents with the four simulated perimeter walls, even if the original 18-inch collision square lets you get closer.
-- Geometry is displayed at scale. The model assumes a yaw joint and holds pitch at the exported pose. Hood pitch is fixed in the mesh. The visual turret axis is inferred. The physical camera, flight and collision models still need calibration. Look for bob-lab-1.4 in the footer.
+- Geometry is displayed at scale. The model assumes a yaw joint and holds pitch at the exported pose. Hood pitch is fixed in the mesh. The visual turret axis is inferred. The physical camera, flight and collision models still need calibration. Look for bob-lab-1.5 in the footer.
 
 ## Five-minute practice
 
-1. Select **R** and **You**. Start and let the camera find the hive. Tap **F** or **Circle** once. Watch the chassis turn and the flywheel spin up. The three-second feed starts after the aim and speed checks. Turning the right stick, R1 or L1 interrupts Circle.
+1. Select **R** and **You**. Start and let the camera find the hive. Tap **F** or **Circle** once. Watch the chassis turn and the flywheel spin up. The three-second feed starts after the aim and speed checks. The right stick cancels Circle. R1 or L1 takes over the launcher, but Bob still finishes the turn, as the robot does today.
 2. Reset and hold **Space** or **R1**. Bob spins up and feeds while you hold the button. Try the difference between releasing early and holding through spin-up. Lower the drainer with **X** or **Cross** to run intake continuously. Raise it before clearing a jam.
 3. Choose **Watch a demo** to see the pilot collect pollen and switch ends. Both alliances start flush with their primary wall. Blue rotates the red start by 180°. In 2D use **Overlays → Primary AUTO** for the default shot and park waypoints. These lines show the intended path only. The pilot runs a separate two-minute drill.
 4. Pause with **P**. Choose an event, drag the timeline or use comma and period to step by 20 ms. **Latest** returns to the end. Period advances a paused live run by one tick when there is time left. Imported runs are read-only.
-5. Choose **Review shots** and **Go to release frame**. Yellow follows the actual simulated flight. Mint shows a different release position for the same velocity, scatter and timing. A square marks the chassis. Check the suggested position for a drivable approach. The controller may aim differently there. **Save run** stores the full tape, including when you are reviewing an earlier frame.
+5. Practice the end of the match. Watch **Fifth-ball risks**. Bob cannot count balls, so each one is a ball the real intake might have taken with four aboard (G407). At 30 seconds have your coach call SHOOT or PARK NOW. **In loading zone** says Yes once a corner of the chassis is over the tape.
+6. Choose **Review shots** and **Go to release frame**. Yellow follows the actual simulated flight. Mint shows a different release position for the same velocity, scatter and timing. A square marks the chassis. Check the suggested position for a drivable approach. The controller may aim differently there. **Save run** stores the full tape, including when you are reviewing an earlier frame.
 
 | R action | Keyboard | Standard PS controller |
 |---|---|---|
@@ -56,7 +57,7 @@ On Windows, use `py -3 sim/install-cad.py "$HOME\Downloads\Bob-Lab-1.3.zip"` in 
 | Add / subtract a driver score mark | M / N | D-pad right / left |
 | Pause or resume | P | Options |
 
-Connect a standard-mapped controller by USB in Chrome or Edge. Press a button and center the sticks. Release controls after switching tabs or disconnecting. Use T for a partner tip, J for a jam, V or H to hide all or half the tags, and O for lost odometry. Driver marks are independent of simulated deliveries. The 3D camera orbits by dragging and zooms by scrolling. Dragging pauses playback.
+Connect a standard-mapped controller by USB in Chrome or Edge. Press a button and center the sticks. Release controls after switching tabs or disconnecting. Use T for a partner tip, J for a jam, V or H to hide all or half the tags, and O for a lost Pinpoint. In R you can still drive and hold R1 without it. Circle needs it back, plus a new look at the hive. Driver marks are independent of simulated deliveries. The 3D camera orbits by dragging and zooms by scrolling. Dragging pauses playback.
 
 ## What to trust
 

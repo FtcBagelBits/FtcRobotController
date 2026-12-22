@@ -24,6 +24,7 @@ final class Report {
             .put("halfX", Shot.HALF_X).put("halfY", Shot.HALF_Y)
             .put("wall", PollenFieldGeometry.END_WALL_INCHES)
             .put("obstacles", Json.list(Field.obstacles.stream().map(Field.Obstacle::json).toList()))
+            .put("loadingZone", Json.numbers(Field.LOADING_ZONE)).put("garden", Json.numbers(Field.GARDEN))
             .put("autoPath", Json.list(Field.primaryPath()))
             .toString();
     }
@@ -40,6 +41,7 @@ final class Report {
         out.put("notes", String.join(" | ", w.notices));
         // Where Bob really is, then where his odometry says he is.
         out.put("pose", Json.numbers(w.x, w.y, w.h));
+        out.put("parked", Field.parked(w.x, w.y, w.h, w.cfg.side()));
         out.put("odometry", new Json()
             .put("pose", Json.numbers(round2(w.odo.x()), round2(w.odo.y()), round2(w.odo.h())))
             .put("valid", w.odo.valid()));

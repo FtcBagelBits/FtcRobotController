@@ -1,4 +1,4 @@
-# How Bob Lab 1.4 works
+# How Bob Lab 1.5 works
 
 Start with the [driver guide](../README.md). The simulator runs on a laptop and talks only to the browser on loopback. It compiles the hardware-independent parts of TeamCode from the current checkout. It has no Control Hub connection.
 
@@ -20,7 +20,7 @@ Keyboard or gamepad → Input → World.step every 20 ms
 
 1. The browser queues one input per tick, up to eight per request. During a slow display frame, multiple ticks can share the last observed stick position. A banner reports discarded time. The server validates all samples before stepping. Without a request, simulated time stands still.
 2. **Vision** samples tag centers every third tick. A frame carries its capture time and estimated pose. The delay rounds up to a tick. Mount settings, cells and height tests come from TeamCode. Visibility, lens position, noise and frame rate are approximations. The moving turret experiments widen the sideways detection gate. There is no image decoding.
-3. **PollenPractice** calls PollenHiveAim, PollenHiveAnchor, PollenCircleShot, PollenManualLauncher, the shared feed rule and the drainer and intake tuning. It uses encoder ticks per second for the flywheel. Pressing Circle once can start a full sequence. In the lab, **Brain** instead seeks a descending crossing and leads by the remaining feed time plus flight time. A uses simplified chassis aiming. B–D test hypothetical turrets.
+3. **PollenPractice** follows the order of PollenBot.loop(). It calls PollenHiveAim, PollenDriverPose, PollenCircleShot, PollenManualLauncher, the shared feed rule and the drainer and intake tuning. It uses encoder ticks per second for the flywheel. Pressing Circle once can start a full sequence. In the lab, **Brain** instead seeks a descending crossing and leads by the remaining feed time plus flight time. A uses simplified chassis aiming. B–D test hypothetical turrets.
 4. **Drive** advances the chassis in four 5 ms steps. Wheel powers set robot-relative forward, strafe and turn targets scaled by voltage. The translation limit applies to the whole velocity change. Releasing the sticks uses a separate braking response. Seeded encoder scale errors and gyro drift affect the estimated pose.
 5. **World** runs one tick from top to bottom in step(). It releases the ball after chassis motion. Its first recorded frame has zero elapsed flight time. **Shot** solves the descending crossing of the opening plane under constant gravity. When the ball cannot reach it, review ends at the apex. Arrivals are sorted by exact time and reported on the next available frame. A recorded flight can end before its verdict.
 6. **Report** gives every value in a recorded tick a name in frameFields(). The browser files read the same names, such as `s.hive.inside`. It also saves commands in a UTF-8 tape. The first line identifies simulator and TeamCode builds, the second holds [profile settings](../README.md#repeatable-experiments), then each tick has forward, right, turn, button bits and signed trigger. See [Input.java](../src/bob/Input.java). A tape needs its matching engine. Rebuild after any source change and keep private tapes outside Git.
@@ -30,6 +30,8 @@ Keyboard or gamepad → Input → World.step every 20 ms
 In the overhead view, field x goes right and y goes toward the audience. Heading zero points up, positive clockwise. The team's route axes are forward and left, with positive turns counterclockwise. The primary red start has x −10 in and y 61.585 in. Blue rotates the start, heading, active face and route by 180°. The primary clusters are 34 and 42 respectively.
 
 - [PollenFieldGeometry](../../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/PollenFieldGeometry.java) supplies walls, half-width, gap, hive center, opening depth and launcher alignment. The two alliances mirror the nominal red dimensions. In R the outlet uses the TeamCode launcher transform. Its estimated offsets are 7 in forward and 2.74 in left. A–D keep a centered outlet.
+- The loading zones and gardens come from [the field layout](../../docs/POLLEN_FIELD_LAYOUT.md#zones). Field.parked needs a chassis corner inside our loading zone, so a robot that only overlaps a corner of the tape reads No.
+- The robot code has no ball counter and does not stop a fifth ball. The model leaves the ball on the floor and adds one to **Fifth-ball risks** for each new ball met with four aboard.
 - The **Primary AUTO** overlay connects the default start, shot spot and park nodes returned by [PollenHiveRoute](../../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pollen/PollenHiveRoute.java). It omits collection detours, timing and recovery. Actual AUTO checks use a conservative combined hive envelope and a midline constraint. Use the team's route checks for AUTO planning.
 - [Field.java](../src/bob/Field.java) uses [the field layout](../../docs/POLLEN_FIELD_LAYOUT.md) for floor contacts. The rotated 18-inch chassis bounding box slides against both foot bars, four flower envelopes and the perimeter. A short robot can fit below the suspended cells. The practice drill allows crossing the midline. The V4 outline is an independent visual check. At the flush start the slightly larger mesh can extend about 0.01 in past the nominal wall.
 - Suggested shifts preserve the realized ball velocity, scatter, time and chassis heading. The translated chassis must clear obstacles at release. A suggestion gives no guarantee about the path to get there. Flight ignores rim and frame impacts, drag, spin and bounce. The drill omits other robots, referee logic and full match phases.
@@ -38,7 +40,7 @@ In the overhead view, field x goes right and y goes toward the audience. Heading
 
 The December 12, 2026 laptop analysis used 26 distinct TeleOp CSVs. These are earlier robot recordings. We estimated parameters from the first 20 files by filename and held out the last six for a separate check. Repeat downloads count once. The [read-only analysis](../calibrate.py) prints aggregates and pipes temporary numeric samples directly to Java. It never updates defaults.
 
-| Quantity | Basis in 1.4 |
+| Quantity | Basis in 1.5 |
 |---|---|
 | Forward and turn at 12 V | Sustained-command medians of 57.89 in/s and 248.62°/s. Held-out medians were 58.60 and 247.45. |
 | Drive response | Estimated from short training windows using position and heading error. Drive, brake and yaw time constants are 0.19, 0.04 and 0.14 s. Strafe stays an estimate at 42 in/s. Only 15 isolated training samples met the strafe filter. |

@@ -34,6 +34,8 @@ try:
     assert len(model['obstacles']) == 6
     assert model['autoPath'][0] == [model['startX'], model['startY']]
     assert model['autoPath'][-1] == [-56, -26]
+    left, right, top, bottom = model['loadingZone']
+    assert left < -56-9 < right and top < -26-9 < bottom, 'Primary AUTO parks in the drawn zone'
     session = post('new', profile).splitlines()[0]
     batch = session + '\n0\n2\n0,0,0,1024,0\n'
     try:
@@ -66,6 +68,7 @@ try:
         expect(page.locator('#position')).to_have_text('0:00.02')
         page.click('#back')
         expect(page.locator('#position')).to_have_text('0:00.00')
+        expect(page.locator('#parked')).to_have_text('No')
         page.click('#latest')
         expect(page.locator('#timeline')).to_have_value('1')
         page.click('#step')
