@@ -9,14 +9,14 @@ public final class PollenHiveAuto {
     private static final double RETURN_ALIGNMENT_DEG = .75;
 
     /**
-     * Match return volley: how far from the shot spot still counts as there (inches). 2026-11-21
-     * v48-v50 primary angled returns stopped 0.40-0.65 in off, and the two past 0.5 in skipped a
-     * loaded volley; 1 in keeps those shots. The first shot keeps 0.5 in.
+     * Match return volley: how far from the shot spot still counts as there (inches). On 2026-11-21
+     * primary returns stopped 0.40-0.65 in off, and the two past 0.5 in skipped a loaded volley.
+     * 1 in keeps those shots. The first shot keeps 0.5 in.
      */
     static final double RETURN_SHOT_TOLERANCE_IN = 1.0;
 
     /**
-     * Match modes always shoot once they reach the spot (v53): too many balls on board risks a
+     * Match modes always shoot once they reach the spot: too many balls on board risks a
      * penalty. Within this distance the robot still turns to the aim first; further off it shoots
      * from where it stopped. Camera rules are unchanged: the primary's first volley never checks
      * (its cell starts UP); its return volley and the secondary preload need the cell UP.
@@ -26,7 +26,7 @@ public final class PollenHiveAuto {
     private static final double MAX_LOOP_GAP_S = 0.25;
 
     /**
-     * v62: a match volley that waits for launcher speed also starts once the launcher has been on
+     * A match volley that waits for launcher speed also starts once the launcher has been on
      * for the normal spin-up time and holds this fraction of its target. On 2026-12-11 (11.7 V) the
      * weighted wheel levelled off at 95 %, just under the 96 % "ready" speed, so the wait could
      * have lasted until park. The primary preload has its own spin-up timer fallback.
@@ -34,7 +34,7 @@ public final class PollenHiveAuto {
     static final double STEADY_LAUNCHER_FRACTION = .90;
 
     /**
-     * v81: on 2026-12-12 a ball stopped the turn away from the flower 6-8 degrees short, and the
+     * On 2026-12-12 a ball stopped the turn away from the flower 6-8 degrees short, and the
      * robot pushed at it until 30 s. On the way home or to park, a turn stuck this long is left
      * unfinished: the robot drives off at the heading it has and straightens later. Further from
      * done than LEAVE_TURN_MAX_DEG, it uses the normal retries instead. Still facing the flower
@@ -70,7 +70,7 @@ public final class PollenHiveAuto {
         public boolean finished,
                 feed,
                 drainerDown,
-                drainerShoot; // drainerShoot (v63): partly down, out of the shot's way
+                drainerShoot; // partly down, out of the shot's way
         public String phase, reason, decision;
     }
 
@@ -102,7 +102,7 @@ public final class PollenHiveAuto {
             ph;
     private double hiveUpSince = Double.NaN;
 
-    /** v73: the intake finishes pulling in balls until then, while the robot already turns back. */
+    /** The intake finishes pulling in balls until then, while the robot already turns back. */
     private double intakeUntil = Double.NEGATIVE_INFINITY;
 
     private double alignUntil;
@@ -116,11 +116,11 @@ public final class PollenHiveAuto {
     /** Primary: the aim turn gave up for this approach, so shoot from the current heading. */
     private boolean aimGivenUp;
 
-    /** Where the current volley started: the motion check measures from here (v53). */
+    /** Where the current volley started: the motion check measures from here. */
     private double volleyX, volleyY, volleyH;
 
     private String reason = "", motionPhase = "", decision = "before first tick";
-    // v62: a match auto never quits while it can still drive. See motionFailed().
+    // A match auto never quits while it can still drive. See motionFailed().
     private int legRetries, parkRetries;
     private double parkRetryAt = Double.NEGATIVE_INFINITY;
     private boolean reaimed, havePose, leftTurn, spotBlocked, weakDrive;
@@ -222,8 +222,7 @@ public final class PollenHiveAuto {
                 h = ph;
             } // a standing volley does not need odometry
             else {
-                // Never drive blind: stand still, and carry on where we were when the position
-                // returns.
+                // Never drive blind: stand still until the position returns, then carry on.
                 if (dt <= MAX_LOOP_GAP_S) skipTime(dt);
                 phaseAt += dt;
                 alignUntil += dt;
@@ -304,8 +303,7 @@ public final class PollenHiveAuto {
             // Keep the shooting motion check ahead of any deadline-driven departure.
             // Angled: before it leaves for its spot, the robot should still be at the start.
             boolean atStartCheck = !departed && match;
-            // During a volley, measure from where it started: a primary may shoot from off the
-            // spot.
+            // During a volley, measure from where it started. A primary may shoot from off the spot.
             double fromCheck =
                     atStartCheck
                             ? Math.hypot(x, y)
@@ -325,9 +323,7 @@ public final class PollenHiveAuto {
                                     + " drive/mapping/odometry");
                     return;
                 }
-                // Bumped. Aim again once per volley where there is an aim turn, otherwise shoot
-                // from
-                // here.
+                // Bumped. Aim again once per volley, then shoot from here.
                 departed = true;
                 if (volleyStarted) {
                     if (!reaimed) {
@@ -500,9 +496,8 @@ public final class PollenHiveAuto {
             o.launcher = config.launcherSpeed();
             // After feed starts, finish the volley through camera changes and flywheel dips.
             boolean poseForFeed = settled || (match && departed && now - phaseAt > 1.0);
-            // Primary first volley (v54): its cell starts UP and nothing may stop it, so a
-            // launcher
-            // that never reads 96 % still feeds after the normal spin-up time.
+            // Primary first volley: its cell starts UP and nothing may stop it, so a launcher that
+            // never reads 96 % still feeds after the normal spin-up time.
             boolean primaryFirst = match && !config.secondary && phase == Phase.FIRST;
             boolean speedOk =
                     readySpeed
@@ -516,8 +511,7 @@ public final class PollenHiveAuto {
                 volleyH = h;
             }
             if (o.feed) {
-                // Paced feed (off at 0 %): hold the agitator while the launcher recovers from a
-                // ball.
+                // Paced feed (off at 0 %): hold the agitator while the launcher recovers.
                 double pause = config.feedPauseFraction();
                 if (pause <= 0 || readySpeed) feedPaused = false;
                 else if (velocity < config.launcherSpeed() * pause) feedPaused = true;
@@ -596,8 +590,7 @@ public final class PollenHiveAuto {
             motionPhase = m.phase;
             decision += " " + m.detail;
             if (m.fault != null) {
-                // Primary (v54): never lose the first volley; shoot from wherever the drive
-                // stopped.
+                // Primary: never lose the first volley. Shoot from wherever the drive stopped.
                 if (phase == Phase.TO_SHOT && match && !config.secondary) {
                     reason = "Drive to the shot spot failed (" + m.fault + "); shooting from here";
                     aimGivenUp = true;
@@ -609,9 +602,7 @@ public final class PollenHiveAuto {
                         && match
                         && legRetries > 0
                         && distanceFromShot <= MUST_SHOOT_ALIGN_IN) {
-                    // Secondary (v82): close enough to aim and shoot. It still waits for its cell
-                    // to be
-                    // UP.
+                    // Secondary: close enough to aim and shoot. It still waits for its cell UP.
                     reason =
                             String.format(
                                     Locale.US,
@@ -636,10 +627,9 @@ public final class PollenHiveAuto {
                         motionPhase = "WAIT FOR CLEAR-OUT";
                         return;
                     }
-                    // v58: collect at the turned heading (intake toward the end wall),
-                    // PollenFacing.
+                    // Collect with the intake facing the flower. See collectHeading().
                     PollenHiveSettings.Values tuning = config.collectionSettings();
-                    tuning.set("hold", 0); // v73: done on the way back, see intakeUntil
+                    tuning.set("hold", 0); // done on the way back, see intakeUntil
                     collection =
                             new PollenCollectionSequence(
                                     config.plan.flower, tuning, x, y, config.collectHeading());
@@ -662,7 +652,7 @@ public final class PollenHiveAuto {
             double now, double remaining, boolean idle, double x, double y, double h) {
         double parkReserve = 0;
         if (match && config.parkEnabled() && phase != Phase.PARK) {
-            // A robot that shot from near the spot parks from where it is (v53), not via the spot.
+            // A robot that shot from near the spot parks from where it is, not via the spot.
             double nearSpot =
                     match
                                     && (phase == Phase.SETTLE
@@ -676,14 +666,14 @@ public final class PollenHiveAuto {
             if (idle) parkReserve += config.activeParkAt() - config.idleParkAt();
             if (approach != null)
                 parkReserve += PollenHiveRoute.parkApproachSeconds(approach, x, y, h);
-            // v82: a drive that stops short of points needs longer for every leg. Leave earlier.
+            // A drive that stops short of points needs longer for every leg. Leave earlier.
             if (weakDrive)
                 parkReserve +=
                         WEAK_DRIVE_S_PER_LEG
                                 * ((approach == null ? 0 : approach.length)
                                         + config.collectionPark().length);
-            else if (!firstShotDone) { // v82: never reached the spot: the park drive starts from
-                // here instead
+            else if (!firstShotDone) {
+                // Never reached the spot, so the park drive starts from here instead.
                 PollenHiveRoute.Node[] direct = config.collectionPark();
                 parkReserve +=
                         Math.max(
@@ -714,7 +704,7 @@ public final class PollenHiveAuto {
     private boolean checkCell(
             IsHiveReadyForShot.Frame frame, double now, boolean settled, boolean volleyStarted) {
         boolean checksHive = checksHive();
-        // As on the v73 robot, only count UP once settled for the gated volley.
+        // Only count UP once settled for the gated volley.
         if (checksHive && settled) hive.updateForAutonomous(frame, now);
         else hive.reset();
         boolean hiveReady = checksHive && hive.isHiveReadyForShot(now);
@@ -765,8 +755,8 @@ public final class PollenHiveAuto {
             o.turn = c.turn;
             o.intake = c.intake;
             o.drainerDown = c.drainerDown;
-            // v73: as in TeleOp, pull balls on from the intake. With the agitator off they
-            // piled up there and locked the intake (2026-12-11).
+            // As in TeleOp, pull balls on from the intake. With the agitator off they piled up
+            // there and locked the intake (2026-12-11).
             if (c.intake > 0 && velocity < PollenConfig.DRAIN_FLYWHEEL_SLOW_TPS)
                 o.agitator = PollenConfig.AGITATOR_INTAKE_POWER;
             return false;
@@ -811,9 +801,8 @@ public final class PollenHiveAuto {
                 launcherOnAt = now;
             launcherLastOn = now;
         }
-        // v72: the flower modes turn around close to the flower, so the drainer stays fully up on
-        // the way
-        // there and only comes down once the robot is at the flower lineup spot.
+        // The robot turns around close to the flower, so the drainer stays fully up on the way
+        // there and only comes down at the flower lineup spot.
         o.drainerShoot = o.launcher > 0 && phase != Phase.FLOWER && phase != Phase.OUTBOUND;
     }
 
@@ -904,7 +893,7 @@ public final class PollenHiveAuto {
     }
 
     /**
-     * v62 match rule: a leg that fails (blocked, timed out) never ends the auto. Try it once more,
+     * Match rule: a leg that fails (blocked, timed out) never ends the auto. Try it once more,
      * then give up the trip and park. A failed PARK leg waits a moment and tries again, gentler,
      * until time runs out; a park turn that fails twice is skipped and the robot parks crooked.
      */
@@ -921,8 +910,7 @@ public final class PollenHiveAuto {
             }
             return;
         }
-        // v82: something is in the way of a waypoint. Parking does not need it: go on to the next
-        // one.
+        // Something is in the way of a waypoint. Parking does not need it: go on to the next one.
         boolean second = ++parkRetries >= 2;
         if (left.length > 1 && !left[0].turn) {
             PollenHiveRoute.Node[] next = Arrays.copyOfRange(left, 1, left.length);
@@ -939,7 +927,7 @@ public final class PollenHiveAuto {
     }
 
     /**
-     * v81: see LEAVE_TURN_S. Only the next leg keeps the current heading; the ones after it
+     * See LEAVE_TURN_S. Only the next leg keeps the current heading; the ones after it
      * straighten up.
      */
     private boolean turnIsStuck(
@@ -983,7 +971,7 @@ public final class PollenHiveAuto {
     static final double SIDESTEP_IN = 10, WEAK_DRIVE_S_PER_LEG = .5;
 
     /**
-     * v82: still blocked, so go around: first move to one side, then try the other side, then each
+     * Still blocked, so go around: first move to one side, then try the other side, then each
      * side with a step back. Each retry starts with the next choice; only clear paths are driven.
      */
     private PollenHiveRoute.Node[] sidestep(
@@ -1014,15 +1002,13 @@ public final class PollenHiveAuto {
 
     /**
      * Legs to drive before the park route, which starts at the shot spot; null = park straight from
-     * here. v82: missing the spot never costs the park, so a spot that cannot be reached is left
-     * out.
+     * here. Missing the spot never costs the park, so a spot that cannot be reached is left out.
      */
     private PollenHiveRoute.Node[] parkApproach(double nearSpot, double x, double y, double h) {
         if (!firstShotDone || Math.hypot(x - shotX, y - shotY) <= nearSpot) return null;
         PollenHiveRoute.Node[] left =
                 motion == null ? new PollenHiveRoute.Node[0] : motion.remaining();
-        // Already returning: finish the legs left, never rebuild the return from the collection
-        // site.
+        // Already returning: finish the legs left. Never plan the return again.
         if (phase == Phase.OUTBOUND && left.length > 0 && atSpot(left[0]))
             return null; // it never left for the collection
         PollenHiveRoute.Node[] legs =
@@ -1044,8 +1030,7 @@ public final class PollenHiveAuto {
         // Interrupted part way through a turnaround: face the hive again where there is room.
         boolean turns = false;
         for (PollenHiveRoute.Node n : route) turns |= n.turn;
-        // v81: a ball just stopped this turn. Get away from it first; do not try the same turn
-        // again.
+        // A ball just stopped this turn. Get away from it before turning again.
         if (leftTurn
                 && !turns
                 && approach != null

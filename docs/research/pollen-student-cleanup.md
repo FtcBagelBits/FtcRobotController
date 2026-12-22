@@ -17,6 +17,23 @@ every agent can find them in the [root README](../../README.md).
 [short trials](../REBUILD_CALIBRATION.md). The numbered sections below are the original plan.
 The current source label is `pollen-hive-v88`. The installed label is unknown.
 
+**[repo] Readability pass after 6b20c97, Claude cloud, December 21.** [Bob Lab](../../sim/README.md)
+is 1.5. World.step() and PollenPractice read top to bottom, and recorded values have names.
+Profile R now keeps the sticks and R1 when the Pinpoint is lost, and finishes Circle's turn after
+R1 or L1, as PollenBot does. The field shows the real loading zones. Robot changes are comments
+only, so the source label stays `pollen-hive-v88`.
+
+**[repo] Question for the team.** Should R1 or L1 also stop Circle's turn? Today
+PollenBot.launch() cancels only the shot, so the chassis can turn for up to 3 s while R1 feeds.
+The right stick stops both. The [TeleOp sheet](../drive-team/3-teleop.md) tells the driver to
+cancel Circle with L1 after a fifth ball.
+
+**[inferred] Simulator ideas, in order.** (1) An endgame start: 30 s left, four aboard, four to seven
+in the cell, to practice the [coach's table](../drive-team/coach-strategy.md). (2) Drive PollenHiveAuto
+in Bob Lab. It has no hardware calls and `routes` already runs it with an ideal robot. Flower pickup
+needs a model first. (3) Measure the launcher's dip and recovery per ball on the rebuilt mechanism.
+Profile R assumes no dip.
+
 **[repo] v88 from dfd75f8, December 13.** The driver loop keeps the button map
 and the order of actions. PollenDriverMechanisms shares commands between the
 driver and the stationary launcher trial. Change setup in PollenHiveHardware.

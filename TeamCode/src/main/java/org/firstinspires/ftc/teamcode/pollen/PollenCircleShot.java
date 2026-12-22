@@ -26,8 +26,8 @@ public final class PollenCircleShot {
     public enum Phase { IDLE, AIMING, SPINNING, FEEDING }
 
     /** Highest and lowest targets Circle will ever ask for (ticks/s), whatever the distance or
-     * settings say. The floor guards against a bad close-up reading: 900 is about 30 in below the
-     * base at the default slope, closer than the camera has ever measured the hive (34 in). */
+     * settings say. The floor guards against a bad close-up reading. With the default settings
+     * speedFor() reaches 900 at 32.5 in, closer than the camera has ever measured the hive (34 in). */
     public static final double MAX_TPS = 1600, MIN_TPS = 900;
     /** Distances beyond this (inches) count as this far: the camera does not see that far reliably. */
     public static final double MAX_DISTANCE_IN = 100;

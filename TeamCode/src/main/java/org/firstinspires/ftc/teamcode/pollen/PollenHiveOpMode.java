@@ -561,8 +561,7 @@ public abstract class PollenHiveOpMode extends OpMode {
                         + settings.values.unsavedCount()
                         + " unsaved_camera="
                         + cameraSettings.unsavedCount());
-        // Every camera value in effect (the line above has only the rows that differ from the
-        // defaults).
+        // Every camera value in effect. The line above has only the changed rows.
         StringBuilder cameraValues = new StringBuilder();
         for (int i = 0; i < cameraSettings.v.length; i++)
             cameraValues
@@ -729,10 +728,8 @@ public abstract class PollenHiveOpMode extends OpMode {
                 logged = event;
             }
             traceSample(now, transition ? "TRANSITION" : "SAMPLE", transition);
-            // While shooting or waiting to shoot, log what the camera saw on every new camera
-            // frame, with
-            // feed and launcher speed, so misses caused by our own balls or vibration show up in
-            // the log.
+            // While shooting or waiting to shoot, log what the camera saw on every new frame, with
+            // feed and launcher speed, so misses caused by our own balls or vibration show up.
             double stamp = frame == null ? Double.NaN : frame.stamp;
             if (checkingHive && (frame == null ? now - hiveLogAt >= .2 : stamp != hiveLogStamp)) {
                 hiveLogAt = now;

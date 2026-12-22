@@ -6,7 +6,7 @@ import java.util.Locale;
  * Circle in TeleOp: turn the robot in place so the launcher points at the middle of a hive cell.
  *
  * WHERE TO POINT, two ways, both aiming PollenConfig.AIM_TARGET_LEFT_IN (an INIT row) left of
- * the cell's middle (default -2: 2 in right, as the robot shoots a little left):
+ * the cell's middle (default 2 in; negative = right of it):
  *  - CAMERA (PollenBot and the calibration mode): the Limelight sees a hive cell's AprilTags. The
  *    cell whose middle is nearest the launcher's line is the target. Its bearing (degrees, + = to
  *    the right) sets a target heading; the turn runs on the Pinpoint heading, which updates every
