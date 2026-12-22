@@ -14,7 +14,7 @@ final class Pilot {
         if(face!=wasFace){wasFace=face;pass=1;chosen=null;}
         boolean carry=w.load>0;
         double hx=w.cfg.hiveX(),dx,dy;
-        if(w.robot!=null && w.robot.circle.active())return Input.IDLE;
+        if(w.inAuto() || w.robot!=null && w.robot.circle.active())return Input.IDLE;
         // Go around the hives. Cross only in the outside lane, then turn back in.
         double laneX=copySign(44,abs(w.x)>2?w.x:hx);
         if(w.y*face<37 && (carry || w.y*face<0)){

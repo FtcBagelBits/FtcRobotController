@@ -25,11 +25,11 @@ final class ShotChecks {
         int trials=0,fixes=0;
         boolean order=true,consistent=true,legal=true;
         for(char p:"RABCD".toCharArray())for(int side:new int[]{1,-1}){
-            var c=new Setup(p,side,31452,360,270,80,5,140,100,82,65,1,19,DEFAULT_HEIGHT,12,650);
+            var c=new Setup(p,side,31452,360,270,80,5,140,100,82,65,1,19,DEFAULT_HEIGHT,12,650,DRILL);
             w=new World(c);
             var driver=new Pilot();
             var active=new java.util.HashSet<Integer>();
-            while(w.tick<LIMIT){
+            while(w.tick<w.cfg.limit()){
                 w.step(driver.drive(w));
                 if(w.departure!=null){
                     order&=active.add(w.departure.id())&&w.departure.start()==w.tick;

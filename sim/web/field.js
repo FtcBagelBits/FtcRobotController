@@ -120,7 +120,7 @@ const fieldView=(()=>{
      box(l,t,r-l,b-t,height<3?'#8599a7':'#f2b747',.45,'#192c38');
    if(view.auto){
      let previous;
-     for(const [x,y] of model.autoPath){
+     for(const [x,y] of cfg[START]===SECONDARY?model.secondaryPath:model.autoPath){
        const point=[side*x,side*y];
        if(previous)line(...previous,...point,'#fff4bb',.6,[1,1]);
        dot(...point,1.25,'#fff4bb','#4f4240');
@@ -128,6 +128,7 @@ const fieldView=(()=>{
      }
    }
    s.floor.forEach(([x,y])=>ball(x,y));
+   if(isRobot())model.flowers.forEach(([x,y],i)=>label(s.flowers[i],x,y,'#192c38',4));
    const [x,y,h]=s.pose;
    let a=(h+s.aim.yaw)*Math.PI/180;
    if(view.aim){

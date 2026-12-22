@@ -28,11 +28,18 @@ PollenBot.launch() cancels only the shot, so the chassis can turn for up to 3 s 
 The right stick stops both. The [TeleOp sheet](../drive-team/3-teleop.md) tells the driver to
 cancel Circle with L1 after a fifth ball.
 
-**[inferred] Simulator ideas, in order.** (1) An endgame start: 30 s left, four aboard, four to seven
-in the cell, to practice the [coach's table](../drive-team/coach-strategy.md). (2) Drive PollenHiveAuto
-in Bob Lab. It has no hardware calls and `routes` already runs it with an ideal robot. Flower pickup
-needs a model first. (3) Measure the launcher's dip and recovery per ball on the rebuilt mechanism.
-Profile R assumes no dip.
+**[repo] Bob Lab 1.6, Claude cloud, December 22.** Runs can start with the last 30 seconds or with
+the robot's own Primary or Secondary AUTO. Flowers, gardens and points match the manual. The
+flywheel dips, coasts and brakes as recorded. No robot code changed.
+[tested] Median AUTO phase error 0.12 s against ten Primary and six Secondary recordings.
+
+**[inferred] Check Circle up close before the next event.** From the Primary spot Circle asks for
+about 920 to 970 ticks/s. The team found 1000 soft there. On December 12, 8 of 67 Circle volleys
+asked for less than 1000. The [test and the evidence](../../sim/docs/HANDOFF.md#auto-and-circle-disagree-about-launcher-speed)
+are in the simulator handoff.
+
+**[inferred] Next for the simulator.** Fill in ball counts in the run notes. They would replace the
+guesses for flower pickup and shot success. Loose balls do not roll or get pushed yet.
 
 **[repo] v88 from dfd75f8, December 13.** The driver loop keeps the button map
 and the order of actions. PollenDriverMechanisms shares commands between the

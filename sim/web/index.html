@@ -25,7 +25,12 @@
   <button data-p="C"><b>C</b><span>Track &amp; move<small>Lead during travel</small></span></button>
   <button data-p="D"><b>D</b><span>Variable hood<small>Adjust vertical angle</small></span></button>
   </div>
-  <div class="row rule"><strong>Alliance</strong><div class="seg"><button id="red" class="sel">Red</button><button id="blue">Blue</button></div></div>
+  <div class="row rule"><strong>Start</strong><select id="startFrom" aria-label="Where the run starts">
+   <option value="0">Practice drill · 2:00</option>
+   <optgroup label="Last 30 seconds, four aboard"><option value="4">Endgame · 4 in our cell</option><option value="5">Endgame · 5 in our cell</option><option value="6">Endgame · 6 in our cell</option><option value="7">Endgame · 7 in our cell</option></optgroup>
+   <optgroup label="AUTO, then TeleOp"><option value="1">Match · Primary AUTO</option><option value="2">Match · Secondary AUTO</option></optgroup>
+  </select></div>
+  <div class="row"><strong>Alliance</strong><div class="seg"><button id="red" class="sel">Red</button><button id="blue">Blue</button></div></div>
   <div class="row"><strong>Driver</strong><div class="seg"><button id="manual" class="sel">You</button><button id="pilot">Pilot</button></div></div>
  </section>
  <section class="inputs">
@@ -59,6 +64,7 @@
    <div class="metrics"><div><b id="made">0</b>Scored</div><div><b id="shots">0</b>Sent</div><div><b id="tips">0</b>Tips</div></div>
    <button id="reviewShots" disabled>Review shots</button><div class="row rule"><span>Collected</span><strong id="picked">0</strong></div>
    <div class="row"><span>Cell load</span><strong id="inside">0 / 3</strong></div>
+   <div class="row" title="Tips 20, each ball in the UP cell 2, LEAVE 3, PARK 5. The partner's LEAVE and PARK are not simulated."><span>Points if it ended now</span><strong id="points">0</strong></div>
    <div class="row" title="G407: control at most four. Bob cannot count balls."><span>Fifth-ball risks</span><strong id="fifth">0</strong></div>
    <div class="row"><span>In loading zone</span><strong id="parked">No</strong></div>
   </section>

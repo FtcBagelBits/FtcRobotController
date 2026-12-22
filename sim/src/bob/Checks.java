@@ -38,7 +38,7 @@ final class Checks {
         drive(w,1,REVERSE);
         check(!w.jammed,"Jam recovery");
         drive(w,1,TIP);
-        check(w.tipping>0 && w.tipping<LIMIT-HZ,"Finite partner tip interval");
+        check(w.tipping>0 && w.tipping<TELEOP_TICKS-HZ,"Finite partner tip interval");
         int duration=w.tipDuration;
         drive(w,duration-1,AUTO);
         check(w.tipping==1 && w.face==1 && w.tipDuration==duration,"Tip lasts through its penultimate tick");
@@ -70,7 +70,7 @@ final class Checks {
             String tape=Report.tape(first);
             var replay=Report.replay(tape,false,null);
             check(first.events.equals(replay.events) && Report.frame(first).equals(Report.frame(replay)),p+" tape equivalence");
-            check(first.tick==LIMIT && first.load==4+first.picked-first.released,p+" load");
+            check(first.tick==TELEOP_TICKS && first.load==4+first.picked-first.released,p+" load");
             check(first.made+first.air.size()+first.missed==first.released,p+" flight accounting");
             check(first.made>0&&first.picked>0,p+" practice loop");
             String end=Report.frame(first);
@@ -112,6 +112,9 @@ final class Checks {
         practiceControls();
         practiceRecovery();
         parking();
+        endgame();
+        matchAutos();
+        launcherWheel();
         drivePhysics();
         var testHeight=Setup.parse(cfg.line().replace(",12.0,12.0,",",11.5,12.0,"));
         check(testHeight.variant('D',42).releaseHeight()==11.5,"Height carried across profiles");
@@ -230,6 +233,70 @@ final class Checks {
             check(!Field.parked(-10*side,Field.START_Y*side,0,side) && !Field.parked(-60*side,-60*side,0,side)
                     && !Field.parked(56*side,26*side,0,side),"Start, corner and the other alliance do not");
         }
+    }
+
+    /** The scores must reproduce the coach's shoot-or-park table: tip gains of 12, 10, 8 and 6. */
+    static void endgame(){
+        for(int inCell=FEWEST_IN_CELL;inCell<=MOST_IN_CELL;inCell++){
+            World w=new World(standard('R',inCell).starting(inCell));
+            check(w.load==4 && w.inside==inCell && Field.clear(w.x,w.y,w.h),"Endgame start");
+            w.x=w.y=0; // away from the loading zone
+            int before=w.points();
+            check(before==2*inCell,"Balls waiting in the cell count two each");
+            while(w.tipping==0){w.inside++;if(w.inside>=w.need)w.tip(false);}
+            check(w.points()-before==20-2*inCell,"Gain if tipped");
+            drive(w,2000,0);
+            check(w.tick==30*HZ,"Endgame lasts 30 seconds");
+        }
+        World home=new World(standard('R',1).starting(4));
+        home.x=-56;home.y=-26;home.h=0;
+        check(home.points()==8+5,"A park adds five");
+    }
+
+    static World auto(int start,int side,int partner,int seed){
+        World w=new World(Setup.parse("R,"+side+","+seed+",360,270,80,5,140,100,82,65,1,"+partner+",12.0,12.0,650,"+start));
+        while(w.inAuto())w.step(Input.IDLE);
+        return w;
+    }
+
+    /** The robot's own AUTO must leave, park and mirror exactly, whatever the partner does. */
+    static void matchAutos(){
+        for(int start:new int[]{PRIMARY,SECONDARY})for(int partner:new int[]{0,5,9})for(int seed=1;seed<=5;seed++){
+            World red=auto(start,1,partner,seed),blue=auto(start,-1,partner,seed);
+            check(red.autoPoints==8 && blue.autoPoints==8,"AUTO leaves and parks");
+            check(red.blocked==0 || start==SECONDARY,"Primary AUTO meets no fifth ball");
+            check(abs(red.x+blue.x)<1e-6 && abs(red.y+blue.y)<1e-6 && red.points()==blue.points(),"Blue AUTO mirrors red");
+        }
+        World primary=auto(PRIMARY,1,0,31452);
+        check(primary.tips==1 && primary.picked>=3 && primary.flowers[1]<=1,"Primary opens the hive and drains our side flower");
+        World waiting=auto(SECONDARY,1,0,31452);
+        check(waiting.released==0 && waiting.load==4,"Secondary keeps its preloads without a partner tip");
+        World secondary=auto(SECONDARY,1,5,31452);
+        check(secondary.partnerTips==1 && secondary.released>=4 && secondary.flowers[0]<=1,"Secondary shoots after the tip and drains the wall flower");
+
+        // TeleOp follows, and the whole match survives a saved tape.
+        primary.step(new Input(1,0,0,0));
+        check(!primary.inAuto() && primary.command.why().length()>0 && !primary.robot.down,"The driver takes over at 30 s");
+        World match=Report.run(standard('R',31452).starting(PRIMARY));
+        check(match.tick==150*HZ && Report.frame(Report.replay(Report.tape(match),false,null)).equals(Report.frame(match)),"Match tape");
+        check(Setup.parse("R,1,31452,360,270,80,5,140,100,82,65,1,0,12.0,12.0,650").start()==DRILL,"A profile without a start is a drill");
+        try{Setup.parse(standard('A',1).line().replaceAll("0$","1"));check(false,"Lab AUTO");}
+        catch(IllegalArgumentException expected){check(true,"The lab profiles have no AUTO");}
+    }
+
+    static void launcherWheel(){
+        World w=new World(standard('R',31452));
+        double full=0;
+        while(w.released==0){
+            full=w.robot.measuredTps;
+            drive(w,1,FIRE);
+        }
+        check(full-w.robot.measuredTps>30,"Each ball slows the wheel");
+        double released=w.robot.measuredTps;
+        drive(w,HZ,0);
+        check(w.robot.measuredTps>released-100,"The heavy wheel coasts first");
+        drive(w,2*HZ,0);
+        check(w.robot.measuredTps<61,"Then the robot's brake stops it");
     }
 
     static void drivePhysics(){

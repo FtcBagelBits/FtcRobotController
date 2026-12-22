@@ -9,17 +9,28 @@ import static org.firstinspires.ftc.teamcode.pollen.PollenFieldGeometry.*;
 /** Floor obstacles from docs/POLLEN_FIELD_LAYOUT.md, in inches. The cells
  * hang above Bob. Only the frame's two foot bars block driving beneath it. */
 final class Field {
-    static final double START_Y = END_WALL_INCHES - ROBOT_HALF_INCHES;
+    static final double WALL_IN = END_WALL_INCHES, START_Y = WALL_IN - ROBOT_HALF_INCHES;
+    /** The lowered drainer holds the chassis front this far off the wall at a flower. Near the median of 15
+     * recorded AUTO pickups, December 12 (6.5 to 9.9 in). PollenRoutePlan still assumes 5.1. */
+    static final double DRAINER_REACH_IN = 8.5;
+    /** Pollen stacks: red scoring wall, red side wall, blue audience wall, blue side wall. */
+    static final double[][] FLOWERS = {{-23.44, -68.01}, {-68.01, 23.44}, {23.44, 68.01}, {68.01, -23.44}};
+    /** Red's garden pollen. Blue's are the same after a half turn. */
+    static final double[] GARDEN_POLLEN_X = {-69.31, -66.42, -63.53, -60.64};
+    static final double GARDEN_POLLEN_Y = 69.3;
 
-    // Primary AUTO uses forward and left in inches from the wall start.
+    // AUTO routes use forward and left in inches from the wall start.
     // Show the nominal route as a reference. Blue rotates the entire map.
-    static List<Json.Raw> primaryPath() {
-        var route = new PollenHiveRoute(PollenHiveRoute.Plan.PRIMARY);
+    static List<Json.Raw> autoPath(int start) {
+        boolean secondary = start == Setup.SECONDARY;
+        var red = Setup.standard('R', 0).starting(start);
+        var route = new PollenHiveRoute(secondary ? PollenHiveRoute.Plan.SECONDARY : PollenHiveRoute.Plan.PRIMARY);
+        int away = secondary ? -1 : 1;
         var points = new ArrayList<Json.Raw>();
-        points.add(Json.numbers(PRIMARY_START_X_INCHES, START_Y));
+        points.add(Json.numbers(red.startX(), red.startY()));
         for (var leg : new PollenHiveRoute.Node[][]{route.toShot(), route.collectionPark()}) {
             for (var node : leg) {
-                points.add(Json.numbers(PRIMARY_START_X_INCHES-node.y, START_Y-node.x));
+                points.add(Json.numbers(red.startX()-away*node.y, red.startY()-away*node.x));
             }
         }
         return points;
@@ -74,6 +85,17 @@ final class Field {
         y = Setup.clamp(y,-wall,wall);
         if (abs(x)>=wall) w.vx=0;
         if (abs(y)>=wall) w.vy=0;
+        if (w.robot != null && w.robot.down) {
+            // The drainer meets the wall or flower first and holds the chassis off it.
+            double reach = ROBOT_HALF_INCHES+DRAINER_REACH_IN;
+            double tipX = x+reach*Setup.sn(w.h), tipY = y-reach*Setup.cs(w.h);
+            double backX = Setup.clamp(tipX,-END_WALL_INCHES,END_WALL_INCHES)-tipX;
+            double backY = Setup.clamp(tipY,-END_WALL_INCHES,END_WALL_INCHES)-tipY;
+            if (backX != 0) w.vx=0;
+            if (backY != 0) w.vy=0;
+            x+=backX;
+            y+=backY;
+        }
         for (var obstacle : obstacles) {
             if (!obstacle.overlaps(x,y,half)) continue;
             double left = obstacle.left-half, right = obstacle.right+half;

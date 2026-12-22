@@ -3,6 +3,9 @@ const $=id=>document.getElementById(id), all=sel=>Array.from(document.querySelec
 const token=location.hash.slice(1);
 let model,standard=[],lostMs=0;
 const isRobot=()=>cfg[0]==='R';
+// Setup.java numbers the starts: 0 drill, 1 Primary AUTO, 2 Secondary AUTO, 4 to 7 endgame.
+const START=16,PARTNER=12,SECONDARY=2,startsWithAuto=()=>cfg[START]===1||cfg[START]===SECONDARY;
+const limit=()=>frames[0]?.limit??model.teleOpTicks;
 let cfg=standard.slice(),frames=[],log=[],at=0,id='',build='',pilot=false,playing=false,review=false,imported='',ticking=false;
 let trace=null;
 let held=new Set(),pulse=0,gamepad=null,lastTime=0,debt=0,logKey='',generation=0,opening=false,waitingForRelease=false;
@@ -12,7 +15,7 @@ const inputQueue=[];
 const settings=[
  ['Seed',0,2147483000],['Turret travel (°)',60,360],['Slew (°/s)',45,720],['Camera delay (ms)',0,500],
  ['Lost frames (%)',0,100],['Feed delay (ms)',20,600],['Shot scatter (% of baseline)',0,400],['Pickup success (%)',0,100],
- ['Minimum readiness (0–100)',0,100],['Odometry drift scale',0,10],['Partner tip interval (s, 0 off)',0,90],
+ ['Minimum readiness (0–100)',0,100],['Odometry drift scale',0,10],['Partner tip (s, 0 off). Repeats in the drill, once in a match',0,90],
  ['Release height (in, estimated)',4,24,0.1],
  ['Battery (V, assumed)',9,15,0.1],['PollenBot ball interval (ms, estimated)',20,3000]
 ];
@@ -44,7 +47,7 @@ function showIntake(){
    $('armState').textContent=r?'Arm '+(r.drainerDown?'down':'up')+' · Roller '+r.roller.toFixed(2)+(r.marks>=0?' · Mark '+r.marks:''):'PollenBot controls';
    return
  }
- const pinned=review||!!imported||at>=model.limit;
+ const pinned=review||!!imported||at>=limit();
  const on=pinned?!!frames[at]?.intakeRequest:intakeOn;
  $('intake').disabled=pinned||opening;
  $('intake').setAttribute('aria-pressed',String(on));
@@ -67,7 +70,7 @@ $('three').onclick=()=>{
 };
 $('reviewShots').onclick=()=>shotRoom.open(shots,frames,cfg[1],at);
 $('view').onclick=()=>{
- panel('Field overlays',Object.entries({footprint:'V4 footprint & wall gap',auto:'Primary AUTO · start → shot → park',trail:'Recent path',aim:'Estimated cell and direction',truth:'Pinpoint outline',id:'Robot label',camera:'Tag ID inset'}).map(([k,label])=>'<label>'+label+'<input type="checkbox" data-view="'+k+'" '+(fieldView.view[k]?'checked':'')+'></label>').join(''));
+ panel('Field overlays',Object.entries({footprint:'V4 footprint & wall gap',auto:'AUTO route · start → shot → park',trail:'Recent path',aim:'Estimated cell and direction',truth:'Pinpoint outline',id:'Robot label',camera:'Tag ID inset'}).map(([k,label])=>'<label>'+label+'<input type="checkbox" data-view="'+k+'" '+(fieldView.view[k]?'checked':'')+'></label>').join(''));
  all('[data-view]').forEach(el=>el.onchange=()=>{fieldView.view[el.dataset.view]=el.checked;paint()})
 };
 function pause(){
@@ -79,17 +82,18 @@ function controls(){
  const end=frames.length-1;
  $('reviewShots').disabled=!shots.length||opening;
  $('start').disabled=opening||!frames.length;
- $('start').textContent=playing?'Ⅱ  Pause':review?(at<end?'▶  Replay':imported||end>=model.limit?'↺  Replay':'▶  Resume'):end>=model.limit?'↺  Replay':end?'▶  Resume':'▶  Start drill';
- $('badge').textContent=review?'REVIEW':end>=model.limit?'FINISHED':playing?(pilot?'PILOT':'LIVE'):end>0?'PAUSED':'READY';
+ $('start').textContent=playing?'Ⅱ  Pause':review?(at<end?'▶  Replay':imported||end>=limit()?'↺  Replay':'▶  Resume'):end>=limit()?'↺  Replay':end?'▶  Resume':'▶  Start drill';
+ $('badge').textContent=review?'REVIEW':end>=limit()?'FINISHED':playing?(frames[end]?.auto?'AUTO':pilot?'PILOT':'LIVE'):end>0?'PAUSED':'READY';
  $('timeline').max=Math.max(end,0);$('timeline').value=at;
  $('export').disabled=end<1||opening;$('csv').disabled=end<1;
  $('back').disabled=playing||opening||at===0;
- $('step').disabled=playing||opening||!frames.length||at>=model.limit||!!imported&&at===end;
+ $('step').disabled=playing||opening||!frames.length||at>=limit()||!!imported&&at===end;
  $('latest').hidden=playing||opening||at>=end;
  $('tip').disabled=!playing||review||pilot;
  all('[data-p]').forEach(b=>{b.classList.toggle('selected',b.dataset.p===cfg[0]);b.disabled=playing||opening});
  for(let k of ['red','blue','manual','pilot','example','tune','import','teleop','reset'])$(k).disabled=playing||opening;
  $('red').classList.toggle('sel',cfg[1]===1);$('blue').classList.toggle('sel',cfg[1]===-1);
+ $('startFrom').value=cfg[START];$('startFrom').disabled=playing||opening;
  $('manual').classList.toggle('sel',!pilot);$('pilot').classList.toggle('sel',pilot);
 }
 function add(s){
@@ -120,12 +124,24 @@ async function change(next,demo=pilot){
  if(frames.length>1&&!confirm('Start a new drill with these settings? Unsaved progress will be lost.'))return false;
  cfg=next;pilot=demo;return await fresh(true)
 }
-all('[data-p]').forEach(b=>b.onclick=()=>{let c=cfg.slice();c[0]=b.dataset.p;change(c)});
+all('[data-p]').forEach(b=>b.onclick=()=>{let c=cfg.slice();c[0]=b.dataset.p;if(c[0]!=='R'&&startsWithAuto())c[START]=0;change(c)});
+$('startFrom').onchange=async()=>{
+ const c=cfg.slice(),from=c[START];c[START]=Number($('startFrom').value);
+ if(c[START]===1||c[START]===SECONDARY)c[0]='R';
+ // Secondary needs a partner to open the hive. Five seconds is typical of our recordings.
+ if(c[START]===SECONDARY&&!c[PARTNER])c[PARTNER]=5;
+ else if(from===SECONDARY&&c[PARTNER]===5)c[PARTNER]=0;
+ await change(c);controls()
+};
 $('red').onclick=()=>change([cfg[0],1,...cfg.slice(2)]);
 $('blue').onclick=()=>change([cfg[0],-1,...cfg.slice(2)]);
 $('pilot').onclick=()=>change(cfg,true);$('manual').onclick=()=>change(cfg,false);
 $('example').onclick=async()=>{if(await change(cfg,true))toggle()};
-$('reset').onclick=()=>fresh();
+$('reset').onclick=async()=>{
+ const seed=cfg[2];
+ if(cfg[START]>=4)cfg[2]=(seed+1)%2147483000; // a new spot and a new cell for each endgame
+ if(!await fresh())cfg[2]=seed
+};
 $('tip').onclick=()=>pulse|=16;
 $('tune').onclick=()=>{
  panel('Tune this drill','<p>PollenBot uses TeamCode aiming and a fixed launcher. A–D are lab experiments. December 12 logs inform forward speed, turn rate and spin-up. Camera, drift, strafe, pickup and flight settings are estimates. Feed and ball intervals are also estimates. Recorded drive paths diverged by 4.8 in RMS after 1 s and 46 in after 10 s.</p><form id="tuning">'+settings.map(([s,min,max,step=1],i)=>'<label>'+s+'<input type="number" required step="'+step+'" min="'+min+'" max="'+max+'" value="'+cfg[i+2]+'"></label>').join('')+
@@ -134,7 +150,7 @@ $('tune').onclick=()=>{
    el.closest('label').hidden=isRobot()?[1,2,8].includes(i):i===13
  });
  $('defaults').onclick=()=>all('#tuning input').forEach((e,i)=>e.value=standard[i+2]);
- $('tuning').onsubmit=async e=>{e.preventDefault();const next=[...cfg.slice(0,2),...all('#tuning input').map(el=>Number(el.value))];$('dialog').close();await change(next)}
+ $('tuning').onsubmit=async e=>{e.preventDefault();const next=[...cfg.slice(0,2),...all('#tuning input').map(el=>Number(el.value)),cfg[START]];$('dialog').close();await change(next)}
 };
 const seconds=ticks=>(ticks/model.hz).toFixed(2);
 function time(t){return Math.floor(t/(60*model.hz))+':'+String(Math.floor(t/model.hz)%60).padStart(2,'0')}
@@ -147,10 +163,11 @@ function paint(){
  $('reviewShots').disabled=!shots.length||opening;
  const title='Review shots'+(shots.length?'  ·  '+shots.length:'');
  if($('reviewShots').textContent!==title)$('reviewShots').textContent=title;
- $('clock').textContent=time(model.limit-s.tick+model.hz-1);
+ $('clock').textContent=time((s.auto?model.autoTicks:s.limit)-s.tick+model.hz-1);
  $('pips').innerHTML=[0,1,2,3].map(i=>'<i class="'+(i<s.balls.load?'full':'')+'"></i>').join('');
  $('made').textContent=s.balls.scored;$('shots').textContent=s.balls.released;$('tips').textContent=s.hive.tips;$('picked').textContent=s.balls.collected;
- $('inside').textContent=s.hive.tippingTicks?'Tipping':s.hive.inside+' / '+s.hive.needed;$('why').textContent=s.why;
+ $('inside').textContent=s.hive.tippingTicks?'Tipping':s.hive.inside+' / '+s.hive.needed+(s.hive.nectar?' + '+s.hive.nectar+' nectar':'');
+ $('points').textContent=s.points;$('why').textContent=s.why;
  $('fifth').textContent=s.balls.blocked;$('parked').textContent=s.parked?'Yes':'No';
  const ok=s.why==='Ready'||s.why==='Feeding'||s.why==='Auto release';
  $('why').classList.toggle('ok',ok);$('lights').style.background=ok?'#14a679':'#e3b133';
@@ -227,7 +244,7 @@ function toggle(){
  if(playing){pause();return}
  if(!trace)warn();
  if(at===frames.length-1){
-   if(at===model.limit||imported){at=0;review=true}
+   if(at===limit()||imported){at=0;review=true}
    else review=false
  }
  playing=true;lastTime=performance.now();debt=0;controls()
@@ -238,14 +255,18 @@ $('latest').onclick=()=>seek(frames.length-1);
 $('step').onclick=()=>{if(at<frames.length-1)seek(at+1);else if(!imported){review=false;advance(1)}};
 async function advance(n){
  if(ticking||opening||!id)return;
- ticking=true;const g=generation;
+ ticking=true;const g=generation,wasAuto=frames.at(-1).auto;
+ if(wasAuto)n=Math.min(n,model.autoTicks-frames.length+1);
  try{
    const samples=pilot?[intakeOn?'demo-in':'demo-out']:inputQueue.length?inputQueue.splice(0,n):[bindings.input()];
    let data=await api('step',[id,frames.length-1,n,...samples].join('\n'));
    if(g!==generation||!data)return;
    data.trim().split('\n').forEach(l=>add(JSON.parse(l)));
    if(!review)at=frames.length-1;
-   if(at>=model.limit)pause();
+   if(at>=limit())pause();
+   else if(wasAuto&&!frames.at(-1).auto&&!pilot){
+     pause();warn('AUTO is over. Coach: call LOAD, UP SIDE and what SWARM needs. Press Resume to start TeleOp.')
+   }
    else if(!playing)controls();
    paint();$('export').disabled=false;$('csv').disabled=false
  }catch(e){if(g===generation){pause();warn(e.message)}}finally{ticking=false}
@@ -282,16 +303,16 @@ function loop(now){
 }
 $('export').onclick=async()=>{pause();try{save(name('.bob'),imported||await api('tape',id))}catch(e){warn(e.message)}};
 $('csv').onclick=()=>{
- pause();save(name('.csv'),['tick,time_s,x_in,y_in,heading_cw_deg,vx,vy,turn_rate,yaw,hood,exit_in_s,desired_heading,range_in,readiness,load,picked,released,scored,misses,blocked,tag_mask,cluster,age_ms,vision,decision,tips,event,profile,flywheel_tps,target_tps,roller,feeding,driver_mark,build,model_status',
+ pause();save(name('.csv'),['tick,time_s,x_in,y_in,heading_cw_deg,vx,vy,turn_rate,yaw,hood,exit_in_s,desired_heading,range_in,readiness,load,picked,released,scored,misses,blocked,tag_mask,cluster,age_ms,vision,decision,tips,event,profile,flywheel_tps,target_tps,roller,feeding,driver_mark,build,model_status,points,parked,auto',
  ...frames.map(s=>[s.tick,seconds(s.tick),...s.pose,s.motion.vx,s.motion.vy,s.motion.turnRate,
    s.aim.yaw,s.aim.hood,s.aim.speed,s.aim.heading,s.aim.range,s.aim.readiness,
    s.balls.load,s.balls.collected,s.balls.released,s.balls.scored,s.balls.missed,s.balls.blocked,
-   s.camera.tagMask,s.camera.firstTag,s.camera.ageMs,s.camera.state,s.why,s.hive.tips,s.notes,cfg[0],s.robot?.tps,s.robot?.target,s.robot?.roller,s.robot?.feeding,s.robot?.marks,build,'estimated'].join(','))].join('\n'))
+   s.camera.tagMask,s.camera.firstTag,s.camera.ageMs,s.camera.state,s.why,s.hive.tips,s.notes,cfg[0],s.robot?.tps,s.robot?.target,s.robot?.roller,s.robot?.feeding,s.robot?.marks,build,'estimated',s.points,s.parked,s.auto].join(','))].join('\n'))
 };
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;e.target.value='';
- if(file.size>600000){warn('Replay file too large.');return}
+ if(file.size>800000){warn('Replay file too large.');return}
  if(frames.length>1&&!confirm('Replace the current run with this replay?'))return;
  pause();opening=true;generation++;controls();
  try{
@@ -359,7 +380,8 @@ $('traceFile').onchange=async e=>{
  if(frames.length>1&&!confirm('Replace the current run?'))return;
  opening=true;generation++;controls();
  try{
-   const local=convertTeleOp(await f.text(),cfg,build,model);
+   cfg=cfg.with(START,0);
+   const local=convertTeleOp(await f.text(),cfg,build,{...model,limit:model.teleOpTicks});
    const res=await api('replay',local.tape);
    const parsed=res.trim().split('\n').map(JSON.parse);
    startLog();trace=local;imported=local.tape;review=true;

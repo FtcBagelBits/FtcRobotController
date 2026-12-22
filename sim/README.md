@@ -1,8 +1,8 @@
 # Bob Lab • Team 31452
 
-A local Java 17 simulator for a two-minute BIOBUZZ pollen drill. It runs on the laptop with no Control Hub. It has no deployment path and makes no changes to robot settings. The team-owned code used by this build is on the v88 student cleanup branch.
+A local Java 17 simulator for BIOBUZZ pollen practice. Run a two-minute drill, the last 30 seconds, or the robot's own AUTO followed by TeleOp. It runs on the laptop with no Control Hub. It has no deployment path and makes no changes to robot settings. The team-owned code used by this build is on the v88 student cleanup branch.
 
-**Bob Lab 1.5 starts in R, PollenBot.** The footer shows which robot build it was compiled from. Practice the driver sequence with the fixed launcher. A–D are experiments. Make fresh recordings for 1.5. Earlier tapes are rejected because a lost Pinpoint and R1 during Circle now act as they do on the robot.
+**Bob Lab 1.6 starts in R, PollenBot.** The footer shows which robot build it was compiled from. Practice the driver sequence with the fixed launcher. A–D are experiments. Make fresh recordings for 1.6. Earlier tapes are rejected because the flywheel now slows with each ball and coasts before it brakes, as it does on the robot.
 
 ## Start here
 
@@ -33,7 +33,18 @@ On Windows, use `py -3 sim/install-cad.py "$HOME\Downloads\Bob-Lab-1.3.zip"` in 
 - Open **V4 CAD** to orbit the robot. Scroll to zoom. Use **Solo** to isolate a layer, **Show all** to restore the assembly and **Separate layers** for an exploded view. The turret preview slider has no effect on the drill.
 - Select **3D** or open **Review shots** to see the V4 model. In the inspector, clear **Use V4 in 3D & replay** to return to the schematic. If the browser lacks WebGL 2 the schematic remains available.
 - In 2D, select **Overlays → V4 footprint & wall gap**. Mint outlines the lower assembly, gold the rotating upper. A negative gap turns the lower outline red. This compares CAD extents with the four simulated perimeter walls, even if the original 18-inch collision square lets you get closer.
-- Geometry is displayed at scale. The model assumes a yaw joint and holds pitch at the exported pose. Hood pitch is fixed in the mesh. The visual turret axis is inferred. The physical camera, flight and collision models still need calibration. Look for bob-lab-1.5 in the footer.
+- Geometry is displayed at scale. The model assumes a yaw joint and holds pitch at the exported pose. Hood pitch is fixed in the mesh. The visual turret axis is inferred. The physical camera, flight and collision models still need calibration. Look for bob-lab-1.6 in the footer.
+
+## Choose a start
+
+| Start | What happens |
+|---|---|
+| **Practice drill** | Two minutes with loose pollen on the field. |
+| **Endgame · 4 to 7 in our cell** | 30 seconds left, four aboard and a known count in our UP cell. Each Reset moves Bob and may switch the UP side. The coach reads the [shoot-or-park table](../docs/drive-team/coach-strategy.md) and calls **SHOOT** or **PARK NOW**. Watch **Points if it ended now**. |
+| **Match · Primary AUTO** | The robot's own match program drives for 30 seconds from its real start, with default INIT rows. Then you take over for two minutes. |
+| **Match · Secondary AUTO** | The same from the other wall. It waits for the partner to tip the hive. Tune sets that time, 5 s to begin with. Set it to 0 and press **T** yourself to be the partner. |
+
+AUTO stops for the handoff call: load, UP side and what SWARM needs. Press Resume when the driver is ready. The run log names every AUTO step. During AUTO you can still cause trouble with T, J, V, H and O. Matches start with the real field: four pollen in each flower and garden. To empty a flower in TeleOp, lower the drainer, drive it in and swing sideways. The number on a flower is what it has left.
 
 ## Five-minute practice
 

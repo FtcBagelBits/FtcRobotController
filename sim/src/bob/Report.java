@@ -18,14 +18,16 @@ final class Report {
     static String defaults() {
         var red = standard('R', 31452);
         return new Json()
-            .put("profile", red.line()).put("hz", HZ).put("limit", LIMIT)
+            .put("profile", red.line()).put("hz", HZ).put("autoTicks", AUTO_TICKS).put("teleOpTicks", TELEOP_TICKS)
             .put("startX", red.startX()).put("startY", Field.START_Y)
             .put("hiveX", red.hiveX()).put("cellY", CELL_Y).put("height", TARGET_Z)
             .put("halfX", Shot.HALF_X).put("halfY", Shot.HALF_Y)
             .put("wall", PollenFieldGeometry.END_WALL_INCHES)
             .put("obstacles", Json.list(Field.obstacles.stream().map(Field.Obstacle::json).toList()))
             .put("loadingZone", Json.numbers(Field.LOADING_ZONE)).put("garden", Json.numbers(Field.GARDEN))
-            .put("autoPath", Json.list(Field.primaryPath()))
+            .put("autoPath", Json.list(Field.autoPath(PRIMARY)))
+            .put("secondaryPath", Json.list(Field.autoPath(SECONDARY)))
+            .put("flowers", Json.list(Arrays.stream(Field.FLOWERS).map(Json::numbers).toList()))
             .toString();
     }
 
@@ -36,12 +38,13 @@ final class Report {
     private static Json frameFields(World w) {
         var track = w.brain.track;
         var command = w.command;
-        var out = new Json().put("tick", w.tick);
+        var out = new Json().put("tick", w.tick).put("limit", w.cfg.limit());
+        out.put("auto", w.inAuto()).put("points", w.points());
         if (w.robot != null) out.put("robot", pollenBot(w.robot));
         out.put("notes", String.join(" | ", w.notices));
         // Where Bob really is, then where his odometry says he is.
         out.put("pose", Json.numbers(w.x, w.y, w.h));
-        out.put("parked", Field.parked(w.x, w.y, w.h, w.cfg.side()));
+        out.put("parked", w.parked());
         out.put("odometry", new Json()
             .put("pose", Json.numbers(round2(w.odo.x()), round2(w.odo.y()), round2(w.odo.h())))
             .put("valid", w.odo.valid()));
@@ -50,7 +53,7 @@ final class Report {
             .put("turnRate", round2(w.omega)).put("travelled", round2(w.distance)));
         out.put("hive", new Json()
             .put("raised", w.face).put("tippingTicks", w.tipping).put("tipTicks", w.tipDuration)
-            .put("inside", w.inside).put("needed", w.need)
+            .put("inside", w.inside).put("nectar", w.nectar).put("needed", w.need)
             .put("tips", w.tips).put("partnerTips", w.partnerTips));
         // aim is what the mechanism is doing. goal is what the controller asked for.
         out.put("aim", new Json()
@@ -75,6 +78,7 @@ final class Report {
         out.put("why", w.why()).put("event", w.event).put("eventCount", w.events.size());
         out.put("floor", Json.list(w.floor.stream()
             .map(p -> Json.numbers(round2(p.x()), round2(p.y()))).toList()));
+        out.put("flowers", Json.list(Arrays.stream(w.flowers).boxed().toList()));
         out.put("air", Json.list(w.air.stream().map(b -> inFlight(b, (w.tick - b.start()) * DT)).toList()));
         return out;
     }
@@ -118,8 +122,8 @@ final class Report {
     }
     static World replay(String tape,boolean frames,StringBuilder out){
         var rows=tape.strip().split("\\R");
-        if(rows.length<2||!rows[0].equals(BUILD+" "+PollenConfig.BUILD)||rows.length>LIMIT+2)
-            throw new IllegalArgumentException("Use a replay from "+BUILD+" / "+PollenConfig.BUILD+" within the drill length, or record a new run.");
+        if(rows.length<2||!rows[0].equals(BUILD+" "+PollenConfig.BUILD)||rows.length>Setup.parse(rows[1]).limit()+2)
+            throw new IllegalArgumentException("Use a replay from "+BUILD+" / "+PollenConfig.BUILD+" within its run length, or record a new run.");
         var w=new World(Setup.parse(rows[1]));
         if(frames)out.append(snapshot(w)).append('\n');
         for(int i=2;i<rows.length;i++){
@@ -140,10 +144,27 @@ final class Report {
         }
         return csv.toString();
     }
+    /** One AUTO without a browser: when each phase began, how long it took, and how it ended. */
+    static String autoPhases(Setup c){
+        if(!c.match())throw new IllegalArgumentException("Choose a run that starts with AUTO");
+        var w=new World(c);
+        var csv=new StringBuilder("phase,start_s,seconds\n");
+        String phase="";
+        int began=0;
+        while(w.inAuto()){
+            w.step(Input.IDLE);
+            if(w.auto.phase.equals(phase) && w.inAuto())continue;
+            if(!phase.isEmpty())csv.append(phase).append(',').append(round2(began*DT)).append(',').append(round2((w.tick-began)*DT)).append('\n');
+            phase=w.auto.phase;
+            began=w.tick;
+        }
+        return csv+"RESULT,released="+w.released+" scored="+w.made+" collected="+w.picked+" aboard="+w.load
+            +" fifth="+w.blocked+" points="+w.points()+",auto_points="+w.autoPoints+'\n';
+    }
     static World run(Setup c){
         var driver=new Pilot();
         var w=new World(c);
-        while(w.tick<LIMIT)w.step(driver.drive(w));
+        while(w.tick<c.limit())w.step(driver.drive(w));
         return w;
     }
     static String batch(Setup c,int count){

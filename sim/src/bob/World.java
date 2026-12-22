@@ -9,7 +9,8 @@ import static bob.Input.*;
 import static bob.Vision.*;
 
 /**
- * A two-minute solo drill: the field, the balls and one robot. Start reading at step().
+ * One solo run: the field, the balls and one robot. Start reading at step(). A run is a two-minute
+ * drill, the last 30 seconds of a match, or 30 seconds of AUTO followed by TeleOp (Setup.start).
  *
  * Field inches, +x right and +y down (toward the audience). Heading is clockwise degrees from up.
  * Profile R is PollenBot (PollenPractice makes its decisions). A-D are lab experiments (Brain).
@@ -18,8 +19,14 @@ final class World {
     // Practice assumptions. See docs/HANDOFF.md for measurement status.
     /** G407: a robot may not control more than four scoring elements. */
     static final int MAX_LOAD = 4;
-    /** Balls that tip the opening cell, then an empty one. Team estimate, not a rule. */
+    /** Pollen that tips the opening cell (three nectar are staged in it), then an empty one. Field
+     * staff calibrate each hive to these counts. Launched balls can differ. */
     static final int FIRST_TIP_BALLS = 3, NEXT_TIP_BALLS = 8;
+    /** Points from the Competition Manual, table 10-2. */
+    static final int TIP_POINTS = 20, IN_CELL_POINTS = 2, LEAVE_POINTS = 3, PARK_POINTS = 5;
+    static final int STAGED_NECTAR = 3, FLOWER_POLLEN = 4;
+    /** Bob shakes flower pollen loose by swinging sideways at least this fast with the drainer in. */
+    static final double SHAKE_IN_S = 3, FLOWER_DRAG = .5, FLOWER_HALF_WIDTH_IN = 3.5, FLOWER_REACH_IN = 16.5;
     static final int TIP_TICKS = 65, PICKUP_RETRY_TICKS = 14, FULL_RETRY_TICKS = 18;
     static final double INTAKE_MIN_IN = 5, INTAKE_MAX_IN = 11, INTAKE_HALF_WIDTH_IN = 8;
     static final double ELEVATION_SD_DEG = .85, YAW_SD_DEG = 1.7, SPEED_SD_FRACTION = .023;
@@ -47,6 +54,7 @@ final class World {
     final Setup cfg;
     final Brain brain;
     final PollenPractice robot; // null in the lab profiles
+    final AutoPractice auto; // null unless the run starts with AUTO
     final Vision camera;
     final Random shotRandom, intakeRandom, driftRandom;
     final List<Input> log = new ArrayList<>();
@@ -62,10 +70,13 @@ final class World {
 
     // The hive. face is the raised cell: +1 audience side, -1 scoring side.
     int face, tipping, tipDuration, inside, need = FIRST_TIP_BALLS, tips, partnerTips;
+    int nectar; // staged in the opening cell of a match
 
     // Pollen and score. blocked counts balls met with four aboard.
     final List<Floor> floor = new ArrayList<>();
     final List<Ball> air = new ArrayList<>();
+    final int[] flowers = {FLOWER_POLLEN, FLOWER_POLLEN, FLOWER_POLLEN, FLOWER_POLLEN};
+    int autoPoints;
     private Floor fifth;
     int load = MAX_LOAD, picked, released, made, missed, blocked;
 
@@ -87,6 +98,7 @@ final class World {
     World(Setup c) {
         cfg = c;
         robot = c.robot() ? new PollenPractice(c) : null;
+        auto = c.match() ? new AutoPractice(c) : null;
         brain = new Brain(c);
         camera = new Vision(c);
         // Separate generators, so changing one kind of luck leaves the others alone.
@@ -94,10 +106,12 @@ final class World {
         shotRandom = new Random(c.seed() + 13L);
         intakeRandom = new Random(c.seed() + 97L);
         x = cfg.startX();
-        y = Field.START_Y * cfg.side();
+        y = cfg.startY();
         h = cfg.startHeading();
         face = cfg.side();
-        scatterPollen();
+        if (cfg.match()) stageMatch();
+        else scatterPollen();
+        if (cfg.endgame()) stageEndgame();
         odo = pose(true);
         command = robot != null ? robot.step(this, Input.IDLE, null)
                 : brain.step(0, Input.IDLE, odo, null, new Brain.Feedback(0, FIXED_HOOD_DEG, 0, MAX_LOAD, false, 0));
@@ -115,6 +129,47 @@ final class World {
         }
     }
 
+    /** The real start: four pollen in each garden and flower, three nectar in our UP cell. */
+    private void stageMatch() {
+        for (int side : new int[]{-1, 1})
+            for (double x : Field.GARDEN_POLLEN_X) floor.add(new Floor(side * x, side * Field.GARDEN_POLLEN_Y));
+        nectar = STAGED_NECTAR;
+        event = cfg.start() == PRIMARY ? "Primary AUTO" : "Secondary AUTO";
+    }
+
+    /** Four aboard, a known count in our cell, and Bob anywhere on the field. The coach decides. */
+    private void stageEndgame() {
+        var spot = new Random(cfg.seed() + 311L);
+        face = spot.nextBoolean() ? 1 : -1;
+        need = NEXT_TIP_BALLS;
+        inside = cfg.start();
+        do {
+            x = (2 * spot.nextDouble() - 1) * Field.START_Y;
+            y = (2 * spot.nextDouble() - 1) * Field.START_Y;
+            h = 360 * spot.nextDouble() - 180;
+        } while (!Field.clear(x, y, h));
+        event = "Thirty. " + inside + " in. " + (need - inside) + " to tip";
+    }
+
+    boolean inAuto() { return auto != null && tick < AUTO_TICKS; }
+
+    /** Alliance points if the run ended now. The partner's own LEAVE and PARK are not simulated. */
+    int points() {
+        int waiting = tipping > 0 ? 0 : inside + nectar;
+        return autoPoints + TIP_POINTS * tips + IN_CELL_POINTS * waiting + (parked() ? PARK_POINTS : 0);
+    }
+
+    boolean parked() { return Field.parked(x, y, h, cfg.side()); }
+
+    /** LEAVE needs the robot off the wall when AUTO ends. PARK needs part of it in our zone. */
+    private void endAuto() {
+        boolean left = max(abs(x), abs(y)) + Drive.extent(h) < Field.WALL_IN - .1;
+        autoPoints = (left ? LEAVE_POINTS : 0) + (parked() ? PARK_POINTS : 0);
+        robot.runAuto(new org.firstinspires.ftc.teamcode.pollen.PollenHiveAuto.Output());
+        announce("AUTO over · " + (left ? "left" : "no leave") + " · " + (parked() ? "parked" : "not parked")
+                + " · " + load + " aboard");
+    }
+
     Pose pose(boolean valid) { return new Pose(x, y, h, vx, vy, omega, valid); }
 
     void announce(String message) {
@@ -125,7 +180,7 @@ final class World {
 
     /** One 20 ms pass: the hive, the sensors, a decision, then motion and balls. */
     void step(Input u) {
-        if (tick >= LIMIT) return;
+        if (tick >= cfg.limit()) return;
         notices.clear();
         departure = null;
         arrivals.clear();
@@ -134,22 +189,27 @@ final class World {
         moveHive(u);
         readFaults(u);
         Exposure frame = readSensors(u);
-        command = decide(u, frame);
+        Input driver = inAuto() ? auto.step(this, u, frame) : u;
+        command = decide(driver, frame);
         countWaiting(u);
 
         if (robot != null) robot.feed(this);
         else labFeed(u);
-        drive(u);
+        drive(driver);
         if (pending > 0 && --pending == 0) launch();
         collect(u);
 
         tick++;
         settle();
+        if (auto != null && tick == AUTO_TICKS) endAuto();
+        if (tick == cfg.limit() && cfg.start() != DRILL) announce("Final · " + points() + " points");
     }
 
     private void moveHive(Input u) {
         if (tipping > 0 && --tipping == 0) flip();
-        boolean partnerTurn = cfg.partner() > 0 && tick > 0 && tick % (cfg.partner() * HZ) == 0;
+        // In a match the partner opens once. In the drill it tips again and again.
+        int every = cfg.partner() * HZ;
+        boolean partnerTurn = every > 0 && tick > 0 && (cfg.match() ? tick == every : tick % every == 0);
         if (u.held(TIP) || partnerTurn) tip(true);
     }
 
@@ -157,7 +217,11 @@ final class World {
         if (tipping > 0) return;
         tipping = tipDuration = TIP_TICKS;
         tips++;
-        if (partner) partnerTips++;
+        if (partner) {
+            partnerTips++;
+            // The partner's own balls did it, and they spill onto the field like ours.
+            if (cfg.match()) inside = need;
+        }
         announce(partner ? "Partner tipped hive" : "Hive tipped");
     }
 
@@ -167,7 +231,7 @@ final class World {
             double a = 2 * PI * i / max(1, inside);
             floor.add(new Floor(cfg.hiveX() + 14 * cos(a), face * (34 + 10 * sin(a))));
         }
-        inside = 0;
+        inside = nectar = 0;
         need = NEXT_TIP_BALLS;
         face = -face;
         announce("Cell up · " + (face == 1 ? "audience" : "scoring"));
@@ -194,7 +258,7 @@ final class World {
     private Brain.Command decide(Input u, Exposure frame) {
         if (robot != null) {
             brain.track.update(tick, frame);
-            return robot.step(this, u, frame);
+            return inAuto() ? robot.autoReport(this, u) : robot.step(this, u, frame);
         }
         boolean busy = pending > 0 || cooldown > 0 || jammed;
         return brain.step(tick, u, odo, frame, new Brain.Feedback(yaw, hood, speed, load, busy, pending));
@@ -228,6 +292,8 @@ final class World {
         if (robot != null) for (int i = 0; i < 4; i++) wheels[i] *= robot.tuning.driveScale();
         // Lab controllers stop without a position. PollenBot's driver keeps the sticks.
         if (robot == null && !odo.valid()) Arrays.fill(wheels, 0);
+        // The flower rubs on the drainer. Estimated from how long recorded swings took.
+        if (flowerAtDrainer() >= 0) for (int i = 0; i < 4; i++) wheels[i] *= FLOWER_DRAG;
         double oldX = x, oldY = y;
         for (int i = 0; i < 4; i++) moveParts(DT / 4);
         driftOdometry(x - oldX, y - oldY);
@@ -242,8 +308,8 @@ final class World {
         hood = approach(hood, command.hood(), HOOD_DEG_S * dt);
         if (robot == null) speed = approach(speed, command.speed(), LAB_SPIN_IN_S2 * dt);
         else {
-            robot.spin(dt);
-            speed = PollenPractice.exitSpeed(robot.measuredTps);
+            robot.spin(tick * DT, dt);
+            speed = robot.exitSpeed(robot.measuredTps);
         }
     }
 
@@ -261,27 +327,56 @@ final class World {
         double power = robot != null ? robot.roller : u.held(IN) && !u.held(REVERSE) ? 1 : 0;
         intake = power > 0 && load < MAX_LOAD;
         if (intakeTimer > 0 || power <= 0) return;
+        drainFlower(power);
         for (int i = 0; i < floor.size(); i++) {
             if (!atIntake(floor.get(i))) continue;
             if (load >= MAX_LOAD) {
                 // Bob has no ball counter. On the field this ball could come in and break G407.
-                if (fifth != floor.get(i)) {
-                    fifth = floor.get(i);
-                    blocked++;
-                    announce("Fifth ball at the intake");
-                }
+                if (fifth != floor.get(i)) fifthBall();
+                fifth = floor.get(i);
                 intakeTimer = FULL_RETRY_TICKS;
-                return;
-            }
-            if (intakeRandom.nextDouble() * 100 < cfg.pickup() * power) {
-                floor.remove(i);
-                load++;
-                picked++;
-                announce("Collected pollen");
-            } else announce("Pickup slipped");
-            intakeTimer = PICKUP_RETRY_TICKS;
+            } else if (pickUp(power, "Collected pollen")) floor.remove(i);
             return;
         }
+    }
+
+    private boolean pickUp(double power, String message) {
+        boolean caught = intakeRandom.nextDouble() * 100 < cfg.pickup() * power;
+        if (caught) {
+            load++;
+            picked++;
+        }
+        announce(caught ? message : "Pickup slipped");
+        intakeTimer = PICKUP_RETRY_TICKS;
+        return caught;
+    }
+
+    private void fifthBall() {
+        blocked++;
+        announce("Fifth ball at the intake");
+    }
+
+    /** With the drainer under a flower, sideways swings shake its pollen loose one ball at a time. */
+    private void drainFlower(double power) {
+        double sideways = vx * cs(h) + vy * sn(h);
+        int i = flowerAtDrainer();
+        if (i < 0 || flowers[i] == 0 || abs(sideways) < SHAKE_IN_S) return;
+        if (load >= MAX_LOAD) {
+            fifthBall();
+            flowers[i]--; // it falls out whether or not there is room for it
+            intakeTimer = FULL_RETRY_TICKS;
+        } else if (pickUp(power, "Flower pollen")) flowers[i]--;
+    }
+
+    /** Which flower the lowered drainer is in, or -1. */
+    private int flowerAtDrainer() {
+        if (robot == null || !robot.down) return -1;
+        for (int i = 0; i < flowers.length; i++) {
+            double dx = Field.FLOWERS[i][0] - x, dy = Field.FLOWERS[i][1] - y;
+            double ahead = dx * sn(h) - dy * cs(h), right = dx * cs(h) + dy * sn(h);
+            if (ahead > 0 && ahead < FLOWER_REACH_IN && abs(right) < FLOWER_HALF_WIDTH_IN) return i;
+        }
+        return -1;
     }
 
     private boolean atIntake(Floor p) {
@@ -318,7 +413,10 @@ final class World {
         if (robot == null) {
             cooldown = LAB_COOLDOWN_TICKS;
             speed *= LAB_SPEED_KEPT;
-        } else cooldown = round(cfg.spacingMs() * HZ / 1000f);
+        } else {
+            cooldown = round(cfg.spacingMs() * HZ / 1000f);
+            robot.measuredTps -= PollenPractice.DIP_TPS;
+        }
         announce("Released #" + released);
     }
 
@@ -344,5 +442,5 @@ final class World {
         }
     }
 
-    String why() { return jammed ? "Jam · reverse" : pending > 0 ? "Feeding" : command.why(); }
+    String why() { return inAuto() ? auto.phase : jammed ? "Jam · reverse" : pending > 0 ? "Feeding" : command.why(); }
 }

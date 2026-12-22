@@ -13,8 +13,19 @@ final class PollenPractice {
     // Median of 50 December 12 spin-ups in the training set. First-order approximation.
     static final double SPIN_96_SECONDS = 1.103;
     static final double SPIN_TAU = -SPIN_96_SECONDS / log(.04);
-    // Estimates only. The encoder measures wheel speed, not the speed of a departing ball.
-    static final double EXIT_IN_S_AT_1040 = 212;
+    // From 36 recorded volleys and 142 recorded brakes, December 11 and 12. See docs/HANDOFF.md.
+    static final double DIP_TPS = 50, COAST_TPS_PER_S = 70, BRAKE_TPS_PER_S = 625;
+    /** How a ball leaves: degrees above level, and its speed at 1040 ticks/s. Estimates, because the
+     * encoder measures the wheel and not the ball. */
+    record Release(double angle, double speedAt1040) {}
+    /**
+     * No single release fits what we know. AUTO's fit reproduces the December 12 speeds from the
+     * AUTO spots: 1000 a little soft, 1020 good, 1120 too much. Circle's speed law then falls short.
+     * TeleOp keeps the release that makes Circle's law work. Shot practice has to settle which is
+     * right. See docs/HANDOFF.md.
+     */
+    static final Release TELEOP_RELEASE = new Release(FIXED_HOOD_DEG, 212), AUTO_RELEASE = new Release(77, 202);
+    Release release = TELEOP_RELEASE;
     /** Turning the stick this far takes the robot back from Circle, as in PollenDriverAim. */
     static final double DRIVER_TURN = .25;
 
@@ -26,6 +37,7 @@ final class PollenPractice {
     final PollenManualLauncher manual = new PollenManualLauncher();
     final PollenAgitatorBackOff backOff = tuning.backOff();
     final PollenShotLog marks = new PollenShotLog();
+    private final PollenFlywheelBrake brake = new PollenFlywheelBrake();
     final int[] cells;
 
     // What the mechanisms are doing. down is the drainer, arm its servo position.
@@ -49,6 +61,7 @@ final class PollenPractice {
     }
 
     Brain.Command step(World w, Input u, Vision.Exposure exposure) {
+        release = TELEOP_RELEASE;
         int pressed = u.keys() & ~heldBefore;
         heldBefore = u.keys();
         moveDrainer(pressed);
@@ -168,7 +181,7 @@ final class PollenPractice {
 
     private Brain.Command report(World w, Input u, double turn) {
         int progress = targetTps <= 0 ? 0 : (int) clamp(round(100 * measuredTps / targetTps), 0, 100);
-        return new Brain.Command(turn, 0, FIXED_HOOD_DEG, exitSpeed(targetTps), feeding, progress, status(u),
+        return new Brain.Command(turn, 0, release.angle(), exitSpeed(targetTps), feeding, progress, status(u),
                 wrap(w.odo.h() + (seen == null ? 0 : seen.degrees)),
                 Double.isFinite(distance) ? distance : 0, 0);
     }
@@ -184,9 +197,26 @@ final class PollenPractice {
         return remembered != null ? "Stored aim available" : "Find hive tags";
     }
 
-    static double exitSpeed(double tps) { return max(0, tps) * EXIT_IN_S_AT_1040 / 1040; }
+    double exitSpeed(double tps) { return max(0, tps) * release.speedAt1040() / 1040; }
 
-    void spin(double dt) { measuredTps += (targetTps - measuredTps) * (1 - exp(-dt / SPIN_TAU)); }
+    /** Motor on: approach the target. Off: the heavy wheel coasts until the robot's brake stops it. */
+    void spin(double now, double dt) {
+        double brakePower = brake.power(now, targetTps, measuredTps);
+        if (targetTps != 0) measuredTps += (targetTps - measuredTps) * (1 - exp(-dt / SPIN_TAU));
+        else measuredTps = approach(measuredTps, 0, dt * (brakePower < 0 ? BRAKE_TPS_PER_S : COAST_TPS_PER_S));
+    }
+
+    /** AUTO sets the same mechanisms. Only a turning launcher sends the agitator's balls out. */
+    void runAuto(PollenHiveAuto.Output o) {
+        release = AUTO_RELEASE;
+        targetTps = o.launcher;
+        roller = o.intake;
+        feeding = o.agitator > 0 && o.launcher > 0;
+        down = o.drainerDown;
+        arm = down ? tuning.drainerDownPosition() : tuning.drainerUpPosition();
+    }
+
+    Brain.Command autoReport(World w, Input drive) { return report(w, drive, drive.turn()); }
 
     /** The real decision is a continuous motor command. Ball spacing remains a model input. */
     void feed(World w) {

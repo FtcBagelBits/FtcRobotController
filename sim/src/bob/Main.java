@@ -36,6 +36,7 @@ public final class Main {
             case "compare" -> System.out.print(Report.compareTape(Files.readString(Path.of(args[1]))));
             case "batch" -> System.out.print(Report.batch(args.length>2?Setup.parse(args[2]):cfg,
                     args.length>1?Integer.parseInt(args[1]):30));
+            case "auto" -> System.out.print(Report.autoPhases(Setup.parse(args[1])));
             case "demo" -> System.out.print(Report.tape(Report.run(args.length>1?Setup.parse(args[1]):cfg)));
             case "replay","frames" -> {
                 boolean all=args[0].equals("frames");
@@ -48,7 +49,7 @@ public final class Main {
                     System.out.println("Wait ticks "+w.waits);
                 }
             }
-            default -> throw new IllegalArgumentException("Use test, demo, replay, frames, compare or batch");
+            default -> throw new IllegalArgumentException("Use test, demo, auto, replay, frames, compare or batch");
         }
     }
     void start(boolean open)throws Exception{
@@ -84,8 +85,8 @@ public final class Main {
             }
             if(!"POST".equals(x.getRequestMethod()) || !address.equals(h.getFirst("Origin"))
                     ||!token.equals(h.getFirst("X-Bob"))){send(x,403,"Reopen the link printed by the launcher.");return;}
-            byte[] data=x.getRequestBody().readNBytes(600001);
-            if(data.length>600000){send(x,413,"File too large");return;}
+            byte[] data=x.getRequestBody().readNBytes(800001);
+            if(data.length>800000){send(x,413,"File too large");return;}
             // Keep the team's geometry behind the existing local session checks.
             if(route.equals("/model")){
                 byte[] model=LocalModel.read();
@@ -176,7 +177,7 @@ public final class Main {
                     Input[] samples=new Input[ticks];
                     if(!demo)for(int j=0;j<ticks;j++)samples[j]=Input.parse(p[3+j]);
                     StringBuilder frames=new StringBuilder();
-                    for(int j=0;j<ticks && w.tick<LIMIT;j++){
+                    for(int j=0;j<ticks && w.tick<w.cfg.limit();j++){
                         Input use=demo?session.pilot.drive(w):samples[j];
                         if(!w.cfg.robot()&&demo&&!"demo".equals(p[3])){
                             int bits=p[3].equals("demo-in")?use.keys()|Input.IN:use.keys()&~Input.IN;

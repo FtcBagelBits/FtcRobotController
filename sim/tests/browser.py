@@ -34,6 +34,7 @@ try:
     assert len(model['obstacles']) == 6
     assert model['autoPath'][0] == [model['startX'], model['startY']]
     assert model['autoPath'][-1] == [-56, -26]
+    assert [round(v, 3) for v in model['secondaryPath'][-1]] == [-56, -47]
     left, right, top, bottom = model['loadingZone']
     assert left < -56-9 < right and top < -26-9 < bottom, 'Primary AUTO parks in the drawn zone'
     session = post('new', profile).splitlines()[0]
@@ -151,6 +152,31 @@ try:
         page.wait_for_timeout(350)
         assert page.inner_text('#version') == stopped
         assert page.inner_text('#badge') == 'PAUSED'
+        # A match starts with the robot's AUTO and stops for the coach before TeleOp.
+        page.goto(url)
+        page.reload()
+        page.wait_for_selector('#start:enabled')
+        page.select_option('#startFrom', '2')
+        expect(page.locator('#clock')).to_have_text('0:30')
+        page.wait_for_selector('#start:enabled')
+        page.select_option('#rate', '2')
+        page.click('#start')
+        expect(page.locator('#badge')).to_have_text('AUTO')
+        expect(page.locator('#warning')).to_contain_text('AUTO is over', timeout=60000)
+        assert page.evaluate('frames.length-1') == model['autoTicks']
+        expect(page.locator('#clock')).to_have_text('2:00')
+        expect(page.locator('#parked')).to_have_text('Yes')
+        # Each endgame reset is a new decision. The lab profiles cannot start with AUTO.
+        page.select_option('#startFrom', '7')
+        expect(page.locator('#inside')).to_have_text('7 / 8')
+        spot = page.evaluate('frames[0].pose')
+        page.click('#reset')
+        page.wait_for_timeout(500)
+        assert page.evaluate('frames[0].pose') != spot
+        page.select_option('#startFrom', '1')
+        page.wait_for_selector('#start:enabled')
+        page.click('[data-p=C]')
+        expect(page.locator('#startFrom')).to_have_value('0')
         assert not errors, errors
         browser.close()
         print('Browser smoke checks passed')
