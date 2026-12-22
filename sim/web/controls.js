@@ -9,7 +9,7 @@ const bindings=(()=>{
  ];
  const buttonNames=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','D-pad ↑','D-pad ↓','D-pad ←','D-pad →'];
  const defaults=()=>actions.map(([,a,b='',n])=>[a,b,n===undefined?'':String(n)]);
- // v88 keeps the team's fixed controller layout. Saved lab mappings stay separate.
+ // PollenBot keeps the team's fixed controller layout. Saved lab mappings stay separate.
  const robotMap=defaults().concat([
    ['KeyL','',4],['KeyX','',0],['KeyZ','',2],['KeyM','',15],['KeyN','',14],
    ['Equal','',12],['Minus','',13]
@@ -74,7 +74,7 @@ const bindings=(()=>{
  }
  function editor(){
    if(isRobot()){
-     panel('PollenBot v88 controls','<p>Drive relative to Bob. Tap Circle once to aim and feed for three seconds. Turning past 25%, R1 or L1 cancels the shot. Hold R1 for manual spin-up and feeding. Raise the drainer before clearing a jam with L1.</p>'+
+     panel('PollenBot controls','<p>Drive relative to Bob. Tap Circle once to aim and feed for three seconds. Turning past 25%, R1 or L1 cancels the shot. Hold R1 for manual spin-up and feeding. Raise the drainer before clearing a jam with L1.</p>'+
        $('keys').innerHTML+'<p>D-pad up/down or = and − trim the drainer. D-pad marks record your count independently of simulated scores. Use T for a partner tip, J for a jam, V to hide tags and O for lost odometry.</p><p>Use comma and period to step through a paused run. Select A–D to customize lab bindings or use field-relative drive.</p>');
      return
    }
@@ -124,8 +124,9 @@ const bindings=(()=>{
      return [f,r,pressed(5)-pressed(4)||axis(2),bits,Math.round(roller*1000)/1000].join(',')
    }
    if(field){
-     if(!frames[at].odo[3])f=r=0;
-     const a=frames[at].odo[2]*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+     const odometry=frames[at].odometry;
+     if(!odometry.valid)f=r=0;
+     const a=odometry.pose[2]*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
      const x=f*c+r*s,y=r*c-f*s,d=Math.max(1,Math.abs(x),Math.abs(y));
      f=x/d;r=y/d
    }

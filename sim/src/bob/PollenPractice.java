@@ -5,14 +5,21 @@ import static bob.Input.*;
 import static bob.Setup.*;
 import static java.lang.Math.*;
 
-/** Desktop adapter for the hardware-free decisions in PollenBot. No SDK or motor calls. */
+/**
+ * Profile R: PollenBot's own aiming, shooting and drainer rules, without its motors.
+ * step() follows the order of PollenBot.loop(). The classes named Pollen... are the robot's code.
+ */
 final class PollenPractice {
     // Median of 50 December 12 spin-ups in the training set. First-order approximation.
     static final double SPIN_96_SECONDS = 1.103;
     static final double SPIN_TAU = -SPIN_96_SECONDS / log(.04);
     // Estimates only. The encoder measures wheel speed, not the speed of a departing ball.
     static final double EXIT_IN_S_AT_1040 = 212;
-    final PollenTeleOpTuning tuning = new PollenTeleOpTuning(null,true);
+    /** Turning the stick this far takes the robot back from Circle, as in PollenDriverAim. */
+    static final double DRIVER_TURN = .25;
+
+    // The robot's own rules.
+    final PollenTeleOpTuning tuning = new PollenTeleOpTuning(null, true);
     final PollenHiveAim aim = new PollenHiveAim();
     final PollenHiveAnchor anchor = new PollenHiveAnchor();
     final PollenCircleShot circle = tuning.circleShot();
@@ -20,18 +27,48 @@ final class PollenPractice {
     final PollenAgitatorBackOff backOff = tuning.backOff();
     final PollenShotLog marks = new PollenShotLog();
     final int[] cells;
-    Vision.Exposure latest;
+
+    // What the mechanisms are doing. down is the drainer, arm its servo position.
     boolean down, feeding;
     double targetTps, measuredTps, roller, arm = tuning.drainerUpPosition();
-    private int previous;
+
+    // This tick's readings, in TeamCode's directions: forward, left, counterclockwise radians.
+    private double now, x, y, heading, turnRate;
+    private boolean poseKnown;
+    private Vision.Exposure latest;
+    private double frameAge;
+    private IsHiveReadyForShot.Frame frame;
+    private PollenHiveAim.Bearing seen;
+    private PollenHiveAnchor.Fix remembered;
+    private double distance;
+    private String source;
+
+    private int heldBefore;
     private double feedAt;
 
-    PollenPractice(Setup cfg){
+    PollenPractice(Setup cfg) {
         cells = new int[]{cfg.first(), cfg.second()};
         aim.setCells(cells);
     }
 
-    private void drainer(int pressed){
+    Brain.Command step(World w, Input u, Vision.Exposure exposure) {
+        int pressed = u.keys() & ~heldBefore;
+        heldBefore = u.keys();
+        moveDrainer(pressed);
+        readSensors(w, exposure);
+        double turn = aimWithCircle(w, u, pressed);
+        runLauncher(w, u);
+        if (marks.buttons(u.held(MORE), u.held(FEWER)) != null) w.announce("Driver marked " + marks.scored());
+        runRollers(u);
+        if (manual.reversing && w.jammed) {
+            w.jammed = false;
+            w.announce("Jam cleared");
+        }
+        return report(w, u, turn);
+    }
+
+    /** Cross toggles, Square raises, D-pad up and down nudge. */
+    private void moveDrainer(int pressed) {
         if ((pressed & NUDGE_UP) != 0) arm += tuning.drainerStep();
         if ((pressed & NUDGE_DOWN) != 0) arm -= tuning.drainerStep();
         if ((pressed & CROSS) != 0) {
@@ -42,108 +79,122 @@ final class PollenPractice {
             down = false;
             arm = tuning.drainerUpPosition();
         }
-        arm = clamp(arm,0,1);
-        down = tuning.drainerIsDown(arm,down);
+        arm = clamp(arm, 0, 1);
+        down = tuning.drainerIsDown(arm, down);
     }
 
-    Brain.Command step(World w,Input u,Vision.Exposure exposure){
-        int pressed = u.keys() & ~previous;
-        previous = u.keys();
-        drainer(pressed);
-        double now = w.tick * DT;
-        // Canvas +y is down and heading is clockwise. TeamCode uses forward, left, CCW.
-        var p = w.odo;
-        double x = -p.y(), y = -p.x(), h = -toRadians(p.h()), rate = -toRadians(p.omega());
-        if (!p.valid()) {
+    /** Prefer a fresh view of our cell. Use the remembered cell if the tags disappear. */
+    private void readSensors(World w, Vision.Exposure exposure) {
+        now = w.tick * DT;
+        x = -w.odo.y();
+        y = -w.odo.x();
+        heading = -toRadians(w.odo.h());
+        turnRate = -toRadians(w.odo.omega());
+        poseKnown = w.odo.valid();
+        if (!poseKnown) {
             anchor.forget();
             latest = null;
-        } else if (exposure != null && exposure.pose().valid()) {
-            latest = exposure;
-        }
-        double age = latest == null ? Double.POSITIVE_INFINITY : (w.tick-latest.tick())*DT;
-        var frame = age <= PollenHiveAim.MAX_FRAME_AGE_S ? latest.tags() : null;
-        var bearing = PollenHiveAim.bearing(frame,Vision.MOUNT,aim.targetLeftIn(),cells);
-        if (p.valid() && exposure != null && exposure == latest) anchor.see(now,x,y,h,rate,bearing);
-        var fix = anchor.fix(now,x,y);
-        double distance = bearing != null ? bearing.distanceIn : fix != null ? fix.distanceIn : Double.NaN;
-        String source = bearing != null ? "camera" : fix != null ? "odometry" : "none";
-        boolean r1 = u.held(FIRE), l1 = u.held(L1);
-        if (!p.valid() || abs(u.turn()) > .25 || l1 || r1) {
-            aim.cancel(now,h,"override");
-            if (circle.cancel(now,"override") != null) w.announce("Circle cancelled");
-        } else if ((pressed & AUTO) != 0) {
-            aim.cancel(now,h,"restart");
-            if (bearing == null && fix != null) aim.startAnchor(now,h,fix.headingRad,"practice");
-            else aim.start(now,PollenHiveAim.Source.CAMERA,h,x,y,false,frame,age,Vision.MOUNT);
-            if (aim.active()) {
-                circle.start(now,distance,source);
-                backOff.start(now);
-                w.announce("Circle aim by "+source);
-            } else {
-                circle.cancel(now,"no_target");
-                w.announce("Circle needs hive tags");
-            }
-        }
-        double turn = u.turn();
+        } else if (exposure != null && exposure.pose().valid()) latest = exposure;
+
+        frameAge = latest == null ? Double.POSITIVE_INFINITY : (w.tick - latest.tick()) * DT;
+        frame = frameAge <= PollenHiveAim.MAX_FRAME_AGE_S ? latest.tags() : null;
+        seen = PollenHiveAim.bearing(frame, Vision.MOUNT, aim.targetLeftIn(), cells);
+        if (poseKnown && exposure != null && exposure == latest) anchor.see(now, x, y, heading, turnRate, seen);
+        remembered = anchor.fix(now, x, y);
+        distance = seen != null ? seen.distanceIn : remembered != null ? remembered.distanceIn : Double.NaN;
+        source = seen != null ? "camera" : remembered != null ? "odometry" : "none";
+    }
+
+    /** Return the chassis turn: Circle's while it aims, otherwise the driver's. */
+    private double aimWithCircle(World w, Input u, int pressed) {
+        if (!poseKnown || abs(u.turn()) > DRIVER_TURN || u.held(L1) || u.held(FIRE)) {
+            aim.cancel(now, heading, "override");
+            if (circle.cancel(now, "override") != null) w.announce("Circle cancelled");
+        } else if ((pressed & AUTO) != 0) startCircle(w);
+
+        if (!aim.active()) return u.turn();
+        var output = aim.tick(now, heading, turnRate, frame, frameAge, Vision.MOUNT);
+        if (output.active) return output.turn;
+        boolean onTarget = "done".equals(aim.finishReason())
+                || abs(aim.finishOffDeg()) <= PollenCircleShot.SHOOT_IF_WITHIN_DEG;
+        circle.aimDone(now, onTarget, distance, source);
+        w.announce(onTarget ? "Circle aligned" : "Aim did not settle");
+        return u.turn();
+    }
+
+    private void startCircle(World w) {
+        aim.cancel(now, heading, "restart");
+        if (seen == null && remembered != null) aim.startAnchor(now, heading, remembered.headingRad, "practice");
+        else aim.start(now, PollenHiveAim.Source.CAMERA, heading, x, y, false, frame, frameAge, Vision.MOUNT);
         if (aim.active()) {
-            var output = aim.tick(now,h,rate,frame,age,Vision.MOUNT);
-            if (output.active) turn = output.turn;
-            else {
-                boolean onTarget = "done".equals(aim.finishReason())
-                        || abs(aim.finishOffDeg()) <= PollenCircleShot.SHOOT_IF_WITHIN_DEG;
-                circle.aimDone(now,onTarget,distance,source);
-                w.announce(onTarget ? "Circle aligned" : "Aim did not settle");
-            }
+            circle.start(now, distance, source);
+            backOff.start(now);
+            w.announce("Circle aim by " + source);
+        } else {
+            circle.cancel(now, "no_target");
+            w.announce("Circle needs hive tags");
         }
-        if (circle.active() && !backOff.active(now)) circle.tick(now,measuredTps);
+    }
+
+    /** Circle's shot or R1 and L1 set the wheel speed and decide when to feed. */
+    private void runLauncher(World w, Input u) {
+        if (circle.active() && !backOff.active(now)) circle.tick(now, measuredTps);
         if (circle.active()) manual.reset();
-        else manual.update(now,r1,l1,down,measuredTps,tuning,backOff);
+        else manual.update(now, u.held(FIRE), u.held(L1), down, measuredTps, tuning, backOff);
         targetTps = circle.active() ? circle.launcherTarget() : manual.target;
-        boolean send = circle.feeding() || manual.feeding;
-        if (send && !feeding) {
-            marks.start(circle.active()?"circle":"r1",distance,source,targetTps,x,y,toDegrees(h),w.cfg.volts());
+
+        boolean feed = circle.feeding() || manual.feeding;
+        if (feed && !feeding) {
+            marks.start(circle.active() ? "circle" : "r1", distance, source, targetTps, x, y,
+                    toDegrees(heading), w.cfg.volts());
             feedAt = now;
-            w.announce(circle.active()?"Circle feed":"R1 feed");
-        } else if (!send && feeding) {
-            marks.end(now-feedAt,-1,Double.NaN);
+            w.announce(circle.active() ? "Circle feed" : "R1 feed");
+        } else if (!feed && feeding) {
+            marks.end(now - feedAt, -1, Double.NaN);
             w.announce("Feed stopped");
         }
-        feeding = send;
-        if (marks.buttons(u.held(MORE),u.held(FEWER)) != null) w.announce("Driver marked "+marks.scored());
-        double trigger = PollenTeleOpTuning.triggerPower(max(0,u.trigger()),max(0,-u.trigger()),l1);
-        roller = tuning.intakePower(trigger,down,feeding,PollenConfig.INTAKE_FEED_BOOST);
-        if (manual.reversing && w.jammed) {
-            w.jammed=false;
-            w.announce("Jam cleared");
-        }
-        String why = !p.valid()?"Odometry lost":feeding?"Feeding":aim.active()?"Turning to hive":
-                targetTps>0?"Spinning up":manual.reversing?"Launcher reverse":l1?"Raise drainer":
-                bearing!=null?"Camera aim available":fix!=null?"Stored aim available":"Find hive tags";
-        int progress = targetTps<=0?0:(int)clamp(round(100*measuredTps/targetTps),0,100);
-        return new Brain.Command(turn,0,69,exitSpeed(targetTps),send,progress,why,
-                wrap(p.h()+(bearing==null?0:bearing.degrees)),Double.isFinite(distance)?distance:0,0);
+        feeding = feed;
     }
 
-    static double exitSpeed(double tps){
-        return max(0,tps)*EXIT_IN_S_AT_1040/1040;
+    private void runRollers(Input u) {
+        double trigger = PollenTeleOpTuning.triggerPower(max(0, u.trigger()), max(0, -u.trigger()), u.held(L1));
+        roller = tuning.intakePower(trigger, down, feeding, PollenConfig.INTAKE_FEED_BOOST);
     }
 
-    void spin(double dt){
-        measuredTps += (targetTps-measuredTps)*(1-exp(-dt/SPIN_TAU));
+    private Brain.Command report(World w, Input u, double turn) {
+        int progress = targetTps <= 0 ? 0 : (int) clamp(round(100 * measuredTps / targetTps), 0, 100);
+        return new Brain.Command(turn, 0, FIXED_HOOD_DEG, exitSpeed(targetTps), feeding, progress, status(u),
+                wrap(w.odo.h() + (seen == null ? 0 : seen.degrees)),
+                Double.isFinite(distance) ? distance : 0, 0);
     }
 
-    // The real decision is a continuous motor command. Ball spacing remains a model input.
-    void feed(World w){
-        if (!feeding || w.jammed || !w.odo.valid() || w.load==0) {
-            w.pending=0;
-            w.cooldown=0;
+    private String status(Input u) {
+        if (!poseKnown) return "Odometry lost";
+        if (feeding) return "Feeding";
+        if (aim.active()) return "Turning to hive";
+        if (targetTps > 0) return "Spinning up";
+        if (manual.reversing) return "Launcher reverse";
+        if (u.held(L1)) return "Raise drainer";
+        if (seen != null) return "Camera aim available";
+        return remembered != null ? "Stored aim available" : "Find hive tags";
+    }
+
+    static double exitSpeed(double tps) { return max(0, tps) * EXIT_IN_S_AT_1040 / 1040; }
+
+    void spin(double dt) { measuredTps += (targetTps - measuredTps) * (1 - exp(-dt / SPIN_TAU)); }
+
+    /** The real decision is a continuous motor command. Ball spacing remains a model input. */
+    void feed(World w) {
+        if (!feeding || w.jammed || !w.odo.valid() || w.load == 0) {
+            w.pending = 0;
+            w.cooldown = 0;
             return;
         }
-        if (w.pending==0) {
-            w.automatic=circle.feeding();
-            w.feedStart=w.tick;
-            w.pending=w.cooldown>0 ? w.cooldown : w.cfg.feedTicks();
-            w.cooldown=0;
+        if (w.pending == 0) {
+            w.automatic = circle.feeding();
+            w.feedStart = w.tick;
+            w.pending = w.cooldown > 0 ? w.cooldown : w.cfg.feedTicks();
+            w.cooldown = 0;
         }
     }
 }

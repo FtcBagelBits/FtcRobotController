@@ -72,7 +72,7 @@ try:
         expect(page.locator('#timeline')).to_have_value('2')
         expect(page.locator('#badge')).to_have_text('PAUSED')
         page.click('#reset')
-        # Fixed controls run the actual v88 Circle sequence after one tap.
+        # Fixed controls run the actual PollenBot Circle sequence after one tap.
         page.click('#start')
         expect(page.locator('#telemetry')).to_contain_text('UP')
         page.keyboard.press('f')

@@ -122,7 +122,7 @@ final class Checks {
         var flight=testWorld.departure;
         check(flight!=null&&flight.z(0)==11.5,"Flight starts at configured height");
         check(flight.feedStart()==commandTick && flight.start()==testWorld.tick &&
-              Shot.departure(flight).contains("\"feedMs\":140.0"),"Review includes the command tick in feed time");
+              Shot.departure(flight).toString().contains("\"feedMs\":140.0"),"Review includes the command tick in feed time");
         check(Report.snapshot(testWorld).contains("\"height\":11.5")&&
               Report.snapshot(testWorld).contains("\"feedMs\":"),"Report exposes actual shot timing and height");
         check(Report.replay(Report.tape(testWorld),false,null).cfg.equals(testHeight),"Tape carries geometry");
@@ -190,7 +190,7 @@ final class Checks {
             drive(w,30,0);
             drive(w,1,AUTO);
             drive(w,180,0);
-            check(w.released>0 && abs(wrap(w.h-w.cfg.startHeading()))<6 && w.yaw==0,"v88 chassis aim on side "+side);
+            check(w.released>0 && abs(wrap(w.h-w.cfg.startHeading()))<6 && w.yaw==0,"Chassis aim on side "+side);
         }
     }
 

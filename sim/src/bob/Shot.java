@@ -56,16 +56,21 @@ final class Shot {
         double pad=min(.05,(b-a)*.5);
         return clamp(v,a+pad,b-pad);
     }
-    static String departure(World.Ball b) {
-        return "{\"id\":"+b.id()+",\"start\":"+b.start()+",\"end\":"+b.end()+",\"face\":"+b.face()+
-            ",\"x\":"+b.x()+",\"y\":"+b.y()+",\"h\":"+b.heading()+",\"cx\":"+b.chassisX()+",\"cy\":"+b.chassisY()+",\"vx\":"+b.vx()+
-            ",\"vy\":"+b.vy()+",\"vz\":"+b.vz()+",\"auto\":"+b.auto()+
-            ",\"height\":"+b.releaseHeight()+",\"flightSeconds\":"+b.flightSeconds()+",\"gravity\":"+GRAVITY+",\"dt\":"+DT+
-            ",\"feedMs\":"+round2((b.start()-b.feedStart())*DT*1000)+"}";
+    /** What the browser needs to draw this flight again: release point, velocity and clock. */
+    static Json departure(World.Ball b) {
+        return new Json()
+            .put("id", b.id()).put("start", b.start()).put("end", b.end()).put("face", b.face())
+            .put("x", b.x()).put("y", b.y()).put("h", b.heading())
+            .put("cx", b.chassisX()).put("cy", b.chassisY())
+            .put("vx", b.vx()).put("vy", b.vy()).put("vz", b.vz()).put("auto", b.auto())
+            .put("height", b.releaseHeight()).put("flightSeconds", b.flightSeconds())
+            .put("gravity", GRAVITY).put("dt", DT)
+            .put("feedMs", round2((b.start() - b.feedStart()) * DT * 1000));
     }
-    static String arrival(World.Ball b,Result r){
-        var p=r.alternative();
-        return "{\"id\":"+b.id()+",\"reason\":\""+r.reason()+"\",\"alt\":"+
-            (p==null?"null":"["+p.x()+","+p.y()+"]")+"}";
+
+    static Json arrival(World.Ball b, Result r) {
+        var p = r.alternative();
+        return new Json().put("id", b.id()).put("reason", r.reason())
+            .put("alt", p == null ? null : Json.numbers(p.x(), p.y()));
     }
 }

@@ -149,7 +149,7 @@ const cad=(()=>{
    const [x,y,d]=project([s.pose[0],s.pose[1],6.5]);
    const size=Math.min(1600,Math.max(128,64*Math.ceil(39*scale*dist/d/64)));
    const k=Math.min(scale,1600/(39*dist/d)),span=size/k;
-   const tile=render(size,size,cam,center,dist,k,-x*k,y*k,s.pose,s.aim[0],0,null,false,0);
+   const tile=render(size,size,cam,center,dist,k,-x*k,y*k,s.pose,s.aim.yaw,0,null,false,0);
    ctx.drawImage(tile,x-span/2,y-span/2,span,span)
  }
  // Support points are from the full tessellation before display simplification.
@@ -157,7 +157,7 @@ const cad=(()=>{
  function envelope(s){
    if(!footprints)return null;
    const [x,y,h]=s.pose;
-   const c=Math.cos(h*rad),d=Math.sin(h*rad),a=s.aim[0]*rad;
+   const c=Math.cos(h*rad),d=Math.sin(h*rad),a=s.aim.yaw*rad;
    const ca=Math.cos(a),sa=Math.sin(a);
    let gap=Infinity;
    const loops=footprints.map((loop,j)=>loop.map(([u,v])=>{
@@ -214,7 +214,7 @@ const cad=(()=>{
    for(const el of [...boxes,$('explode'),$('colored'),$('cadYaw')])el.oninput=draw;
    $('useModel').onchange=()=>{enabled=$('useModel').checked;refresh()};
    dialog.addEventListener('close',()=>{dialog.classList.remove('assembly');if(!dialog.open)$('content').replaceChildren()},{once:true});
-   $('cadYaw').value=Math.round(s.aim[0]);
+   $('cadYaw').value=Math.round(s.aim.yaw);
    cam.reset(145,26)
  }
  return {load,inspect,place,envelope,active:()=>!!meta&&enabled}

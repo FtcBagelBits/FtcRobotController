@@ -57,16 +57,16 @@ const fieldView=(()=>{
    box(-1.8,-17,3.6,34,'#182c35',.5);
    for(let face of [-1,1]){
      ctx.save();if(face===-1)ctx.rotate(Math.PI);
-     const up=active&&face===s.hive[0]&&!s.hive[1];
+     const up=active&&face===s.hive.raised&&!s.hive.tippingTicks;
      box(-9.85,4,19.7,15,col,1);
      box(-9,4.9,18,13.2,up?'#1a3540':'#293941',.55);
      if(up){
        box(-9,17.3,18,.8,'#60edc5',.2);
        label('UP',0,9,'#7deecf',3.25);
-       for(let i=0;i<s.hive[3];i++){
-         dot((i-(s.hive[3]-1)/2)*1.95,14,.73,i<s.hive[2]?'#ffdb49':'#4a6470')
+       for(let i=0;i<s.hive.needed;i++){
+         dot((i-(s.hive.needed-1)/2)*1.95,14,.73,i<s.hive.inside?'#ffdb49':'#4a6470')
        }
-     }else if(active&&s.hive[1])label('TIP',0,11,'#ffc44c',3);
+     }else if(active&&s.hive.tippingTicks)label('TIP',0,11,'#ffc44c',3);
      else for(let j=0;j<4;j++){
        let x0=j*4-7.6;
        box(x0,9,3.2,3.2,'#b4c2c6',.12);
@@ -92,12 +92,12 @@ const fieldView=(()=>{
      }
      box(k*6-.55,-7.5,1.1,15,color,.3)
    }
-   box(-6.5,-9,13,2.3,(s.intakeRequest??s.motor[0])?'#60fcca':'#e1e8e5',.4);
+   box(-6.5,-9,13,2.3,(s.intakeRequest??s.feeder.intake)?'#60fcca':'#e1e8e5',.4);
    for(let i=-5;i<=5;i+=2)box(i-.38,-9,.76,2.3,'#445859',.15);
    box(-4.7,5.1,9.4,3,color,.45);
    label('31452',0,6.6,'#fff',2.4);
    dot(0,0,5.35,'#92a6ad','#0b161c');dot(0,0,4.65,'#13222b');
-   ctx.rotate(s.aim[0]*Math.PI/180);
+   ctx.rotate(s.aim.yaw*Math.PI/180);
    box(-2.4,-6.8,4.8,7.5,'#192c31',.55,'#fec94c');
    box(-1.5,-6.7,3,2.2,'#ffcc42',.25);
    dot(0,0,3.65,'#fcc84b');dot(0,0,1.8,'#233942');dot(0,-.3,.78,'#88ebda');
@@ -125,17 +125,17 @@ const fieldView=(()=>{
    }
    s.floor.forEach(([x,y])=>ball(x,y));
    const [x,y,h]=s.pose;
-   let a=(h+s.aim[0])*Math.PI/180;
+   let a=(h+s.aim.yaw)*Math.PI/180;
    if(view.aim){
-     const locked=s.cam[4]==='UP' || s.cam[4]==='DOWN';
-     const tx=s.cam[5],ty=s.cam[6]+model.cellY*s.cam[2];
+     const locked=s.camera.state==='UP' || s.camera.state==='DOWN';
+     const tx=s.camera.hiveX,ty=s.camera.hiveY+model.cellY*s.camera.side;
      const col=locked?'#64ecc1':'#d4dee6';
      line(x,y,tx,ty,col,.43,[1.8,1.3]);
      dot(tx,ty,2.15,'#0000',col);dot(tx,ty,.47,col);
-     line(x,y,x+Math.sin(a)*Math.min(45,s.aim[4]),y-Math.cos(a)*Math.min(45,s.aim[4]),'#ffda6799',.47)
+     line(x,y,x+Math.sin(a)*Math.min(45,s.aim.range),y-Math.cos(a)*Math.min(45,s.aim.range),'#ffda6799',.47)
    }
    if(view.truth){
-     let [ox,oy,oh]=s.odo;
+     let [ox,oy,oh]=s.odometry.pose;
      ctx.save();ctx.translate(ox,oy);ctx.rotate(oh*Math.PI/180);
      ctx.strokeStyle='#73e3f4';ctx.lineWidth=.6;ctx.setLineDash([1,1]);ctx.strokeRect(-9,-9,18,18);ctx.restore()
    }
@@ -176,8 +176,8 @@ const fieldView=(()=>{
      box(-68,-66,42,15,'#0f232ffe',1,'#637681');
      label('RECEIVED TAGS',-47,-62.6,'#acc1c9',2.25);
      for(let i=0;i<4;i++){
-       const ok=s.cam[0]&(1<<i);box(-65+i*9.3,-59.7,8,6,ok?'#a4f5d6':'#3a515c',.75);
-       label(ok?String(i+s.cam[1]):'–',-61+i*9.3,-56.6,ok?'#113440':'#a0b4bb',3)
+       const ok=s.camera.tagMask&(1<<i);box(-65+i*9.3,-59.7,8,6,ok?'#a4f5d6':'#3a515c',.75);
+       label(ok?String(i+s.camera.firstTag):'–',-61+i*9.3,-56.6,ok?'#113440':'#a0b4bb',3)
      }
    }
  }

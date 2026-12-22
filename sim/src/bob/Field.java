@@ -1,5 +1,7 @@
 package bob;
 
+import java.util.ArrayList;
+import java.util.List;
 import static java.lang.Math.*;
 import org.firstinspires.ftc.teamcode.pollen.PollenHiveRoute;
 import static org.firstinspires.ftc.teamcode.pollen.PollenFieldGeometry.*;
@@ -11,16 +13,16 @@ final class Field {
 
     // Primary AUTO uses forward and left in inches from the wall start.
     // Show the nominal route as a reference. Blue rotates the entire map.
-    static String primaryPath() {
+    static List<Json.Raw> primaryPath() {
         var route = new PollenHiveRoute(PollenHiveRoute.Plan.PRIMARY);
-        var points = new java.util.StringJoiner(",","[","]");
-        points.add("["+PRIMARY_START_X_INCHES+","+START_Y+"]");
+        var points = new ArrayList<Json.Raw>();
+        points.add(Json.numbers(PRIMARY_START_X_INCHES, START_Y));
         for (var leg : new PollenHiveRoute.Node[][]{route.toShot(), route.collectionPark()}) {
             for (var node : leg) {
-                points.add("["+(PRIMARY_START_X_INCHES-node.y)+","+(START_Y-node.x)+"]");
+                points.add(Json.numbers(PRIMARY_START_X_INCHES-node.y, START_Y-node.x));
             }
         }
-        return points.toString();
+        return points;
     }
 
     record Obstacle(double left, double right, double top, double bottom, double height) {
@@ -28,19 +30,17 @@ final class Field {
             return x > left-half && x < right+half && y > top-half && y < bottom+half;
         }
 
-        String json() {
-            return "["+left+","+right+","+top+","+bottom+","+height+"]";
-        }
+        Json.Raw json() { return Json.numbers(left, right, top, bottom, height); }
     }
 
-    static final Obstacle[] obstacles = {
+    static final List<Obstacle> obstacles = List.of(
         new Obstacle(-24.73, -22.75, -19.47, 19.47, 2.15),
         new Obstacle(22.75, 24.73, -19.47, 19.47, 2.15),
         new Obstacle(-26.727, SCORING_FLOWER_INBOARD_X_INCHES, -71.794, -65.630, 22.78),
         new Obstacle(-71.794, -65.630, 20.058, 26.727, 22.78),
         new Obstacle(-SCORING_FLOWER_INBOARD_X_INCHES, 26.727, 65.630, 71.794, 22.78),
         new Obstacle(65.630, 71.794, -26.727, SCORING_FLOWER_INBOARD_X_INCHES, 22.78)
-    };
+    );
 
     static boolean clear(double x, double y, double heading) {
         double half = Drive.extent(heading);

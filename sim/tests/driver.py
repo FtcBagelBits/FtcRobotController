@@ -92,7 +92,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             click('#reviewShots')
             assert loc('#pickShot option').count()==evaluate('shots.length')>0
             page.check('#missOnly')
-            assert loc('#pickShot option').count()==evaluate('frames.at(-1).balls[4]')>1
+            assert loc('#pickShot option').count()==evaluate('frames.at(-1).balls.missed')>1
             chosen=evaluate('String(shots.find(s=>s.alt).id)')
             page.select_option('#pickShot',chosen)
             expect(loc('#releaseFacts')).to_contain_text('Feed')

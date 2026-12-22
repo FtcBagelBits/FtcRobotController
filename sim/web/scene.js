@@ -122,7 +122,7 @@ const scene=(()=>{
      // Alliance stripe and intake indicator are on the floor, outside the actual CAD.
      const outline=ring(bx,by,.08,18.7,18.9,angle);
      path([...outline,outline[0]],null,color,.32);
-     if(s.intakeRequest??s.motor[0])line(outline[0],outline[1],'#6af9ce',.52)
+     if(s.intakeRequest??s.feeder.intake)line(outline[0],outline[1],'#6af9ce',.52)
    }else{
      robot(0,0,1.6,15,16,4,'#587383','#142736');
      for(const i of [-1,1]){
@@ -133,9 +133,9 @@ const scene=(()=>{
        robot(i*6,0,5.8,1.5,16,4,color,color);
        robot(i*4,0,5.9,1.1,6,6,'#b9cbd1','#8199a7')
      }
-     robot(0,-8.4,1.4,13,2,2.7,(s.intakeRequest??s.motor[0])?'#79fbd2':'#eee',(s.intakeRequest??s.motor[0])?'#26bb96':'#a9bac4');
+     robot(0,-8.4,1.4,13,2,2.7,(s.intakeRequest??s.feeder.intake)?'#79fbd2':'#eee',(s.intakeRequest??s.feeder.intake)?'#26bb96':'#a9bac4');
      robot(0,7.9,3,11,.6,4,color,color);
-     const theta=angle+s.aim[0]*rad;
+     const theta=angle+s.aim.yaw*rad;
      robot(0,0,10,8,8,3,'#bcd0d8','#4e6571',theta);
      robot(0,0,13,6,6,2.7,'#ffcc47','#e9a51e',theta);
      box(bx+4*sin(theta),by-4*cos(theta),14,3,6,1.4,'#ffe184','#e2aa2a',theta);
@@ -150,7 +150,7 @@ const scene=(()=>{
      box(Math.sign(x)*23.74,0,2.15,1.8,2,41.8,'#91a8b4','#556e79');
      for(const j of [-1,1]){
 
-       const up=j===s.hive[0],f=s.hive[1]?1-s.hive[1]/Math.max(1,s.hive[6]):0;
+       const up=j===s.hive.raised,f=s.hive.tippingTicks?1-s.hive.tippingTicks/Math.max(1,s.hive.tipTicks):0;
        const z=43+12*(up?1-f:f),y=j*model.cellY;
        box(x,y*.49,32,2.5,16,2,col,'#708a97');
        box(x,y,34,3,3,z-42,'#95acb6','#718892');
@@ -165,8 +165,8 @@ const scene=(()=>{
      }
    }
    for(const [,run] of faces.sort((a,b)=>b[0]-a[0]))run();
-   const raised=!s.hive[1];
-   const rim=ring(hx,model.cellY*s.hive[0],55,16.8,11);
+   const raised=!s.hive.tippingTicks;
+   const rim=ring(hx,model.cellY*s.hive.raised,55,16.8,11);
    if(raised)path(rim,'#43f0b629','#73f8d3',.55);
    if(!shot){
      for(const p of s.air){
@@ -177,7 +177,7 @@ const scene=(()=>{
      const mark=(p,c)=>{
        for(let i of [-1,1])line([p[0]-1.3,p[1]-i*1.3,p[2]],[p[0]+1.3,p[1]+i*1.3,p[2]],c,.48)
      };
-     if(!raised||s.hive[0]!==shot.face)path(ring(hx,ty,55,16.8,11),'#ff866220','#ff9874',.3,[1,1]);
+     if(!raised||s.hive.raised!==shot.face)path(ring(hx,ty,55,16.8,11),'#ff866220','#ff9874',.3,[1,1]);
      if(ghost&&other.length){
        const [x,y]=shot.alt;
        path(ring(x+shot.cx-shot.x,y+shot.cy-shot.y,.3,18,18,shot.h*rad),'#59eac52b','#6afed5',.4,[1,1]);
@@ -203,7 +203,7 @@ const scene=(()=>{
    const mix=(x,y)=>x+u*(y-x);
    const angle=(x,y)=>x+u*((y-x+540)%360-180);
    const pose=[mix(a.pose[0],b.pose[0]),mix(a.pose[1],b.pose[1]),angle(a.pose[2],b.pose[2])];
-   const aim=a.aim.slice();aim[0]=angle(aim[0],b.aim[0]);
+   const aim={...a.aim,yaw:angle(a.aim.yaw,b.aim.yaw)};
    return {...a,pose,aim}
  }
  return {draw,point,camera,between}

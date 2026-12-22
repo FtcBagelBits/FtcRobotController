@@ -23,13 +23,13 @@ final class Brain {
         double vx=cfg.moving()?p.vx():0,vy=cfg.moving()?p.vy():0;
         double ax=tx-p.x(),ay=ty-p.y();
         double range=hypot(ax,ay);
-        double flight=.56, bearing=0,speed=0,hood=69;
+        double flight=.56, bearing=0,speed=0,hood=FIXED_HOOD_DEG;
         // Predict release and flight together. All distances are synthetic field inches.
         for(int i=0;i<12;i++) {
             double dx=ax-vx*(flight+lag),dy=ay-vy*(flight+lag);
             double d=hypot(dx,dy);
             bearing=angle(dx,dy);
-            hood=cfg.profile()=='D'?clamp(80-.25*d,58,77):69;
+            hood=cfg.profile()=='D'?clamp(80-.25*d,58,77):FIXED_HOOD_DEG;
             flight=sqrt(max(.015,2*(d*tan(toRadians(hood))-cfg.rise())/GRAVITY));
             speed=d/flight/cs(hood);
         }
